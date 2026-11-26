@@ -22,6 +22,7 @@ import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
 import pt.marazul.identity.infrastructure.JwtTokenIssuer;
 import pt.marazul.identity.infrastructure.Sha256CodeHasher;
 
+import java.time.LocalDate;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -64,7 +65,7 @@ class GuestAuthControllerTest {
         String code = "CODE-" + UUID.randomUUID();
         Stay stay = new Stay(UUID.randomUUID(), "ref", checkIn, checkOut);
         directory.save(stay);
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "Marta", hasher.hash(code)));
+        directory.save(new Guest(UUID.randomUUID(), stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash(code), null, null));
         return code;
     }
 

@@ -54,6 +54,8 @@ marazul:
     max-session: 8h
   contract:
     pickup-window: 15m
+    minimum-age: 16
+    adult-age: 18
   trip:
     expiry-interval: 30s
   telemetry:

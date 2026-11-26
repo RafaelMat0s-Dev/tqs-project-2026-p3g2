@@ -44,7 +44,7 @@ public class GuestLoginSteps {
         Instant checkOut = at(hour, minute, 0);
         Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(), checkOut.minusSeconds(7 * 86400L + 3600), checkOut);
         directory.save(stay);
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "Marta", hasher.hash(code)));
+        directory.save(new Guest(UUID.randomUUID(), stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash(code), null, null));
     }
 
     @Dado("uma estadia que começa amanhã e a hóspede Marta")
@@ -52,7 +52,7 @@ public class GuestLoginSteps {
         Instant checkIn = at(15, 0, 0).plusSeconds(86400);
         Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(), checkIn, checkIn.plusSeconds(7 * 86400L));
         directory.save(stay);
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "Marta", hasher.hash(code)));
+        directory.save(new Guest(UUID.randomUUID(), stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash(code), null, null));
     }
 
     @Dado("o relógio marca {int}h{int} de 1 de dezembro")

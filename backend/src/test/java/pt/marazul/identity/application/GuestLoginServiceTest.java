@@ -10,6 +10,7 @@ import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
 import pt.marazul.identity.infrastructure.JwtTokenIssuer;
 import pt.marazul.identity.infrastructure.Sha256CodeHasher;
 
+import java.time.LocalDate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -34,7 +35,7 @@ class GuestLoginServiceTest {
     void guestSetup() {
         Stay stay = new Stay(UUID.randomUUID(), "ref", CHECK_IN, CHECK_OUT);
         directory.save(stay);
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "Marta", hasher.hash("MARTA-2026")));
+        directory.save(new Guest(UUID.randomUUID(), stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash("MARTA-2026"), null, null));
     }
 
     @Test
@@ -73,7 +74,7 @@ class GuestLoginServiceTest {
 
     @Test
     void aGuestWithoutAStayIsInvalid() {
-        directory.save(new Guest(UUID.randomUUID(), UUID.randomUUID(), "Orfao", hasher.hash("ORFAO")));
+        directory.save(new Guest(UUID.randomUUID(), UUID.randomUUID(), "orfao", "Orfao", LocalDate.of(1990, 4, 12), hasher.hash("ORFAO"), null, null));
 
         assertThatThrownBy(() -> service.login("ORFAO", "o1")).isInstanceOf(InvalidGuestCode.class);
     }

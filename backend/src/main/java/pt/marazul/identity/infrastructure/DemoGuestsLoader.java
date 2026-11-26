@@ -9,6 +9,7 @@ import pt.marazul.identity.application.GuestDirectory;
 import pt.marazul.identity.domain.Guest;
 import pt.marazul.identity.domain.Stay;
 
+import java.time.LocalDate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,7 +33,7 @@ public class DemoGuestsLoader implements ApplicationRunner {
         Instant now = clock.instant();
         Stay stay = new Stay(UUID.randomUUID(), "demo-stay", now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(5)));
         directory.save(stay);
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "Marta", hasher.hash("MARTA-2026")));
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "Pedro", hasher.hash("PEDRO-2026")));
+        directory.save(new Guest(UUID.randomUUID(), stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash("MARTA-2026"), null, null));
+        directory.save(new Guest(UUID.randomUUID(), stay.id(), "pedro", "Pedro", LocalDate.of(1990, 4, 12), hasher.hash("PEDRO-2026"), null, null));
     }
 }
