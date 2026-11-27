@@ -20,7 +20,7 @@ import pt.marazul.identity.domain.Guest;
 import pt.marazul.identity.domain.Stay;
 import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
 import pt.marazul.identity.infrastructure.JwtTokenIssuer;
-import pt.marazul.identity.infrastructure.Sha256CodeHasher;
+import pt.marazul.identity.infrastructure.HmacCodeHasher;
 
 import java.time.LocalDate;
 import java.time.Clock;
@@ -37,8 +37,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(GuestAuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@TestPropertySource(properties = "marazul.identity.jwt-secret=test-secret-with-at-least-32-bytes-ok")
-@Import({GuestLoginService.class, LoginThrottle.class, InMemoryGuestDirectory.class, Sha256CodeHasher.class,
+@TestPropertySource(properties = {"marazul.identity.jwt-secret=test-secret-with-at-least-32-bytes-ok",
+        "marazul.identity.code-pepper=test-pepper-with-at-least-32-bytes-long"})
+@Import({GuestLoginService.class, LoginThrottle.class, InMemoryGuestDirectory.class, HmacCodeHasher.class,
         JwtTokenIssuer.class, GuestAuthControllerTest.FixedClock.class})
 class GuestAuthControllerTest {
     static final Instant NOW = Instant.parse("2026-12-01T12:50:00Z");

@@ -52,6 +52,8 @@ marazul:
   identity:
     jwt-secret: ${JWT_SECRET:}
     max-session: 8h
+    code-pepper: ${CODE_PEPPER:dev-only-code-pepper-change-me-32bytes}
+    stays-import-key: ${STAYS_IMPORT_KEY:dev-only-stays-import-key}
   contract:
     pickup-window: 15m
     minimum-age: 16

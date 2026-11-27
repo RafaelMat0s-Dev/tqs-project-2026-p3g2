@@ -8,7 +8,7 @@ import pt.marazul.identity.domain.IdentityRuleViolation;
 import pt.marazul.identity.domain.Stay;
 import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
 import pt.marazul.identity.infrastructure.JwtTokenIssuer;
-import pt.marazul.identity.infrastructure.Sha256CodeHasher;
+import pt.marazul.identity.infrastructure.HmacCodeHasher;
 
 import java.time.LocalDate;
 import java.time.Duration;
@@ -26,7 +26,7 @@ class GuestLoginServiceTest {
 
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T12:50:00Z"), ZoneOffset.UTC);
     private final InMemoryGuestDirectory directory = new InMemoryGuestDirectory();
-    private final Sha256CodeHasher hasher = new Sha256CodeHasher();
+    private final HmacCodeHasher hasher = new HmacCodeHasher("test-pepper-with-at-least-32-bytes-long");
     private final JwtTokenIssuer tokens = new JwtTokenIssuer("test-secret-with-at-least-32-bytes-ok", clock);
     private final GuestLoginService service =
             new GuestLoginService(directory, hasher, tokens, new LoginThrottle(clock), clock, Duration.ofHours(8));

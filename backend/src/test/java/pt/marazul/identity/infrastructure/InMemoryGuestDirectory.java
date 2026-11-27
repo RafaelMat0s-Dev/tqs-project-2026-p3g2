@@ -1,6 +1,5 @@
 package pt.marazul.identity.infrastructure;
 
-import org.springframework.stereotype.Repository;
 import pt.marazul.identity.application.GuestDirectory;
 import pt.marazul.identity.domain.Guest;
 import pt.marazul.identity.domain.Stay;
@@ -11,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Repository
 public class InMemoryGuestDirectory implements GuestDirectory {
     private final Map<UUID, Guest> guests = new ConcurrentHashMap<>();
     private final Map<UUID, Stay> stays = new ConcurrentHashMap<>();

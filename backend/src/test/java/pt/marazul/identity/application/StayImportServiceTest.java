@@ -6,7 +6,7 @@ import pt.marazul.identity.domain.Guest;
 import pt.marazul.identity.domain.OccupantDraft;
 import pt.marazul.identity.domain.StayDraft;
 import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
-import pt.marazul.identity.infrastructure.Sha256CodeHasher;
+import pt.marazul.identity.infrastructure.HmacCodeHasher;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,7 +24,7 @@ class StayImportServiceTest {
     private static final Instant OUT = Instant.parse("2026-12-05T11:00:00Z");
 
     private final InMemoryGuestDirectory directory = new InMemoryGuestDirectory();
-    private final Sha256CodeHasher hasher = new Sha256CodeHasher();
+    private final HmacCodeHasher hasher = new HmacCodeHasher("test-pepper-with-at-least-32-bytes-long");
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
     private final AtomicInteger counter = new AtomicInteger();
     private CodeGenerator generator = (stay, occupant) -> "CODE-" + counter.incrementAndGet();
