@@ -13,6 +13,9 @@ export function loginErrorMessage(error: unknown): string {
       return "Código incorreto. Confirme o código que recebeu no check-in.";
     }
     if (error.status === 422 && error.rule === "BR13") {
+      if (error.problem.detail) {
+        return error.problem.detail;
+      }
       return "Este código não é válido neste momento. Vale do check-in até 2 horas depois do check-out.";
     }
     if (error.status === 429) {

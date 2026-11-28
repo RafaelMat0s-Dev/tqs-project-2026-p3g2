@@ -52,6 +52,7 @@ marazul:
   identity:
     jwt-secret: ${JWT_SECRET:}
     max-session: 8h
+    checkout-grace: 2h
   contract:
     pickup-window: 15m
   trip:
