@@ -28,7 +28,7 @@ class GuestLoginServiceTest {
     private final Sha256CodeHasher hasher = new Sha256CodeHasher();
     private final JwtTokenIssuer tokens = new JwtTokenIssuer("test-secret-with-at-least-32-bytes-ok", clock);
     private final GuestLoginService service =
-            new GuestLoginService(directory, hasher, tokens, new LoginThrottle(clock), clock, Duration.ofHours(8));
+            new GuestLoginService(directory, hasher, tokens, new LoginThrottle(clock), clock, Duration.ofHours(8), Duration.ofHours(2));
 
     @BeforeEach
     void guestSetup() {
