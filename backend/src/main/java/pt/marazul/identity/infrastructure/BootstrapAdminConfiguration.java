@@ -4,7 +4,6 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import pt.marazul.identity.application.StaffAccountService;
-import pt.marazul.identity.domain.StaffRole;
 
 @Configuration
 public class BootstrapAdminConfiguration {
@@ -24,7 +23,7 @@ public class BootstrapAdminConfiguration {
     @PostConstruct
     void bootstrap() {
         if (!email.isBlank() && !password.isBlank()) {
-            accounts.create(email, "Administrador Mar Azul", password, StaffRole.ADMINISTRATOR);
+            accounts.createAdministratorIfAbsent(email, password);
         }
     }
 }

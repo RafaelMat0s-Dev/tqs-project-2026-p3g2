@@ -29,7 +29,7 @@ import java.net.URI;
 @EnableMethodSecurity
 public class SecurityConfiguration {
     static final String[] PUBLIC_ENDPOINTS = {
-            "/api/auth/login", "/api/auth/csrf", "/error",
+            "/api/auth/login", "/api/auth/logout", "/api/auth/csrf", "/error",
             "/actuator/health", "/actuator/health/**", "/actuator/prometheus",
             "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**",
             "/gbfs/**"
