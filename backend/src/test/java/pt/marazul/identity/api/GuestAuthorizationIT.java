@@ -22,7 +22,7 @@ import static org.hamcrest.Matchers.hasKey;
 import static pt.marazul.identity.api.StaysTestSupport.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 class GuestAuthorizationIT {
     @LocalServerPort
     int port;

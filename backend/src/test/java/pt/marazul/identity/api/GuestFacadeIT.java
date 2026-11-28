@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static pt.marazul.identity.api.StaysTestSupport.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 class GuestFacadeIT {
     @LocalServerPort
     int port;
@@ -60,7 +60,7 @@ class GuestFacadeIT {
                 occupant("marta", yearsAgo(35, 0), false), occupant("duarte", yearsAgo(16, 1), false),
                 occupant("ines", yearsAgo(12, 0), false))));
         imported.then().statusCode(200);
-        Instant start = Instant.now().plus(1, ChronoUnit.HOURS);
+        Instant start = NOW.plus(1, ChronoUnit.HOURS);
         UUID marta = guestId(ref, "marta");
         UUID duarte = guestId(ref, "duarte");
         UUID ines = guestId(ref, "ines");
@@ -68,7 +68,7 @@ class GuestFacadeIT {
         assertThatCode(() -> facade.assertCanReserve(marta, start)).doesNotThrowAnyException();
         assertThatThrownBy(() -> facade.assertCanReserve(duarte, start)).isInstanceOf(IdentityRuleViolation.class);
         assertThatThrownBy(() -> facade.assertCanReserve(ines, start)).isInstanceOf(IdentityRuleViolation.class);
-        assertThatThrownBy(() -> facade.assertCanReserve(marta, Instant.now().plus(30, ChronoUnit.DAYS)))
+        assertThatThrownBy(() -> facade.assertCanReserve(marta, NOW.plus(30, ChronoUnit.DAYS)))
                 .isInstanceOf(IdentityRuleViolation.class)
                 .satisfies(e -> assertThat(((IdentityRuleViolation) e).rule()).isEqualTo("BR13"));
         assertThatThrownBy(() -> facade.assertCanReserve(UUID.randomUUID(), start)).isInstanceOf(GuestNotFound.class);

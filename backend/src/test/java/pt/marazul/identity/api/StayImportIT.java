@@ -25,7 +25,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static pt.marazul.identity.api.StaysTestSupport.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 class StayImportIT {
     @LocalServerPort
     int port;
