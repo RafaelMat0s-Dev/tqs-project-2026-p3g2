@@ -21,9 +21,9 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class FleetSteps {
+    private static final Instant RESERVATION_START = Instant.parse("2030-01-01T10:00:00Z");
     private static final Instant READING_AT = Instant.parse("2026-11-20T14:31:07Z");
 
-    /** The shared database needs unique codes, so the feature's alias maps to a real one per scenario. */
     private final Map<String, VehicleView> bikes = new HashMap<>();
     private final ApiSteps api;
     private final AuthSteps auth;
@@ -74,7 +74,6 @@ public class FleetSteps {
             api.remember(list);
             return;
         }
-        // The shared assertions read a single object, so keep just this bike's JSON.
         Map<String, Object> mine = list.jsonPath().getMap("find { it.id == '" + bike.id() + "' }");
         assertThat(mine).as("bicicleta %s na lista: %s", alias, list.asString()).isNotNull();
         api.remember(new io.restassured.builder.ResponseBuilder().clone(list).setBody(toJson(mine)).build());
@@ -92,7 +91,7 @@ public class FleetSteps {
 
     @Quando("a Marta tenta reservar a bicicleta {string}")
     public void reserve(String alias) {
-        Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
+        Instant start = RESERVATION_START;
         String body = "{\"vehicleId\":\"%s\",\"guestId\":\"Marta\",\"startsAt\":\"%s\",\"endsAt\":\"%s\"}"
                 .formatted(bikes.get(alias).id(), start, start.plus(2, ChronoUnit.HOURS));
         api.remember(authenticated().header(auth.csrfHeaderName(), auth.csrfToken())
@@ -121,7 +120,6 @@ public class FleetSteps {
                 .patch("/api/vehicles/{id}/" + action, bikes.get(alias).id()));
     }
 
-    /** Session and CSRF cookies are sent explicitly: the session cookie is Secure (D16). */
     private RequestSpecification authenticated() {
         RequestSpecification spec = given().cookie("XSRF-TOKEN", auth.csrfCookie());
         return auth.sessionCookie() == null ? spec : spec.cookie("marazul_session", auth.sessionCookie());

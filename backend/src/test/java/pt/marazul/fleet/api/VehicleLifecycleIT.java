@@ -60,7 +60,6 @@ class VehicleLifecycleIT {
         return "{\"code\":\"" + code + "\",\"type\":\"E_BIKE\",\"baseHubCode\":\"" + hub + "\"}";
     }
 
-    /** Regista um veículo com um código B-xxx livre (a base de dados é partilhada entre testes). */
     private MvcResult registerFresh(Cookie session, String hub) throws Exception {
         for (int attempt = 0; attempt < 50; attempt++) {
             String code = "B-" + ThreadLocalRandom.current().nextInt(100, 1000);

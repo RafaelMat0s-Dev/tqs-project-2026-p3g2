@@ -60,7 +60,6 @@ class IdentitySecurityIT {
                 .andExpect(jsonPath("$.detail").exists())
                 .andExpect(jsonPath("$.instance").value("/api/contract"));
 
-        // O técnico pode registar veículos (D6 da SCRUM-20); a gestora do cliente não.
         String managerEmail = "helena-" + System.nanoTime() + "@marazul.test";
         accounts.create(managerEmail, "Helena Gestora", PASSWORD, StaffRole.CLIENT_MANAGER);
         var managerCookie = login(managerEmail).getResponse().getCookie(IdentityController.AUTH_COOKIE);

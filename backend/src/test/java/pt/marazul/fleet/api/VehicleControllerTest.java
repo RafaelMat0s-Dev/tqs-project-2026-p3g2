@@ -66,7 +66,6 @@ class VehicleControllerTest {
         return mvc.perform(patch("/api/vehicles/" + id + "/" + action).with(csrf()));
     }
 
-    // --- POST /api/vehicles
 
     @Test
     void registerReturns201WithLocationAndDisabledView() throws Exception {
@@ -123,7 +122,6 @@ class VehicleControllerTest {
         register(body).andExpect(status().is(expected));
     }
 
-    // --- PATCH transitions
 
     @ParameterizedTest
     @CsvSource({"activate,AVAILABLE", "deactivate,DISABLED", "retire,RETIRED"})
@@ -171,7 +169,6 @@ class VehicleControllerTest {
         verifyNoInteractions(fleet);
     }
 
-    // --- GET /api/vehicles
 
     @Test
     void listWithoutFiltersReturnsAllViews() throws Exception {
@@ -205,7 +202,6 @@ class VehicleControllerTest {
         verifyNoInteractions(fleet);
     }
 
-    // --- segurança
 
     private static MockHttpServletRequestBuilder[] allOperations() {
         return new MockHttpServletRequestBuilder[] {

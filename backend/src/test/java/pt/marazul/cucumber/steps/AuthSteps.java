@@ -41,14 +41,12 @@ public class AuthSteps {
         login(StaffRole.CLIENT_MANAGER);
     }
 
-    /** Guests have no login yet: /api/bookings is open (D12). */
     @Dado("estou autenticado como hóspede")
     public void guest() {
         sessionCookie = null;
         fetchCsrf();
     }
 
-    /** Session cookie (may be null for a guest), sent explicitly because it is Secure (D16). */
     public String sessionCookie() {
         return sessionCookie;
     }
@@ -74,7 +72,6 @@ public class AuthSteps {
                 .post("/api/auth/login");
         assertThat(response.statusCode()).as(response.asPrettyString()).isEqualTo(200);
         sessionCookie = response.getDetailedCookie(IdentityController.AUTH_COOKIE).getValue();
-        // The login may rotate the CSRF token.
         if (response.getCookies().containsKey("XSRF-TOKEN")) {
             fetchCsrf();
         }

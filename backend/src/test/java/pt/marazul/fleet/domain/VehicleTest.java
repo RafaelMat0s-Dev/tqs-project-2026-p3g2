@@ -30,7 +30,6 @@ class VehicleTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-10T10:00:00Z"), ZoneOffset.UTC);
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000017");
 
-    // Figura 2, decisão D1: os 13 pares válidos, escritos à mão.
     private static final List<List<VehicleStatus>> VALID = List.of(
             List.of(DISABLED, AVAILABLE), List.of(AVAILABLE, DISABLED), List.of(DISABLED, RETIRED),
             List.of(MAINTENANCE, RETIRED), List.of(AVAILABLE, RESERVED), List.of(RESERVED, AVAILABLE),

@@ -9,7 +9,6 @@ import java.util.UUID;
 import pt.marazul.fleet.domain.Vehicle;
 import pt.marazul.fleet.domain.VehicleStatus;
 
-/** Falso em memória do porto, partilhado pelos testes unitários da fleet. */
 public class InMemoryVehicles implements VehicleRepository {
     private final Map<UUID, Vehicle> store = new LinkedHashMap<>();
 
@@ -19,9 +18,7 @@ public class InMemoryVehicles implements VehicleRepository {
         return vehicle;
     }
 
-    /** Quando verdadeiro simula um estado alterado entretanto. */
     public boolean changeStatusConflicts;
-    /** Pedidos feitos a changeStatus, como "DE>PARA". */
     public final List<String> changes = new java.util.ArrayList<>();
 
     @Override
@@ -62,7 +59,6 @@ public class InMemoryVehicles implements VehicleRepository {
         }).orElse(false);
     }
 
-    /** Semeia um veículo diretamente num estado, sem passar pelas transições. */
     public Vehicle seed(String code, String hub, VehicleStatus status) {
         Vehicle v = Vehicle.register(UUID.randomUUID(), code, "BICYCLE", hub);
         return save(new Vehicle(v.id(), v.code(), v.type(), v.baseHubCode(), status, null, null));
