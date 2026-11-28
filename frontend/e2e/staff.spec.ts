@@ -123,7 +123,7 @@ test.beforeEach(async ({ page }) => {
 test.describe("@US-E1-01 contas de staff com papéis", () => {
   test("a Sofia entra, cria a conta da Nídia e consulta o contrato", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Entrar (staff)" }).click();
+    await page.getByRole("banner").getByRole("link", { name: "Área reservada" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
     await expectAccessible(page);
 
@@ -144,8 +144,8 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
     await expect(page.getByRole("row", { name: /Nídia Tavares/ })).toContainText("Técnico");
     await expectAccessible(page);
 
-    await page.getByRole("link", { name: "Painel" }).click();
-    await page.getByRole("link", { name: "Contrato" }).click();
+    await page.getByRole("link", { name: "Painel", exact: true }).click();
+    await page.getByRole("link", { name: "Contrato", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Contrato em vigor" })).toBeVisible();
     await expect(page.getByText("Caução", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText(
       /25,00\s€/,
@@ -153,7 +153,13 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
     await expectAccessible(page);
 
     await page.getByRole("button", { name: "Sair" }).click();
-    await expect(page.getByRole("link", { name: "Entrar (staff)" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
+    ).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("link", { name: "Área reservada" })).toHaveAttribute(
+      "href",
+      "/entrar",
+    );
   });
 
   test("o Rui entra e vê a frota por estado e a bateria abaixo do mínimo", async ({ page }) => {
@@ -180,6 +186,26 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
   });
 });
 
+test.describe("página inicial do negócio", () => {
+  test("as secções do menu levam às partes da página e a área reservada à entrada", async ({ page }) => {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) {
+      await menu.click();
+    }
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Hubs" }).click();
+
+    await expect(page.getByRole("heading", { level: 2, name: "Escolha onde está." })).toBeInViewport();
+    await page.getByRole("link", { name: "Praia da Ribeira" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Bicicletas disponíveis" })).toBeVisible();
+    await expectAccessible(page);
+
+    await page.goto("/#areas");
+    await page.getByRole("link", { name: "Entrar na área da equipa" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  });
+});
+
 test.describe("@US-E6-01 jornada do hóspede", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -198,6 +224,7 @@ test.describe("@US-E6-01 jornada do hóspede", () => {
 
   test("a Marta escolhe o hub na página inicial e vê as bicicletas", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByRole("status")).toHaveText("API disponível");
     await expectAccessible(page);
 
     await page.getByLabel("Onde está?").selectOption({ label: "Hotel Alvina Mar" });
