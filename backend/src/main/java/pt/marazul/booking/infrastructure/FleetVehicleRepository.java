@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
 import pt.marazul.booking.application.VehicleRepository;
+import pt.marazul.booking.domain.ReservationRuleViolation;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
@@ -43,6 +44,10 @@ public class FleetVehicleRepository implements VehicleRepository {
             case "RESERVED>AVAILABLE" -> fleet.release(id);
             case "RESERVED>IN_USE" -> fleet.startTrip(id);
             case "IN_USE>AVAILABLE" -> fleet.endTrip(id);
+            case "MAINTENANCE>AVAILABLE" -> throw new ReservationRuleViolation("BR16",
+                    "O veículo está em manutenção e não pode passar a Disponível.");
+            case "MAINTENANCE>IN_USE" -> throw new ReservationRuleViolation("BR16",
+                    "O veículo está em manutenção e não pode passar a Em uso.");
             default -> {
                 if (!"MAINTENANCE".equals(to)) {
                     throw new IllegalStateException("Transição não suportada: " + from + " -> " + to);

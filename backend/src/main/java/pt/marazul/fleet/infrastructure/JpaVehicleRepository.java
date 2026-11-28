@@ -1,5 +1,6 @@
 package pt.marazul.fleet.infrastructure;
 
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +33,9 @@ public class JpaVehicleRepository implements VehicleRepository {
         try {
             return jpa.saveAndFlush(entity).toDomain();
         } catch (DataIntegrityViolationException e) {
+            if (!(e.getMostSpecificCause() instanceof SQLException sql) || !"23505".equals(sql.getSQLState())) {
+                throw e;
+            }
             throw new BusinessRuleConflict("VEHICLE_CODE",
                     "Já existe um veículo com o código " + vehicle.code() + ".");
         }
