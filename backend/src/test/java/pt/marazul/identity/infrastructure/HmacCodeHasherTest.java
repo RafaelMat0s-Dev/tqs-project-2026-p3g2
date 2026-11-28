@@ -1,6 +1,7 @@
 package pt.marazul.identity.infrastructure;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,5 +31,29 @@ class HmacCodeHasherTest {
         assertThatThrownBy(() -> new HmacCodeHasher("curto")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new HmacCodeHasher("x".repeat(31))).isInstanceOf(IllegalStateException.class);
         new HmacCodeHasher("x".repeat(32));
+    }
+
+    @Test
+    void blankPepperGivesARandomOnePerInstance() {
+        var first = new HmacCodeHasher("");
+        var second = new HmacCodeHasher("   ");
+
+        assertThat(first.hash("K7QM-3XPA")).hasSize(64).isEqualTo(first.hash("k7qm3xpa"))
+                .isNotEqualTo(second.hash("K7QM-3XPA"));
+    }
+
+    @Test
+    void blankPepperIsRefusedWhenTheProdProfileIsActive() {
+        var environment = new MockEnvironment();
+        environment.setActiveProfiles("prod");
+
+        assertThatThrownBy(() -> new HmacCodeHasher("", environment)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("CODE_PEPPER");
+        assertThat(new HmacCodeHasher(PEPPER, environment).hash("A")).hasSize(64);
+    }
+
+    @Test
+    void blankPepperIsAcceptedOutsideProd() {
+        assertThat(new HmacCodeHasher("", new MockEnvironment()).hash("A")).hasSize(64);
     }
 }

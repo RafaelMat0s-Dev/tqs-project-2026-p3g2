@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pt.marazul.identity.application.GuestNotFound;
 import pt.marazul.identity.domain.IdentityRuleViolation;
+import pt.marazul.identity.application.StaffAccountService;
+import pt.marazul.identity.domain.StaffRole;
 import pt.marazul.support.TestcontainersConfiguration;
 
 import java.time.Instant;
@@ -30,14 +32,20 @@ class GuestFacadeIT {
     int port;
 
     @Autowired
+    StaffAccountService accounts;
+
+    @Autowired
     GuestFacade facade;
 
     @Autowired
     JdbcTemplate jdbc;
 
+    StaffSession admin;
+
     @BeforeEach
     void setUp() {
         RestAssured.port = port;
+        admin = StaffSession.login(accounts, StaffRole.ADMINISTRATOR);
     }
 
     private UUID guestId(String externalRef, String ref) {
@@ -48,7 +56,7 @@ class GuestFacadeIT {
     @Test
     void br13AndBr14AreEnforced() {
         String ref = uniqueRef();
-        Response imported = post(body(stay(ref, checkIn(), checkOut(),
+        Response imported = admin.post(body(stay(ref, checkIn(), checkOut(),
                 occupant("marta", yearsAgo(35, 0), false), occupant("duarte", yearsAgo(16, 1), false),
                 occupant("ines", yearsAgo(12, 0), false))));
         imported.then().statusCode(200);
@@ -66,7 +74,7 @@ class GuestFacadeIT {
         assertThatThrownBy(() -> facade.assertCanReserve(UUID.randomUUID(), start)).isInstanceOf(GuestNotFound.class);
 
         String token = login(codeOf(imported, "marta"));
-        given().header("Authorization", "Bearer " + token).post("/api/guests/" + duarte + "/authorization")
+        asGuest(token).post("/api/guests/" + duarte + "/authorization")
                 .then().statusCode(200);
         assertThatCode(() -> facade.assertCanReserve(duarte, start)).doesNotThrowAnyException();
     }

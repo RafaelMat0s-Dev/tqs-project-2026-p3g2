@@ -104,7 +104,7 @@ public class StayImportService implements ImportStays {
         for (int attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
             String code = generator.codeFor(draft.externalRef(), occupant.ref());
             String hash = hasher.hash(code);
-            if (issuedHashes.contains(hash) || directory.existsByCodeHash(hash)) {
+            if (issuedHashes.contains(hash) || takenByAnother(hash, guest)) {
                 continue;
             }
             issuedHashes.add(hash);
@@ -113,6 +113,10 @@ public class StayImportService implements ImportStays {
             return;
         }
         throw new IllegalStateException("Não foi possível gerar um código único para o ocupante.");
+    }
+
+    private boolean takenByAnother(String hash, Guest guest) {
+        return !hash.equals(guest.codeHash()) && directory.existsByCodeHash(hash);
     }
 
     private static final class Counters {

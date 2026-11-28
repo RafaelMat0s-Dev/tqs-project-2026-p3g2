@@ -39,6 +39,6 @@ public class DemoGuestsLoader implements ApplicationRunner {
     }
 
     private static OccupantDraft occupant(String ref, String name, LocalDate birthDate) {
-        return new OccupantDraft(ref, name, birthDate, false);
+        return new OccupantDraft(ref, name, birthDate, true);
     }
 }

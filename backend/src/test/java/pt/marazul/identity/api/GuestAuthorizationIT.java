@@ -4,9 +4,12 @@ import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import pt.marazul.identity.application.StaffAccountService;
+import pt.marazul.identity.domain.StaffRole;
 import pt.marazul.support.TestcontainersConfiguration;
 
 import java.util.UUID;
@@ -24,13 +27,19 @@ class GuestAuthorizationIT {
     @LocalServerPort
     int port;
 
+    @Autowired
+    StaffAccountService accounts;
+
+    StaffSession admin;
+
     @BeforeEach
     void setUp() {
         RestAssured.port = port;
+        admin = StaffSession.login(accounts, StaffRole.ADMINISTRATOR);
     }
 
     private Response family(String ref) {
-        return post(body(stay(ref, checkIn(), checkOut(),
+        return admin.post(body(stay(ref, checkIn(), checkOut(),
                 occupant("marta", yearsAgo(35, 0), false),
                 occupant("duarte", yearsAgo(16, 1), false),
                 occupant("ines", yearsAgo(12, 0), false),
@@ -63,10 +72,10 @@ class GuestAuthorizationIT {
         String duarte = minorId(token, "duarte");
 
         for (int i = 0; i < 2; i++) {
-            given().header("Authorization", "Bearer " + token).post("/api/guests/" + duarte + "/authorization")
+            asGuest(token).post("/api/guests/" + duarte + "/authorization")
                     .then().statusCode(200).body("id", equalTo(duarte)).body("authorized", equalTo(true));
         }
-        given().header("Authorization", "Bearer " + token).delete("/api/guests/" + duarte + "/authorization")
+        asGuest(token).delete("/api/guests/" + duarte + "/authorization")
                 .then().statusCode(204);
         given().header("Authorization", "Bearer " + token).get("/api/guests/me/stay").then()
                 .body("occupants.find { it.name == 'duarte' }.authorized", equalTo(false));
@@ -76,7 +85,7 @@ class GuestAuthorizationIT {
     void tooYoungAndAdultTargetsAreBr14() {
         String token = login(codeOf(family(uniqueRef()), "marta"));
         for (String name : new String[] {"ines", "tomas"}) {
-            given().header("Authorization", "Bearer " + token)
+            asGuest(token)
                     .post("/api/guests/" + minorId(token, name) + "/authorization")
                     .then().statusCode(422).body("rule", equalTo("BR14"));
         }
@@ -90,18 +99,18 @@ class GuestAuthorizationIT {
         String duarte = minorId(martaToken, "duarte");
         String otherMarta = login(codeOf(second, "marta"));
 
-        given().header("Authorization", "Bearer " + otherMarta).post("/api/guests/" + duarte + "/authorization")
+        asGuest(otherMarta).post("/api/guests/" + duarte + "/authorization")
                 .then().statusCode(422).body("rule", equalTo("BR14"));
-        given().header("Authorization", "Bearer " + login(codeOf(first, "duarte")))
+        asGuest(login(codeOf(first, "duarte")))
                 .post("/api/guests/" + duarte + "/authorization").then().statusCode(422).body("rule", equalTo("BR14"));
     }
 
     @Test
     void unknownMinorIs404() {
         String token = login(codeOf(family(uniqueRef()), "marta"));
-        given().header("Authorization", "Bearer " + token).post("/api/guests/" + UUID.randomUUID() + "/authorization")
+        asGuest(token).post("/api/guests/" + UUID.randomUUID() + "/authorization")
                 .then().statusCode(404);
-        given().header("Authorization", "Bearer " + token).delete("/api/guests/" + UUID.randomUUID() + "/authorization")
+        asGuest(token).delete("/api/guests/" + UUID.randomUUID() + "/authorization")
                 .then().statusCode(404);
     }
 
@@ -110,9 +119,9 @@ class GuestAuthorizationIT {
         String ref = uniqueRef();
         String token = login(codeOf(family(ref), "marta"));
         String duarte = minorId(token, "duarte");
-        post(body(stay(ref, checkIn(), checkOut(), occupant("marta", yearsAgo(35, 0), false))));
+        admin.post(body(stay(ref, checkIn(), checkOut(), occupant("marta", yearsAgo(35, 0), false))));
 
-        given().header("Authorization", "Bearer " + token).post("/api/guests/" + duarte + "/authorization")
+        asGuest(token).post("/api/guests/" + duarte + "/authorization")
                 .then().statusCode(404);
     }
 
@@ -121,11 +130,11 @@ class GuestAuthorizationIT {
         String ref = uniqueRef();
         String token = login(codeOf(family(ref), "marta"));
         String duarte = minorId(token, "duarte");
-        post(body(stay(ref, checkIn(), checkOut(), occupant("duarte", yearsAgo(16, 1), false))));
+        admin.post(body(stay(ref, checkIn(), checkOut(), occupant("duarte", yearsAgo(16, 1), false))));
 
-        given().header("Authorization", "Bearer " + token).post("/api/guests/" + duarte + "/authorization")
+        asGuest(token).post("/api/guests/" + duarte + "/authorization")
                 .then().statusCode(401);
-        given().header("Authorization", "Bearer " + token).delete("/api/guests/" + duarte + "/authorization")
+        asGuest(token).delete("/api/guests/" + duarte + "/authorization")
                 .then().statusCode(401);
     }
 
@@ -134,7 +143,18 @@ class GuestAuthorizationIT {
         UUID id = UUID.randomUUID();
         given().get("/api/guests/me/stay").then().statusCode(401);
         given().header("Authorization", "Bearer lixo").get("/api/guests/me/stay").then().statusCode(401);
-        given().post("/api/guests/" + id + "/authorization").then().statusCode(401);
-        given().delete("/api/guests/" + id + "/authorization").then().statusCode(401);
+        withCsrf().post("/api/guests/" + id + "/authorization").then().statusCode(401);
+        withCsrf().delete("/api/guests/" + id + "/authorization").then().statusCode(401);
+    }
+
+    @Test
+    void guestChangesNeedTheCsrfTokenLikeEveryOtherChange() {
+        String token = login(codeOf(family(uniqueRef()), "marta"));
+        String duarte = minorId(token, "duarte");
+
+        given().header("Authorization", "Bearer " + token).post("/api/guests/" + duarte + "/authorization")
+                .then().statusCode(403);
+        asGuest(token).post("/api/guests/" + duarte + "/authorization")
+                .then().statusCode(200).body("authorized", equalTo(true));
     }
 }

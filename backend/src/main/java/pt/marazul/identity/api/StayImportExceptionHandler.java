@@ -31,11 +31,6 @@ public class StayImportExceptionHandler {
         }
     }
 
-    @ExceptionHandler(InvalidAdminKey.class)
-    ProblemDetail invalidKey(InvalidAdminKey exception, HttpServletRequest request) {
-        return problem(HttpStatus.UNAUTHORIZED, "Chave de administração inválida", exception.getMessage(), request);
-    }
-
     @ExceptionHandler(InvalidStayImport.class)
     ProblemDetail rejected(InvalidStayImport exception, HttpServletRequest request) {
         ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "Importação recusada",

@@ -42,7 +42,7 @@ class DemoGuestsLoaderTest {
     }
 
     @Test
-    void runningAgainKeepsTheCodesAndAuthorizations() {
+    void runningAgainKeepsIdsAndAuthorizationsAndTheCodesStillWork() {
         loader.run(null);
         var duarte = directory.findByCodeHash(hasher.hash("DUARTE-2026")).orElseThrow();
         directory.save(duarte.authorizedBy(duarte.id(), clock.instant()));
@@ -52,5 +52,22 @@ class DemoGuestsLoaderTest {
         var again = directory.findByCodeHash(hasher.hash("DUARTE-2026")).orElseThrow();
         assertThat(again.id()).isEqualTo(duarte.id());
         assertThat(again.authorization()).isNotNull();
+    }
+
+    @Test
+    void afterARestartWithANewPepperTheDemoCodesStillWork() {
+        loader.run(null);
+        var marta = directory.findByCodeHash(hasher.hash("MARTA-2026")).orElseThrow();
+
+        var restartedHasher = new HmacCodeHasher("");
+        new DemoGuestsLoader(new StayImportService(directory,
+                new DemoCodeGenerator(new SecureRandomCodeGenerator()), restartedHasher, clock), clock).run(null);
+
+        assertThat(directory.findByCodeHash(hasher.hash("MARTA-2026"))).isEmpty();
+        for (String code : new String[] {"MARTA-2026", "PEDRO-2026", "DUARTE-2026", "INES-2026"}) {
+            assertThat(directory.findByCodeHash(restartedHasher.hash(code))).as(code).isPresent();
+        }
+        assertThat(directory.findByCodeHash(restartedHasher.hash("MARTA-2026")).orElseThrow().id())
+                .isEqualTo(marta.id());
     }
 }
