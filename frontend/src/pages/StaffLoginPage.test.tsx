@@ -29,6 +29,32 @@ describe("StaffLoginPage", () => {
     expect(new Headers(login?.headers).get("X-XSRF-TOKEN")).toBe("csrf-token");
   });
 
+  it("depois de entrar pede um token CSRF novo antes do pedido seguinte que altera dados", async () => {
+    const fetchMock = fakeApi({
+      "POST /api/auth/login": () => Response.json(SOFIA),
+      "GET /api/auth/staff": () => Response.json([SOFIA]),
+      "POST /api/auth/staff": () =>
+        Response.json({ ...SOFIA, id: "n9", email: "nidia@marazul.test" }, { status: 201 }),
+    });
+    renderAt("/entrar");
+    await signInAs("sofia@marazul.test", "uma-palavra-passe-segura");
+    await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" });
+
+    await userEvent.click(screen.getByRole("link", { name: "Contas de staff" }));
+    await userEvent.type(await screen.findByLabelText("Nome"), "Nídia");
+    await userEvent.type(screen.getByLabelText("Email"), "nidia@marazul.test");
+    await userEvent.type(screen.getByLabelText("Palavra-passe inicial"), "uma-palavra-passe-segura");
+    await userEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+    await screen.findByRole("status");
+
+    const calls = fetchMock.mock.calls.map(
+      ([url, init]) => `${(init as RequestInit | undefined)?.method ?? "GET"} ${url}`,
+    );
+    const login = calls.indexOf("POST /api/auth/login");
+    const create = calls.indexOf("POST /api/auth/staff");
+    expect(calls.slice(login + 1, create)).toContain("GET /api/auth/csrf");
+  });
+
   it.each([
     [401, "Email ou palavra-passe errados, ou a conta está desativada."],
     [400, "Indique um email válido e a palavra-passe."],

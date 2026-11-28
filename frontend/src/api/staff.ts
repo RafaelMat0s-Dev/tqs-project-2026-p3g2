@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from "./client";
+import { ApiError, apiFetch, forgetCsrfToken } from "./client";
 
 export type StaffRole = "ADMINISTRATOR" | "COORDINATOR" | "TECHNICIAN" | "CLIENT_MANAGER";
 
@@ -54,6 +54,7 @@ export async function signIn(email: string, password: string): Promise<StaffAcco
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
+  forgetCsrfToken();
   if (!isStaffAccount(account)) {
     throw new ApiError(500, { detail: "Resposta inesperada do servidor." });
   }
@@ -61,7 +62,11 @@ export async function signIn(email: string, password: string): Promise<StaffAcco
 }
 
 export async function signOut(): Promise<void> {
-  await apiFetch<unknown>("/api/auth/logout", { method: "POST" });
+  try {
+    await apiFetch<unknown>("/api/auth/logout", { method: "POST" });
+  } finally {
+    forgetCsrfToken();
+  }
 }
 
 export function listStaff(): Promise<StaffAccount[]> {
