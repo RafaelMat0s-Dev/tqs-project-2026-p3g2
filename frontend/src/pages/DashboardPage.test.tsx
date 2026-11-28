@@ -1,0 +1,125 @@
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { CONTRACT_V1, fakeApi, HELENA, NIDIA, problem, renderAt, RUI, SOFIA } from "../test/fakeApi";
+
+function vehicle(code: string, status: string, battery: number | null) {
+  return {
+    id: code,
+    code,
+    type: "E_BIKE",
+    baseHubCode: "hotel-alvina-mar",
+    status,
+    batteryPercentage: battery,
+    lastReadingAt: null,
+  };
+}
+
+const FLEET = [
+  vehicle("B-03", "AVAILABLE", 80),
+  vehicle("B-05", "AVAILABLE", 24),
+  vehicle("B-06", "AVAILABLE", 25),
+  vehicle("B-07", "AVAILABLE", null),
+  vehicle("B-09", "RESERVED", 70),
+  vehicle("B-11", "IN_USE", 50),
+  vehicle("B-17", "MAINTENANCE", 10),
+  vehicle("B-33", "DISABLED", 45),
+];
+
+function shortcuts() {
+  return within(screen.getByRole("list", { name: "Atalhos" })).getAllByRole("listitem");
+}
+
+describe("DashboardPage", () => {
+  it("a administradora vê os atalhos das contas e do contrato, sem a frota", async () => {
+    fakeApi({}, SOFIA);
+    renderAt("/painel");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Contas de staff" })).toHaveAttribute("href", "/painel/contas");
+    expect(screen.getByRole("link", { name: "Contrato" })).toHaveAttribute("href", "/painel/contrato");
+    expect(shortcuts()[2]).toHaveTextContent("Importar estadiasChega com a US-E1-02.Em breve");
+    expect(screen.queryByRole("list", { name: "Frota por estado" })).not.toBeInTheDocument();
+  });
+
+  it("o operador vê a frota por estado e as disponíveis abaixo do mínimo do contrato", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/contract": () => Response.json(CONTRACT_V1),
+      },
+      RUI,
+    );
+    renderAt("/painel");
+
+    const stats = within(await screen.findByRole("list", { name: "Frota por estado" })).getAllByRole(
+      "listitem",
+    );
+    expect(stats.map((stat) => stat.textContent)).toEqual([
+      "4Disponíveis",
+      "1Reservadas",
+      "1Em uso",
+      "1Em manutenção",
+      "1Inativas",
+    ]);
+    expect(
+      screen.getByRole("heading", { name: "Disponíveis abaixo de 25 % de bateria" }),
+    ).toBeInTheDocument();
+    const low = within(screen.getByRole("list", { name: "Bateria abaixo do mínimo" })).getAllByRole(
+      "listitem",
+    );
+    expect(low.map((item) => item.textContent)).toEqual([
+      "B-05 24 % · hotel-alvina-mar",
+      "B-07 0 % · hotel-alvina-mar",
+    ]);
+    expect(screen.getByRole("link", { name: "Contrato" })).toBeInTheDocument();
+  });
+
+  it("diz quando nenhuma disponível está abaixo do mínimo", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json([vehicle("B-03", "AVAILABLE", 80)]),
+        "GET /api/contract": () => Response.json(CONTRACT_V1),
+      },
+      RUI,
+    );
+    renderAt("/painel");
+
+    expect(
+      await screen.findByText("Nenhuma bicicleta disponível está abaixo do mínimo do contrato."),
+    ).toBeInTheDocument();
+  });
+
+  it("o técnico vê a frota e os bilhetes como próximos, sem o contrato", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/contract": () => Response.json(CONTRACT_V1),
+      },
+      NIDIA,
+    );
+    renderAt("/painel");
+
+    expect(await screen.findByRole("list", { name: "Frota por estado" })).toBeInTheDocument();
+    expect(shortcuts()).toHaveLength(1);
+    expect(shortcuts()[0]).toHaveTextContent("Os meus bilhetes");
+    expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
+  });
+
+  it("a gestora do cliente vê o contrato e os indicadores como próximos", async () => {
+    fakeApi({}, HELENA);
+    renderAt("/painel");
+
+    expect(await screen.findByRole("link", { name: "Contrato" })).toBeInTheDocument();
+    expect(shortcuts()[1]).toHaveTextContent("Indicadores");
+  });
+
+  it("mostra um erro quando a frota não carrega", async () => {
+    fakeApi(
+      { "GET /api/vehicles": () => problem(500), "GET /api/contract": () => Response.json(CONTRACT_V1) },
+      RUI,
+    );
+    renderAt("/painel");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar a frota.");
+  });
+});
