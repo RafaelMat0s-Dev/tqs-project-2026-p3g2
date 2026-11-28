@@ -2,7 +2,8 @@ CREATE TABLE identity_stay (
     id           uuid PRIMARY KEY,
     external_ref varchar(64) NOT NULL UNIQUE,
     check_in     timestamptz NOT NULL,
-    check_out    timestamptz NOT NULL
+    check_out    timestamptz NOT NULL,
+    CONSTRAINT identity_stay_check_out_not_before_check_in CHECK (check_out >= check_in)
 );
 
 CREATE TABLE identity_guest (

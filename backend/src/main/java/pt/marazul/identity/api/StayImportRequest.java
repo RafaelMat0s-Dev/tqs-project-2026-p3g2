@@ -10,13 +10,13 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 public record StayImportRequest(
-        @NotNull(message = "Campo obrigatório.") @Valid List<@NotNull(message = "Campo obrigatório.") @Valid StayRequest> stays) {
+        @NotNull(message = "Campo obrigatório.") @Size(max = 500, message = "No máximo 500 estadias.") @Valid List<@NotNull(message = "Campo obrigatório.") @Valid StayRequest> stays) {
 
     public record StayRequest(
             @NotBlank(message = "Campo obrigatório.") @Size(max = 64, message = "No máximo 64 caracteres.") String externalRef,
             @NotNull(message = "Campo obrigatório.") OffsetDateTime checkIn,
             @NotNull(message = "Campo obrigatório.") OffsetDateTime checkOut,
-            @NotNull(message = "Campo obrigatório.") @Valid List<@NotNull(message = "Campo obrigatório.") @Valid OccupantRequest> occupants) { }
+            @NotNull(message = "Campo obrigatório.") @Size(max = 20, message = "No máximo 20 ocupantes por estadia.") @Valid List<@NotNull(message = "Campo obrigatório.") @Valid OccupantRequest> occupants) { }
 
     public record OccupantRequest(
             @NotBlank(message = "Campo obrigatório.") @Size(max = 64, message = "No máximo 64 caracteres.") String ref,

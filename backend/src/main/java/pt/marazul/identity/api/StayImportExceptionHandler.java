@@ -15,6 +15,7 @@ import pt.marazul.identity.domain.ImportError;
 import tools.jackson.databind.DatabindException;
 
 import java.net.URI;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -23,6 +24,7 @@ import java.util.regex.Pattern;
 @RestControllerAdvice(assignableTypes = StayImportController.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class StayImportExceptionHandler {
+    private static final String UNIQUE_VIOLATION = "23505";
     private static final Pattern PATH = Pattern.compile("stays\\[(\\d+)]\\.?(.*)");
 
     public record ErrorItem(Integer index, String externalRef, String field, String message) {
@@ -84,8 +86,15 @@ public class StayImportExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail conflict(DataIntegrityViolationException exception, HttpServletRequest request) {
+        if (!UNIQUE_VIOLATION.equals(sqlState(exception))) {
+            throw exception;
+        }
         return problem(HttpStatus.CONFLICT, "Conflito com outra importação",
                 "Outra importação alterou os mesmos dados. Tente novamente.", request);
+    }
+
+    private static String sqlState(DataIntegrityViolationException exception) {
+        return exception.getMostSpecificCause() instanceof SQLException sql ? sql.getSQLState() : null;
     }
 
     private ProblemDetail badRequest(List<ErrorItem> items, HttpServletRequest request) {
