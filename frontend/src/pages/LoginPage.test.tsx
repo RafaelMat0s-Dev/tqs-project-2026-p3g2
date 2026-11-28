@@ -32,7 +32,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("LoginPage", () => {
   it("guarda a sessão, vai para a página inicial e mostra o nome na barra", async () => {
-    const fetchMock = vi.fn().mockImplementation(async () => Response.json(SESSION));
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (url: string) =>
+        url === "/api/guests/me/stay"
+          ? Response.json({ me: { id: "g1", adult: false }, occupants: [] })
+          : Response.json(SESSION),
+      );
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/login");
 
@@ -41,7 +47,7 @@ describe("LoginPage", () => {
     expect(await screen.findByText("Olá, Marta")).toBeInTheDocument();
     expect(screen.queryByLabelText("Código pessoal")).not.toBeInTheDocument();
     expect(readSession()).toEqual(SESSION);
-    const [path, init] = fetchMock.mock.calls.find(([url]) => url !== "/api/auth/csrf") as [
+    const [path, init] = fetchMock.mock.calls.find(([url]) => url === "/api/auth/guest") as [
       string,
       RequestInit,
     ];

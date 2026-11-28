@@ -7,6 +7,14 @@ export interface ProblemDetail {
   detail?: string;
   instance?: string;
   rule?: string;
+  errors?: ApiValidationError[];
+}
+
+export interface ApiValidationError {
+  index: number | null;
+  externalRef: string | null;
+  field: string | null;
+  message: string;
 }
 
 export class ApiError extends Error {

@@ -49,4 +49,26 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "Página não encontrada" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/");
   });
+
+  it("mostra a secção A minha estadia com sessão de adulto", async () => {
+    sessionStorage.setItem(
+      "marazul.session",
+      JSON.stringify({ token: "t", guestId: "g", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((path: string) =>
+        Promise.resolve(
+          path === "/api/guests/me/stay"
+            ? Response.json({ me: { id: "g", adult: true }, occupants: [] })
+            : Response.json({ status: "UP" }),
+        ),
+      ),
+    );
+
+    renderAt("/");
+
+    expect(await screen.findByRole("heading", { name: "A minha estadia" })).toBeInTheDocument();
+    sessionStorage.clear();
+  });
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { clearSession, hasStoredSession, readSession } from "./auth/session";
 import "./App.css";
+import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -49,6 +50,7 @@ export function App() {
       <main id="conteudo" className="shell">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/admin/estadias" element={<AdminStaysPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reservas/:reservationId/desbloquear" element={<UnlockPage />} />
           <Route path="*" element={<NotFoundPage />} />
