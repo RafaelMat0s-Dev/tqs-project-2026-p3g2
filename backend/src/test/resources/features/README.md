@@ -18,14 +18,15 @@ features/
 | `@US-Ex-yy` | identificador da história |
 | `@Ex` | épico |
 | `@BRx` | regra de negócio exercitada (uma por regra) |
-| `@wip` | cenário escrito pela QA e ainda não implementado: **não corre** no CI |
+| `@wip` | cenário escrito e ainda não implementado: **não corre** no CI |
 | `@quarentena` | cenário instável à espera de correção: **não corre** no CI (abrir Bug) |
 | `@smoke` | verificação rápida da aplicação |
 
 ## Fluxo
 
-1. A QA publica o `.feature` com `@wip` um dia antes (subtarefa 1 da história).
-2. Quem implementa escreve os passos numa classe em `pt.marazul.cucumber.steps` e reutiliza `ApiSteps`.
-3. Tira o `@wip` no mesmo PR da história; o CI corre o cenário e o job `xray` envia o resultado.
+1. Quem implementa a história escreve o `.feature` a partir dos critérios do Jira, com `@wip`, antes do código (subtarefa 1 da história).
+2. A QA revê os cenários no PR.
+3. Quem implementa escreve os passos numa classe em `pt.marazul.cucumber.steps` e reutiliza `ApiSteps`.
+4. Tira o `@wip` no mesmo PR da história; o CI corre o cenário e o job `xray` envia o resultado.
 
 Correr só uma história: `mvn verify -Dcucumber.filter.tags="@US-E4-01"`.
