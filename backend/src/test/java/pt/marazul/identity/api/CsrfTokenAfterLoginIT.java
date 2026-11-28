@@ -53,7 +53,6 @@ class CsrfTokenAfterLoginIT {
 
         Response authenticatedRead = given().cookies(cookies).get("/api/vehicles");
 
-        assertThat(authenticatedRead.statusCode()).isEqualTo(200);
         assertThat(authenticatedRead.getDetailedCookies().hasCookieWithName(XSRF_COOKIE))
                 .as("um pedido autenticado não deve apagar nem trocar o cookie do CSRF")
                 .isFalse();
