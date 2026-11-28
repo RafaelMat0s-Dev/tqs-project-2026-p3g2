@@ -59,8 +59,8 @@ Os códigos pessoais guardam-se só como HMAC com o `CODE_PEPPER`. Sem esse valo
 
 Sem sessão de hóspede, a aplicação redireciona para `/login`. Para ter hóspedes de demonstração:
 
-1. Ponha `SPRING_PROFILES_ACTIVE=demo` no `.env`.
-2. Arranque com `docker compose up --build`.
+1. Crie o `.env` a partir do modelo (`cp .env.example .env`) e tire o `#` da linha `SPRING_PROFILES_ACTIVE=demo`.
+2. Arranque com `docker compose up --build`. Em alternativa, sem criar o ficheiro: `SPRING_PROFILES_ACTIVE=demo docker compose up --build`.
 3. Abra http://localhost:5173 (redireciona para `/login`) e escreva um dos códigos:
 
 | Código | Hóspede |
