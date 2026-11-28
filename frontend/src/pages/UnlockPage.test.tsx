@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { saveSession } from "../auth/session";
 
 const RESERVATION = "11111111-1111-1111-1111-111111111111";
 
@@ -21,15 +22,18 @@ function problem(status: number, body: object) {
   });
 }
 
-async function unlockAs(guest: string) {
-  await userEvent.type(screen.getByLabelText("Identificação do hóspede (temporário)"), guest);
+async function unlock() {
   await userEvent.click(screen.getByRole("button", { name: "Desbloquear bicicleta" }));
 }
 
+beforeEach(() => {
+  sessionStorage.clear();
+  saveSession({ token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("UnlockPage", () => {
-  it("envia a reserva e o hóspede e mostra a hora de início da viagem", async () => {
+  it("envia a reserva e o hóspede da sessão e mostra a hora de início da viagem", async () => {
     const fetchMock = vi
       .fn()
       .mockImplementation(async () =>
@@ -41,7 +45,7 @@ describe("UnlockPage", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderUnlock();
 
-    await unlockAs("marta");
+    await unlock();
 
     expect(await screen.findByRole("status")).toHaveTextContent("A sua viagem começou às 15:17.");
     const [path, init] = fetchMock.mock.calls.find(([url]) => url === "/api/trips") as [string, RequestInit];
@@ -58,7 +62,7 @@ describe("UnlockPage", () => {
     ],
     [403, {}, "Esta reserva pertence a outro hóspede."],
     [404, {}, "Não encontrámos esta reserva, ou ela já foi desbloqueada."],
-    [400, {}, "O pedido não é válido. Confirme a identificação do hóspede."],
+    [400, {}, "O pedido não é válido. Abra de novo a página da sua reserva."],
     [500, {}, "Não foi possível desbloquear a bicicleta. Tente novamente dentro de momentos."],
   ])("mostra a mensagem certa para a resposta %i", async (status, body, message) => {
     vi.stubGlobal(
@@ -67,7 +71,7 @@ describe("UnlockPage", () => {
     );
     renderUnlock();
 
-    await unlockAs("marta");
+    await unlock();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
   });
@@ -76,7 +80,7 @@ describe("UnlockPage", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     renderUnlock();
 
-    await unlockAs("marta");
+    await unlock();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível desbloquear a bicicleta.");
   });
@@ -85,8 +89,14 @@ describe("UnlockPage", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
     renderUnlock();
 
-    await unlockAs("marta");
+    await unlock();
 
     expect(screen.getByRole("button", { name: "A desbloquear…" })).toBeDisabled();
+  });
+
+  it("não pede a identificação do hóspede", () => {
+    renderUnlock();
+
+    expect(screen.queryByLabelText(/identificação do hóspede/i)).not.toBeInTheDocument();
   });
 });

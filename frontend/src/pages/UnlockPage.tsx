@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
+import { readSession } from "../auth/session";
 import { ApiError } from "../api/client";
 import { type Trip, unlockReservation } from "../api/trips";
 import "./UnlockPage.css";
@@ -28,15 +29,22 @@ export function errorMessage(error: unknown): string {
       return "Não encontrámos esta reserva, ou ela já foi desbloqueada.";
     }
     if (error.status === 400) {
-      return "O pedido não é válido. Confirme a identificação do hóspede.";
+      return "O pedido não é válido. Abra de novo a página da sua reserva.";
     }
   }
   return "Não foi possível desbloquear a bicicleta. Tente novamente dentro de momentos.";
 }
 
 export function UnlockPage() {
+  const session = readSession();
+  if (session === null) {
+    return <Navigate to="/login" replace />;
+  }
+  return <UnlockForm guestId={session.guestId} />;
+}
+
+function UnlockForm({ guestId }: { guestId: string }) {
   const { reservationId = "" } = useParams();
-  const [guestId, setGuestId] = useState("");
   const [state, setState] = useState<UnlockState>({ kind: "idle" });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -63,15 +71,6 @@ export function UnlockPage() {
       <h1>Desbloquear bicicleta</h1>
       <p>Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.</p>
       <form className="card unlock-form" onSubmit={(event) => void handleSubmit(event)}>
-        <label htmlFor="guest-id">Identificação do hóspede (temporário)</label>
-        <input
-          id="guest-id"
-          name="guestId"
-          required
-          autoComplete="off"
-          value={guestId}
-          onChange={(event) => setGuestId(event.target.value)}
-        />
         <button type="submit" disabled={state.kind === "loading"}>
           {state.kind === "loading" ? "A desbloquear…" : "Desbloquear bicicleta"}
         </button>
