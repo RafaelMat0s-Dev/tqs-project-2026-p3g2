@@ -41,7 +41,7 @@ public class SecurityConfiguration {
     static final String[] GUEST_BEARER_ENDPOINTS = {"/api/guests/**"};
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
-            "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**"
+            "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**", "/api/hubs/*/vehicles"
     };
 
     @Bean
