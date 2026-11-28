@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
 function renderAt(path: string) {
@@ -12,8 +12,20 @@ function renderAt(path: string) {
 }
 
 function stubHealth(response: Promise<Response>) {
-  vi.stubGlobal("fetch", vi.fn().mockReturnValue(response));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      path === "/api/guests/me/stay"
+        ? Promise.resolve(Response.json({ me: { id: "g", adult: false }, occupants: [] }))
+        : response,
+    ),
+  );
 }
+
+const SESSION = { token: "t", guestId: "g", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" };
+
+beforeEach(() => sessionStorage.setItem("marazul.session", JSON.stringify(SESSION)));
+afterEach(() => sessionStorage.clear());
 
 describe("App", () => {
   it("mostra a página inicial e a API disponível", async () => {
@@ -51,10 +63,6 @@ describe("App", () => {
   });
 
   it("mostra a secção A minha estadia com sessão de adulto", async () => {
-    sessionStorage.setItem(
-      "marazul.session",
-      JSON.stringify({ token: "t", guestId: "g", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" }),
-    );
     vi.stubGlobal(
       "fetch",
       vi.fn((path: string) =>
@@ -69,6 +77,14 @@ describe("App", () => {
     renderAt("/");
 
     expect(await screen.findByRole("heading", { name: "A minha estadia" })).toBeInTheDocument();
+  });
+
+  it("sem sessão a página inicial redireciona para /login", () => {
     sessionStorage.clear();
+    stubHealth(new Promise(() => {}));
+
+    renderAt("/");
+
+    expect(screen.getByRole("heading", { name: "Entrar" })).toBeInTheDocument();
   });
 });

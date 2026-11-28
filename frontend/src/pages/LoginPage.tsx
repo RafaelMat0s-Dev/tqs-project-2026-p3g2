@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { loginGuest } from "../api/auth";
 import { ApiError } from "../api/client";
 import { saveSession } from "../auth/session";
@@ -25,8 +25,17 @@ export function loginErrorMessage(error: unknown): string {
   return "Não foi possível entrar. Tente novamente dentro de momentos.";
 }
 
+export function returnPath(state: unknown): string {
+  const from = (state as { from?: unknown } | null)?.from;
+  if (typeof from === "string" && /^\/(?![/\\])/.test(from)) {
+    return from;
+  }
+  return "/";
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const [code, setCode] = useState("");
   const [state, setState] = useState<LoginState>({ kind: "idle" });
@@ -36,7 +45,7 @@ export function LoginPage() {
     setState({ kind: "loading" });
     try {
       saveSession(await loginGuest(code));
-      void navigate("/");
+      void navigate(returnPath(location.state), { replace: true });
     } catch (error) {
       setState({ kind: "failed", message: loginErrorMessage(error) });
     }
