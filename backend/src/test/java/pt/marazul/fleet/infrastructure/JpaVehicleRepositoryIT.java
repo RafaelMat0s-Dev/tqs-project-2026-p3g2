@@ -90,6 +90,16 @@ class JpaVehicleRepositoryIT {
     }
 
     @Test
+    void otherIntegrityViolationsPropagateAsDataIntegrityViolationNotAsCodeConflict() {
+        Vehicle badCode = new Vehicle(UUID.randomUUID(), "x-17", "BICYCLE", "sao-bras", VehicleStatus.DISABLED,
+                null, null);
+
+        assertThatThrownBy(() -> repository.save(badCode))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .isNotInstanceOf(BusinessRuleConflict.class);
+    }
+
+    @Test
     void changeStatusWithTheRightSourceChangesStatusAndVersion() {
         Vehicle saved = registered("B-17", "sao-bras");
         long before = versionOf(saved.id());

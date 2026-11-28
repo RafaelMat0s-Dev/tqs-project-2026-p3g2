@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import pt.marazul.booking.domain.ReservationRuleViolation;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
@@ -151,8 +152,30 @@ class FleetVehicleRepositoryTest {
         return java.util.Arrays.stream(VehicleView.Status.values())
                 .flatMap(from -> java.util.Arrays.stream(Vehicle.Status.values()).map(to -> new Object[] {from, to}))
                 .filter(p -> !p[0].toString().equals(p[1].toString()))
+                .filter(p -> !(p[0] == VehicleView.Status.MAINTENANCE && isAvailableOrInUse(p[1])))
                 .filter(p -> valid.stream().noneMatch(t -> t.from() == p[0] && t.to() == p[1]))
                 .map(p -> org.junit.jupiter.params.provider.Arguments.of(p[0], p[1]));
+    }
+
+    private static boolean isAvailableOrInUse(Object to) {
+        return to == Vehicle.Status.AVAILABLE || to == Vehicle.Status.IN_USE;
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Vehicle.Status.class, names = {"AVAILABLE", "IN_USE"})
+    void saveWhileTheFleetIsInMaintenanceThrowsBr16WithAPortugueseMessageAndChangesNothing(Vehicle.Status to) {
+        when(fleet.findById(ID)).thenReturn(Optional.of(view(VehicleView.Status.MAINTENANCE, 80)));
+
+        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, to)))
+                .isInstanceOfSatisfying(ReservationRuleViolation.class, e -> {
+                    assertThat(e.rule()).isEqualTo("BR16");
+                    assertThat(e.getMessage()).contains("manutenção");
+                });
+        verify(fleet, never()).markReserved(ID);
+        verify(fleet, never()).release(ID);
+        verify(fleet, never()).startTrip(ID);
+        verify(fleet, never()).endTrip(ID);
+        verify(fleet, never()).sendToMaintenance(ID);
     }
 
     @Test
