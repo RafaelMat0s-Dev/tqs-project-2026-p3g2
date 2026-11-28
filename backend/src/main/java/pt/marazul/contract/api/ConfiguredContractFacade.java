@@ -11,8 +11,8 @@ public class ConfiguredContractFacade implements ContractFacade {
     private final AgeRules ageRules;
 
     public ConfiguredContractFacade(@Value("${marazul.contract.pickup-window:15m}") Duration pickupWindow,
-                                    @Value("${marazul.contract.minimum-age:16}") int minimumAge,
-                                    @Value("${marazul.contract.adult-age:18}") int adultAge) {
+                                    @Value("${marazul.contract.minimum-age}") int minimumAge,
+                                    @Value("${marazul.contract.adult-age}") int adultAge) {
         this.pickupWindow = pickupWindow;
         this.ageRules = new AgeRules(minimumAge, adultAge);
     }
