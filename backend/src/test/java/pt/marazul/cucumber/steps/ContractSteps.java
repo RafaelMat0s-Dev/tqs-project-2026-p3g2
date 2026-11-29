@@ -27,9 +27,7 @@ public class ContractSteps {
     private final ApiSteps api;
     private final StaffAccountService accounts;
     private final ContractFacade contract;
-    private int tripMinutes;
-    private int tripVersion;
-    private int chargeWhenBilled;
+    private ContractView versionOneBeforePublishing;
 
     public ContractSteps(ApiSteps api, StaffAccountService accounts, ContractFacade contract) {
         this.api = api;
@@ -44,16 +42,10 @@ public class ContractSteps {
         api.autenticar(email, PASSWORD);
     }
 
-    @Dado("uma viagem de {int} minutos cobrada com a versão {int} do contrato")
-    public void umaViagemCobradaComAVersao(int minutes, int version) {
-        tripMinutes = minutes;
-        tripVersion = version;
-        chargeWhenBilled = chargeWith(version);
-    }
-
     @Quando("a/o {word} publica a versão {int} do contrato com {string} por minuto a partir de {string}")
     public void publicaAVersao(String name, int version, String perMinute, String effectiveFrom) {
         ContractView base = contract.version(1).orElseThrow();
+        versionOneBeforePublishing = base;
         String body = "{\"effectiveFrom\":\"" + effectiveFrom + "\",\"unlockFeeCents\":" + base.unlockFeeCents()
                 + ",\"perMinuteCents\":" + cents(perMinute) + ",\"depositCents\":" + base.depositCents()
                 + ",\"surchargePerMinuteCents\":" + base.surchargePerMinuteCents()
@@ -93,15 +85,9 @@ public class ContractSteps {
         assertThat(api.lastResponse().jsonPath().getInt("perMinuteCents")).isEqualTo(cents(perMinute));
     }
 
-    @Então("o encargo dessa viagem continua a ser {string}")
-    public void oEncargoContinuaASer(String expected) {
-        assertThat(chargeWith(tripVersion)).isEqualTo(chargeWhenBilled);
-        assertThat(EUROS.apply(chargeWith(tripVersion))).isEqualTo(expected);
-    }
-
-    private int chargeWith(int version) {
-        ContractView view = contract.version(version).orElseThrow();
-        return view.unlockFeeCents() + tripMinutes * view.perMinuteCents();
+    @Então("a versão 1 do contrato tem os mesmos valores que antes da publicação")
+    public void aVersao1TemOsMesmosValores() {
+        assertThat(contract.version(1)).contains(versionOneBeforePublishing);
     }
 
     private static int cents(String euros) {

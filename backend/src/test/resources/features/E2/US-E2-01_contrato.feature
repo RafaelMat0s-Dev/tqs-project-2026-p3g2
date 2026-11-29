@@ -20,14 +20,13 @@ Funcionalidade: Contrato base: tarifário, caução e metas de SLA
       | prazo alto              | 24 h    |
       | prazo normal            | 72 h    |
 
-  Cenário: A versão 2 não altera o encargo de uma viagem cobrada com a versão 1
+  Cenário: A versão 1 mantém-se igual depois de publicar a versão 2
     Dado a Sofia autenticada como "administradora"
-    E uma viagem de 53 minutos cobrada com a versão 1 do contrato
     Quando a Sofia publica a versão 2 do contrato com "0,07 €" por minuto a partir de "2030-01-01T00:00:00Z"
     Então a resposta tem o estado 201
     E a versão 2 do contrato tem "0,07 €" por minuto
     E a versão 1 do contrato tem "0,05 €" por minuto
-    E o encargo dessa viagem continua a ser "3,65 €"
+    E a versão 1 do contrato tem os mesmos valores que antes da publicação
 
   Cenário: A gestora do cliente não pode alterar o tarifário
     Dado a Helena autenticada como "gestora do cliente"
