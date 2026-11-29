@@ -22,7 +22,15 @@ public record Vehicle(UUID id, String code, String type, String baseHubCode, Veh
     }
 
     public Vehicle moveTo(VehicleStatus target) {
-        if (!status.canMoveTo(target)) {
+        return moveIf(status.canMoveTo(target), target);
+    }
+
+    public Vehicle apply(VehicleOperation operation) {
+        return moveIf(operation.accepts(status), operation.target());
+    }
+
+    private Vehicle moveIf(boolean allowed, VehicleStatus target) {
+        if (!allowed) {
             throw new BusinessRuleViolation(RULE,
                     "Transição inválida: " + status.label() + " → " + target.label());
         }

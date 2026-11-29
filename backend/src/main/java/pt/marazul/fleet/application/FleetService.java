@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import pt.marazul.fleet.domain.Vehicle;
+import pt.marazul.fleet.domain.VehicleOperation;
 import pt.marazul.fleet.domain.VehicleStatus;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 
@@ -25,39 +26,39 @@ public class FleetService {
     }
 
     public Vehicle activate(UUID id) {
-        return moveTo(id, VehicleStatus.AVAILABLE);
+        return moveTo(id, VehicleOperation.ACTIVATE);
     }
 
     public Vehicle deactivate(UUID id) {
-        return moveTo(id, VehicleStatus.DISABLED);
+        return moveTo(id, VehicleOperation.DEACTIVATE);
     }
 
     public Vehicle retire(UUID id) {
-        return moveTo(id, VehicleStatus.RETIRED);
+        return moveTo(id, VehicleOperation.RETIRE);
     }
 
     public Vehicle markReserved(UUID id) {
-        return moveTo(id, VehicleStatus.RESERVED);
+        return moveTo(id, VehicleOperation.RESERVE);
     }
 
     public Vehicle release(UUID id) {
-        return moveTo(id, VehicleStatus.AVAILABLE);
+        return moveTo(id, VehicleOperation.RELEASE);
     }
 
     public Vehicle startTrip(UUID id) {
-        return moveTo(id, VehicleStatus.IN_USE);
+        return moveTo(id, VehicleOperation.START_TRIP);
     }
 
     public Vehicle endTrip(UUID id) {
-        return moveTo(id, VehicleStatus.AVAILABLE);
+        return moveTo(id, VehicleOperation.END_TRIP);
     }
 
     public Vehicle sendToMaintenance(UUID id) {
-        return moveTo(id, VehicleStatus.MAINTENANCE);
+        return moveTo(id, VehicleOperation.SEND_TO_MAINTENANCE);
     }
 
     public Vehicle completeMaintenance(UUID id) {
-        return moveTo(id, VehicleStatus.AVAILABLE);
+        return moveTo(id, VehicleOperation.COMPLETE_MAINTENANCE);
     }
 
     public Optional<Vehicle> findById(UUID id) {
@@ -76,10 +77,10 @@ public class FleetService {
         vehicles.updateBatteryIfNewer(code, percentage, readingAt);
     }
 
-    private Vehicle moveTo(UUID id, VehicleStatus target) {
+    private Vehicle moveTo(UUID id, VehicleOperation operation) {
         Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
-        vehicle.moveTo(target);
-        if (!vehicles.changeStatus(id, vehicle.status(), target)) {
+        vehicle.apply(operation);
+        if (!vehicles.changeStatus(id, vehicle.status(), operation.target())) {
             throw new BusinessRuleConflict("VEHICLE_STATE_CHANGED",
                     "O estado do veículo " + vehicle.code() + " mudou entretanto; repita a operação.");
         }
