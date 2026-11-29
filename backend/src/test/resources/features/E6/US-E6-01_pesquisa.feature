@@ -9,17 +9,11 @@ Funcionalidade: Pesquisa de bicicletas por hub e tipo
     Dado que a Marta está autenticada como hóspede
     E que o mínimo de bateria para reservar vem do contrato em vigor
 
-  Cenário: Das bicicletas de 24 % e de 25 % só a de 25 % é mostrada
-    Dado o hub "Hotel Alvina Mar" com bicicletas Disponíveis de 24 % e de 25 %
-    Quando a Marta pesquisa as bicicletas do hub "Hotel Alvina Mar"
-    Então a resposta tem o estado 200
-    E só vê a bicicleta de 25 %
-
   Esquema do Cenário: A bateria mínima do contrato decide se a bicicleta aparece
     Dado o hub "Hotel Alvina Mar" com uma bicicleta Disponível com <bateria> % de bateria
     Quando a Marta pesquisa as bicicletas do hub "Hotel Alvina Mar"
     Então a resposta tem o estado 200
-    E a lista de bicicletas tem <quantidade> bicicleta(s)
+    E a lista tem <quantidade> bicicletas
 
     Exemplos:
       | bateria | quantidade |
