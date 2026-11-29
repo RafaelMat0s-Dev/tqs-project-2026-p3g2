@@ -5,39 +5,27 @@ Funcionalidade: Hubs e pontos de interesse
   Quero registar hubs e pontos de interesse com a sua localização
   Para que o sistema saiba onde se levantam e devolvem bicicletas
 
-  Cenário: O Rui cria um hub com 4 docas
-    Dado que o Rui está autenticado como operador
-    Quando envio para "/api/hubs" o pedido:
-      """
-      {"name":"São Brás","docks":4,"latitude":38.7223,"longitude":-9.1393}
-      """
-    Então a resposta tem o estado 201
-    E o campo "docks" da resposta é "4"
-
   Esquema do Cenário: O número de docas de um hub respeita as fronteiras da BR12
     Dado que o Rui está autenticado como operador
     Quando o Rui cria um hub com <docas> docas
     Então a resposta tem o estado <estado>
+    E a regra violada é "<regra>"
 
     Exemplos:
-      | docas | estado |
-      | 4     | 201    |
-      | 40    | 201    |
+      | docas | estado | regra   |
+      | 3     | 422    | BR12    |
+      | 4     | 201    | nenhuma |
+      | 40    | 201    | nenhuma |
+      | 41    | 422    | BR12    |
 
-  Esquema do Cenário: Um hub fora do intervalo de docas é recusado com a BR12
-    Dado que o Rui está autenticado como operador
-    Quando o Rui cria um hub com <docas> docas
-    Então a resposta tem o estado 422
-    E o campo "rule" da resposta é "BR12"
+  Esquema do Cenário: A base de dados também recusa um hub fora do intervalo de docas
+    Quando é inserido na base de dados um hub com <docas> docas
+    Então a inserção é recusada pela restrição de 4 a 40 docas
 
     Exemplos:
       | docas |
       | 3     |
       | 41    |
-
-  Cenário: A base de dados também recusa um hub com 41 docas
-    Quando é inserido na base de dados um hub com 41 docas
-    Então a inserção é recusada pela restrição de 4 a 40 docas
 
   Cenário: O Miradouro da Costa Norte aparece como destino e não como local de devolução
     Dado o Miradouro da Costa Norte registado como ponto de interesse
