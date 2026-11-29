@@ -98,6 +98,9 @@ async function fakeBackend(page: Page) {
   });
   await page.route("**/api/contract", (route) => route.fulfill({ json: CONTRACT }));
   await page.route("**/api/vehicles", (route) => route.fulfill({ json: FLEET }));
+  await page.route("**/api/vehicles/low-battery-threshold", (route) =>
+    route.fulfill({ json: { minimumBatteryPercentage: CONTRACT.minimumBatteryPercentage } }),
+  );
   await page.route("**/api/hubs/*/vehicles*", (route) =>
     route.fulfill({ json: [{ id: "v3", code: "B-03", type: "E_BIKE", batteryPercentage: 80 }] }),
   );
