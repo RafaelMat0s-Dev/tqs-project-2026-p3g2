@@ -1,11 +1,15 @@
 package pt.marazul.contract.infrastructure;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import pt.marazul.contract.api.AgeRules;
 import pt.marazul.contract.api.ContractFacade;
 import pt.marazul.contract.application.ContractService;
 import pt.marazul.contract.application.ContractVersionRepository;
@@ -50,7 +54,10 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.slaNormalHours()).isEqualTo(72);
             assertThat(view.minimumBatteryPercentage()).isEqualTo(25);
             assertThat(view.pickupWindowMinutes()).isEqualTo(15);
+            assertThat(view.minimumAge()).isEqualTo(16);
+            assertThat(view.adultAge()).isEqualTo(18);
         });
+        assertThat(facade.ageRules()).isEqualTo(new AgeRules(16, 18));
     }
 
     @Test
@@ -87,7 +94,17 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesNegativeMoney() {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (999, now(), -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15)"""))
+                (999, now(), -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18)"""))
                 .isInstanceOf(DataAccessException.class);
+    }
+
+    @ParameterizedTest(name = "idade mínima {0} e idade adulta {1} são recusadas pela base de dados")
+    @CsvSource({"16, 15", "-1, 18"})
+    void theDatabaseRefusesInconsistentAges(int minimumAge, int adultAge) {
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO contract_version VALUES
+                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?)""",
+                minimumAge, adultAge))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

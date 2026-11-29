@@ -35,6 +35,8 @@ public final class ContractFixtures {
         private int slaNormalHours = 72;
         private int minimumBatteryPercentage = 25;
         private int pickupWindowMinutes = 15;
+        private int minimumAge = 16;
+        private int adultAge = 18;
 
         public Builder unlockFeeCents(int value) {
             unlockFeeCents = value;
@@ -91,10 +93,20 @@ public final class ContractFixtures {
             return this;
         }
 
+        public Builder minimumAge(int value) {
+            minimumAge = value;
+            return this;
+        }
+
+        public Builder adultAge(int value) {
+            adultAge = value;
+            return this;
+        }
+
         public ContractTerms build() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaHighHours, slaNormalHours,
-                    minimumBatteryPercentage, pickupWindowMinutes);
+                    minimumBatteryPercentage, pickupWindowMinutes, minimumAge, adultAge);
         }
     }
 }

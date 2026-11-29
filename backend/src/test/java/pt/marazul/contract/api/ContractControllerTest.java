@@ -56,7 +56,7 @@ class ContractControllerTest {
         String json = "{\"unlockFeeCents\":100,\"perMinuteCents\":7,\"depositCents\":2500,"
                 + "\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,\"surchargeCapCents\":2500,"
                 + "\"slaCriticalHours\":4,\"slaHighHours\":24,\"slaNormalHours\":72,"
-                + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15}";
+                + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"minimumAge\":16,\"adultAge\":18}";
         return field == null ? json : json.replaceAll("\"" + field + "\":-?\\d+", "\"" + field + "\":" + value);
     }
 
@@ -80,7 +80,9 @@ class ContractControllerTest {
                 .andExpect(jsonPath("$.slaHighHours").value(24))
                 .andExpect(jsonPath("$.slaNormalHours").value(72))
                 .andExpect(jsonPath("$.minimumBatteryPercentage").value(25))
-                .andExpect(jsonPath("$.pickupWindowMinutes").value(15));
+                .andExpect(jsonPath("$.pickupWindowMinutes").value(15))
+                .andExpect(jsonPath("$.minimumAge").value(16))
+                .andExpect(jsonPath("$.adultAge").value(18));
     }
 
     @ParameterizedTest
@@ -132,6 +134,8 @@ class ContractControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.version").value(2))
                 .andExpect(jsonPath("$.perMinuteCents").value(7))
+                .andExpect(jsonPath("$.minimumAge").value(16))
+                .andExpect(jsonPath("$.adultAge").value(18))
                 .andExpect(jsonPath("$.effectiveFrom").value("2026-12-01T09:00:00Z"));
 
         mvc.perform(get("/api/contract")).andExpect(jsonPath("$.version").value(2));
@@ -169,7 +173,9 @@ class ContractControllerTest {
             "slaHighHours, 0, BR15",
             "slaNormalHours, 0, BR15",
             "minimumBatteryPercentage, 101, BR1",
-            "pickupWindowMinutes, 0, BR6"})
+            "pickupWindowMinutes, 0, BR6",
+            "minimumAge, -1, BR14",
+            "adultAge, 15, BR14"})
     @WithMockUser(roles = "ADMINISTRATOR")
     void invalidValuesAreProblemDetailsWithTheRule(String field, int value, String rule) throws Exception {
         mvc.perform(publish(body(field, value)))
@@ -195,6 +201,14 @@ class ContractControllerTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.rule").value("BR10"));
+    }
+
+    @ParameterizedTest(name = "pedido sem {0} dá 400")
+    @ValueSource(strings = {"minimumAge", "adultAge"})
+    @WithMockUser(roles = "ADMINISTRATOR")
+    void theAgesAreRequired(String field) throws Exception {
+        mvc.perform(publish(body(null, 0).replaceAll(",\"" + field + "\":\\d+", "")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

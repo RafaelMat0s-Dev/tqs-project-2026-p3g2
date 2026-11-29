@@ -32,6 +32,8 @@ class ContractTermsTest {
         assertThat(terms.slaNormalHours()).isEqualTo(72);
         assertThat(terms.minimumBatteryPercentage()).isEqualTo(25);
         assertThat(terms.pickupWindow()).isEqualTo(Duration.ofMinutes(15));
+        assertThat(terms.minimumAge()).isEqualTo(16);
+        assertThat(terms.adultAge()).isEqualTo(18);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -56,7 +58,10 @@ class ContractTermsTest {
                 Arguments.of("prazo normal 1 hora", (Consumer<Builder>) b -> b.slaNormalHours(1)),
                 Arguments.of("bateria mínima 0 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(0)),
                 Arguments.of("bateria mínima 100 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(100)),
-                Arguments.of("janela de levantamento 1 minuto", (Consumer<Builder>) b -> b.pickupWindowMinutes(1)));
+                Arguments.of("janela de levantamento 1 minuto", (Consumer<Builder>) b -> b.pickupWindowMinutes(1)),
+                Arguments.of("idade mínima 0 anos", (Consumer<Builder>) b -> b.minimumAge(0)),
+                Arguments.of("idade adulta igual à mínima (16 e 16)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(16)),
+                Arguments.of("idade adulta um ano acima da mínima (16 e 17)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(17)));
     }
 
     @ParameterizedTest(name = "{0} viola {2}")
@@ -82,6 +87,8 @@ class ContractTermsTest {
                 Arguments.of("prazo normal 0 horas", (Consumer<Builder>) b -> b.slaNormalHours(0), "BR15"),
                 Arguments.of("bateria mínima -1 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(-1), "BR1"),
                 Arguments.of("bateria mínima 101 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(101), "BR1"),
-                Arguments.of("janela de levantamento 0 minutos", (Consumer<Builder>) b -> b.pickupWindowMinutes(0), "BR6"));
+                Arguments.of("janela de levantamento 0 minutos", (Consumer<Builder>) b -> b.pickupWindowMinutes(0), "BR6"),
+                Arguments.of("idade mínima -1 anos", (Consumer<Builder>) b -> b.minimumAge(-1).adultAge(18), "BR14"),
+                Arguments.of("idade adulta um ano abaixo da mínima (16 e 15)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(15), "BR14"));
     }
 }
