@@ -71,15 +71,13 @@ class DemoFleetSeederIT {
     void aSecondStartupOnTheSameDatabaseDoesNotDuplicate() {
         Set<UUID> before = ids(all(fleet));
 
-        try (ConfigurableApplicationContext second = new SpringApplicationBuilder(MarAzulApplication.class)
-                .properties(
-                        "server.port=0",
-                        "marazul.demo.enabled=true",
-                        "spring.datasource.url=" + postgres.getJdbcUrl(),
-                        "spring.datasource.username=" + postgres.getUsername(),
-                        "spring.datasource.password=" + postgres.getPassword(),
-                        "marazul.telemetry.broker-url=" + MosquittoContainers.brokerUrl(mosquittoContainer))
-                .run()) {
+        try (ConfigurableApplicationContext second = new SpringApplicationBuilder(MarAzulApplication.class).run(
+                "--server.port=0",
+                "--marazul.demo.enabled=true",
+                "--spring.datasource.url=" + postgres.getJdbcUrl(),
+                "--spring.datasource.username=" + postgres.getUsername(),
+                "--spring.datasource.password=" + postgres.getPassword(),
+                "--marazul.telemetry.broker-url=" + MosquittoContainers.brokerUrl(mosquittoContainer))) {
             assertThat(ids(all(second.getBean(FleetApi.class)))).isEqualTo(before).hasSize(60);
         }
     }

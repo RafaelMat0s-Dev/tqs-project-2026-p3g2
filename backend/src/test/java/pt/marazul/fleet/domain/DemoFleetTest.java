@@ -105,7 +105,8 @@ class DemoFleetTest {
     }
 
     @Test
-    void aMissingHubListIsRejected() {
+    void aMissingHubListOrAMissingHubIsRejected() {
         assertThatIllegalArgumentException().isThrownBy(() -> DemoFleet.plan(60, null));
+        assertThatIllegalArgumentException().isThrownBy(() -> DemoFleet.plan(60, Arrays.asList("sao-bras", null)));
     }
 }

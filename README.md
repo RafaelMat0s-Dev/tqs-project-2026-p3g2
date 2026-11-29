@@ -72,6 +72,10 @@ Sem sessão de hóspede, a aplicação redireciona para `/login`. Para ter hósp
 
 As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre. Sem o perfil `demo` não há hóspedes: as estadias são importadas por um administrador em `/admin/estadias`.
 
+### Frota de demonstração
+
+Com `docker compose up`, o backend arranca com `MARAZUL_DEMO_ENABLED=true` e regista e ativa as bicicletas `B-01` a `B-60` (o mesmo `FLEET_SIZE` do simulador), cada uma no hub que o simulador lhe atribui, com uma CARGO por hub. Um novo arranque não duplica veículos. Para arrancar sem frota, use `MARAZUL_DEMO_ENABLED=false`; fora do Docker e nos testes está desligada por omissão.
+
 ## Estrutura
 
 | Pasta | Conteúdo |
