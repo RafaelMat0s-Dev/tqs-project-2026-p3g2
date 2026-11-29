@@ -190,6 +190,15 @@ class ContractControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMINISTRATOR")
+    void anEffectiveDateInThePastIs422Br10() throws Exception {
+        mvc.perform(publish(body(null, 0).replace("{", "{\"effectiveFrom\":\"2026-12-01T08:59:59Z\",")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.rule").value("BR10"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMINISTRATOR")
     void aMissingFieldIs400() throws Exception {
         mvc.perform(publish(body(null, 0).replace("\"perMinuteCents\":7,", "")))
                 .andExpect(status().isBadRequest());

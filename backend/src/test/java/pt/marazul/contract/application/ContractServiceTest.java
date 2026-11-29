@@ -1,6 +1,8 @@
 package pt.marazul.contract.application;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import pt.marazul.contract.domain.ContractVersion;
 import pt.marazul.shared.domain.BusinessRuleViolation;
 import pt.marazul.support.ContractFixtures;
@@ -55,6 +57,33 @@ class ContractServiceTest {
     void publishingNeedsAnEffectiveDateAfterTheLatestVersion() {
         assertThatThrownBy(() -> service.publish(ContractFixtures.v1Terms(), ContractFixtures.V1_EFFECTIVE_FROM))
                 .isInstanceOfSatisfying(BusinessRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR10"));
+    }
+
+    @ParameterizedTest(name = "com o relógio em 2026-12-01T09:00:00Z, o efeito em {0} é aceite")
+    @ValueSource(strings = {"2026-12-01T09:00:00Z", "2026-12-01T09:00:00.000000001Z", "2026-12-01T09:00:01Z"})
+    void anEffectiveDateFromNowOnIsAccepted(String effectiveFrom) {
+        ContractVersion v2 = service.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom));
+
+        assertThat(v2.number()).isEqualTo(2);
+        assertThat(repository.findAll()).contains(v2);
+    }
+
+    @ParameterizedTest(name = "com o relógio em 2026-12-01T09:00:00Z, o efeito em {0} viola BR10")
+    @ValueSource(strings = {"2026-12-01T08:59:59.999999999Z", "2026-12-01T08:59:59Z", "1970-01-02T00:00:00Z"})
+    void anEffectiveDateInThePastIsRejectedAndNothingIsSaved(String effectiveFrom) {
+        assertThatThrownBy(() -> service.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom)))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR10"));
+        assertThat(repository.findAll()).containsExactly(ContractFixtures.v1());
+    }
+
+    @Test
+    void publishingWithoutADateOnAClockBetweenMillisecondsTakesEffectOnTheNextMillisecond() {
+        Instant between = Instant.parse("2026-12-01T09:00:00.000400Z");
+        ContractService onClock = new ContractService(repository, Clock.fixed(between, ZoneOffset.UTC));
+
+        ContractVersion v2 = onClock.publish(ContractFixtures.v1Terms(), null);
+
+        assertThat(v2.effectiveFrom()).isEqualTo(Instant.parse("2026-12-01T09:00:00.001Z"));
     }
 
     @Test

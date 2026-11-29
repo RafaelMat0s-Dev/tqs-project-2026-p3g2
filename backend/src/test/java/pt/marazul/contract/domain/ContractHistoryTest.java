@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ContractHistoryTest {
     private static final Instant V2_FROM = Instant.parse("2026-12-01T09:00:00Z");
     private static final Instant V3_FROM = Instant.parse("2026-12-10T00:00:00Z");
+    private static final Instant NOW = V2_FROM;
 
     private final ContractVersion v1 = ContractFixtures.v1();
     private final ContractVersion v2 = new ContractVersion(2, V2_FROM, ContractFixtures.terms().perMinuteCents(7).build());
@@ -55,7 +56,7 @@ class ContractHistoryTest {
         Instant next = Instant.parse("2026-12-20T10:00:00Z");
         ContractTerms terms = ContractFixtures.terms().depositCents(3000).build();
 
-        ContractVersion published = history.publish(terms, next);
+        ContractVersion published = history.publish(terms, next, NOW);
 
         assertThat(published).isEqualTo(new ContractVersion(4, next, terms));
         assertThat(history.versions()).containsExactly(v1, v2, v3);
@@ -64,7 +65,7 @@ class ContractHistoryTest {
 
     @Test
     void theFirstPublicationIsVersionOne() {
-        ContractVersion published = new ContractHistory(List.of()).publish(ContractFixtures.v1Terms(), V2_FROM);
+        ContractVersion published = new ContractHistory(List.of()).publish(ContractFixtures.v1Terms(), V2_FROM, NOW);
 
         assertThat(published.number()).isEqualTo(1);
     }
@@ -72,13 +73,33 @@ class ContractHistoryTest {
     @ParameterizedTest(name = "publicar com efeito em {0} viola BR10")
     @CsvSource({"2026-12-10T00:00:00Z", "2026-12-09T23:59:59Z", "1970-01-01T00:00:00Z"})
     void publishingNeedsAnEffectiveDateAfterTheLatestVersion(String effectiveFrom) {
-        assertThatThrownBy(() -> history.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom)))
+        assertThatThrownBy(() -> history.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom), NOW))
                 .isInstanceOfSatisfying(BusinessRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR10"));
     }
 
     @Test
     void publishingJustAfterTheLatestVersionIsAccepted() {
-        assertThat(history.publish(ContractFixtures.v1Terms(), V3_FROM.plusSeconds(1)).number()).isEqualTo(4);
+        assertThat(history.publish(ContractFixtures.v1Terms(), V3_FROM.plusSeconds(1), NOW).number()).isEqualTo(4);
+    }
+
+    @ParameterizedTest(name = "publicada em 2026-12-01T09:00:00Z com efeito em {0} é aceite")
+    @CsvSource({"2026-12-01T09:00:00Z", "2026-12-01T09:00:00.000000001Z", "2026-12-01T09:00:01Z"})
+    void anEffectiveDateFromThePublicationInstantOnIsAccepted(String effectiveFrom) {
+        ContractHistory onlyV1 = new ContractHistory(List.of(v1));
+
+        assertThat(onlyV1.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom), NOW).number()).isEqualTo(2);
+    }
+
+    @ParameterizedTest(name = "publicada em 2026-12-01T09:00:00Z com efeito em {0} viola BR10")
+    @CsvSource({"2026-12-01T08:59:59.999999999Z", "2026-12-01T08:59:59Z", "1970-01-02T00:00:00Z"})
+    void anEffectiveDateBeforeThePublicationInstantIsRejected(String effectiveFrom) {
+        ContractHistory onlyV1 = new ContractHistory(List.of(v1));
+
+        assertThatThrownBy(() -> onlyV1.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom), NOW))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, error -> {
+                    assertThat(error.rule()).isEqualTo("BR10");
+                    assertThat(error).hasMessageContaining("passado");
+                });
     }
 
     @Test
