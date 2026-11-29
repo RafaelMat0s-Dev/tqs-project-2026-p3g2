@@ -81,8 +81,8 @@ export function App() {
             <Route
               path="/painel/contrato"
               element={staffOnly(
-                () => (
-                  <ContractPage />
+                (account) => (
+                  <ContractPage account={account} />
                 ),
                 ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
               )}

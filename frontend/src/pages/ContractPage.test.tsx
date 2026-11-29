@@ -133,17 +133,28 @@ describe("conversão de euros para cêntimos", () => {
     ["1,15", 115],
     ["4,35", 435],
     [" 25,00 ", 2500],
+    ["000,50", 50],
     ["21474836,47", 2147483647],
   ])("«%s» € são %i cêntimos", (text, cents) => {
     expect(eurosToCents(text)).toBe(cents);
   });
 
-  it.each(["", " ", "-0,01", "1,005", "1.00", "1,", ",50", "1,2,3", "abc", "1e2", "21474836,48"])(
-    "«%s» não é um valor em euros aceite",
-    (text) => {
-      expect(eurosToCents(text)).toBeUndefined();
-    },
-  );
+  it.each([
+    "",
+    " ",
+    "-0,01",
+    "1,005",
+    "1.00",
+    "1,",
+    ",50",
+    "1,2,3",
+    "abc",
+    "1e2",
+    "21474836,48",
+    "99999999999",
+  ])("«%s» não é um valor em euros aceite", (text) => {
+    expect(eurosToCents(text)).toBeUndefined();
+  });
 
   it.each([
     [0, "0,00"],
