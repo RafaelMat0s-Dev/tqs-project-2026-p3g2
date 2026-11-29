@@ -8,6 +8,7 @@ import { GlobalNav } from "./components/GlobalNav";
 import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { ContractPage } from "./pages/ContractPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { FleetPage } from "./pages/FleetPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -85,6 +86,15 @@ export function App() {
                   <ContractPage />
                 ),
                 ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
+              path="/painel/frota"
+              element={staffOnly(
+                () => (
+                  <FleetPage />
+                ),
+                ["COORDINATOR", "TECHNICIAN"],
               )}
             />
             <Route path="*" element={<NotFoundPage />} />

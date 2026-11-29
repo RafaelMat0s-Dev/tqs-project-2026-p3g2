@@ -86,11 +86,11 @@ test.describe("@US-E4-02 painel da frota", () => {
     await expect(page.getByText("1 de 7 bicicletas")).toBeVisible();
 
     await page.getByRole("checkbox", { name: "Bateria baixa (abaixo de 25 %)" }).uncheck();
-    await page.getByLabel("Estado").selectOption({ label: "Disponível" });
-    await page.getByLabel("Hub").selectOption({ label: "Praia da Ribeira" });
+    await page.getByLabel("Estado", { exact: true }).selectOption({ label: "Disponível" });
+    await page.getByLabel("Hub", { exact: true }).selectOption({ label: "Praia da Ribeira" });
     await expect(codes(page)).toHaveText(["B-06"]);
 
-    await page.getByLabel("Estado").selectOption({ label: "Abatida" });
+    await page.getByLabel("Estado", { exact: true }).selectOption({ label: "Abatida" });
     await expect(page.getByText("Nenhuma bicicleta corresponde aos filtros.")).toBeVisible();
     await expectAccessible(page);
 
@@ -110,14 +110,15 @@ test.describe("@US-E4-02 painel da frota", () => {
   });
 
   test("uma falha da API mostra o erro e permite tentar de novo", async ({ page }) => {
-    let calls = 0;
+    let failing = true;
     await fakeBackend(page, RUI, (route) =>
-      ++calls === 1 ? route.fulfill({ status: 500, json: { status: 500 } }) : route.fulfill({ json: FLEET }),
+      failing ? route.fulfill({ status: 500, json: { status: 500 } }) : route.fulfill({ json: FLEET }),
     );
     await page.goto("/painel/frota");
 
     await expect(page.getByRole("alert")).toHaveText("Não foi possível carregar a frota.");
     await expectAccessible(page);
+    failing = false;
     await page.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(codes(page)).toHaveCount(7);
   });
