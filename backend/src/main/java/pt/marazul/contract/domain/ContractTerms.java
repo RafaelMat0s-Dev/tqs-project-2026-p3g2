@@ -15,7 +15,9 @@ public record ContractTerms(
         int slaHighHours,
         int slaNormalHours,
         int minimumBatteryPercentage,
-        int pickupWindowMinutes) {
+        int pickupWindowMinutes,
+        int minimumAge,
+        int adultAge) {
 
     public ContractTerms {
         require(unlockFeeCents >= 0, "BR10", "O preço de desbloqueio não pode ser negativo.");
@@ -30,6 +32,8 @@ public record ContractTerms(
         require(minimumBatteryPercentage >= 0 && minimumBatteryPercentage <= 100, "BR1",
                 "O mínimo de bateria tem de estar entre 0 % e 100 %.");
         require(pickupWindowMinutes >= 1, "BR6", "A janela de levantamento tem de ter pelo menos 1 minuto.");
+        require(minimumAge >= 0, "BR14", "A idade mínima para reservar não pode ser negativa.");
+        require(adultAge >= minimumAge, "BR14", "A idade adulta não pode ser inferior à idade mínima para reservar.");
     }
 
     public Duration pickupWindow() {

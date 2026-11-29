@@ -18,7 +18,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
             SELECT version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                    surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                    sla_critical_hours, sla_high_hours, sla_normal_hours,
-                   minimum_battery_percentage, pickup_window_minutes
+                   minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age
             FROM contract_version ORDER BY version
             """;
     private static final String INSERT = """
@@ -26,8 +26,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                 (version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                  surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                  sla_critical_hours, sla_high_hours, sla_normal_hours,
-                 minimum_battery_percentage, pickup_window_minutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     private final JdbcTemplate jdbc;
@@ -52,7 +52,9 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("sla_high_hours"),
                         rs.getInt("sla_normal_hours"),
                         rs.getInt("minimum_battery_percentage"),
-                        rs.getInt("pickup_window_minutes"))));
+                        rs.getInt("pickup_window_minutes"),
+                        rs.getInt("minimum_age"),
+                        rs.getInt("adult_age"))));
     }
 
     @Override
@@ -63,7 +65,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                     terms.unlockFeeCents(), terms.perMinuteCents(), terms.depositCents(),
                     terms.surchargePerMinuteCents(), terms.surchargeToleranceMinutes(), terms.surchargeCapCents(),
                     terms.slaCriticalHours(), terms.slaHighHours(), terms.slaNormalHours(),
-                    terms.minimumBatteryPercentage(), terms.pickupWindowMinutes());
+                    terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge());
         } catch (DuplicateKeyException exception) {
             throw new BusinessRuleConflict("BR10", "Outra versão do contrato foi publicada entretanto; volte a tentar.");
         }

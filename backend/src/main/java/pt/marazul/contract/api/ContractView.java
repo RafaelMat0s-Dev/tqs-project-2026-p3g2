@@ -19,7 +19,9 @@ public record ContractView(
         int slaHighHours,
         int slaNormalHours,
         int minimumBatteryPercentage,
-        int pickupWindowMinutes) {
+        int pickupWindowMinutes,
+        int minimumAge,
+        int adultAge) {
 
     static ContractView from(ContractVersion version) {
         ContractTerms terms = version.terms();
@@ -27,7 +29,7 @@ public record ContractView(
                 terms.perMinuteCents(), terms.depositCents(), terms.surchargePerMinuteCents(),
                 terms.surchargeToleranceMinutes(), terms.surchargeCapCents(), terms.slaCriticalHours(),
                 terms.slaHighHours(), terms.slaNormalHours(), terms.minimumBatteryPercentage(),
-                terms.pickupWindowMinutes());
+                terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge());
     }
 
     public Duration pickupWindow() {

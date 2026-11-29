@@ -14,4 +14,9 @@ public interface ContractFacade {
     default Duration pickupWindow() {
         return current().pickupWindow();
     }
+
+    default AgeRules ageRules() {
+        ContractView contract = current();
+        return new AgeRules(contract.minimumAge(), contract.adultAge());
+    }
 }
