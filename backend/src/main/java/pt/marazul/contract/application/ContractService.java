@@ -34,9 +34,15 @@ public class ContractService {
     }
 
     public ContractVersion publish(ContractTerms terms, Instant effectiveFrom) {
-        ContractVersion version = history().publish(terms, effectiveFrom == null ? clock.instant().truncatedTo(ChronoUnit.MILLIS) : effectiveFrom);
+        Instant now = clock.instant();
+        ContractVersion version = history().publish(terms, effectiveFrom == null ? nextMillisecond(now) : effectiveFrom, now);
         versions.save(version);
         return version;
+    }
+
+    private static Instant nextMillisecond(Instant instant) {
+        Instant truncated = instant.truncatedTo(ChronoUnit.MILLIS);
+        return truncated.equals(instant) ? instant : truncated.plusMillis(1);
     }
 
     private ContractHistory history() {

@@ -36,7 +36,11 @@ public final class ContractHistory {
         return versions.stream().filter(version -> version.number() == number).findFirst();
     }
 
-    public ContractVersion publish(ContractTerms terms, Instant effectiveFrom) {
+    public ContractVersion publish(ContractTerms terms, Instant effectiveFrom, Instant publishedAt) {
+        if (effectiveFrom.isBefore(publishedAt)) {
+            throw new BusinessRuleViolation("BR10",
+                    "A nova versão do contrato não pode entrar em vigor no passado, antes de " + publishedAt + ".");
+        }
         if (!versions.isEmpty() && !effectiveFrom.isAfter(versions.getLast().effectiveFrom())) {
             throw new BusinessRuleViolation("BR10",
                     "A nova versão do contrato tem de entrar em vigor depois da versão " + versions.getLast().number() + ".");
