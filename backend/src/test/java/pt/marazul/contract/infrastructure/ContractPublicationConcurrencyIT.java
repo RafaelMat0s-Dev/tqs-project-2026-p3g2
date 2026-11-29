@@ -21,6 +21,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -74,6 +75,11 @@ class ContractPublicationConcurrencyIT {
                 awaitTheOtherPublisher();
             }
             return versions;
+        }
+
+        @Override
+        public Optional<ContractVersion> findInForceAt(Instant instant) {
+            return delegate.findInForceAt(instant);
         }
 
         @Override

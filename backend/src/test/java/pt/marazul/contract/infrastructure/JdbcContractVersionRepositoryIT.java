@@ -86,6 +86,19 @@ class JdbcContractVersionRepositoryIT {
         assertThat(facade.version(1)).get().extracting(view -> view.perMinuteCents()).isEqualTo(5);
         assertThat(facade.inForceAt(ContractFixtures.V1_EFFECTIVE_FROM).version()).isEqualTo(1);
         assertThat(facade.inForceAt(published.effectiveFrom()).version()).isEqualTo(published.number());
+        assertThat(repository.findInForceAt(NOW)).contains(published);
+        assertThat(repository.findInForceAt(NOW.minusNanos(1000))).contains(ContractFixtures.v1());
+    }
+
+    @ParameterizedTest(name = "em {0} está em vigor a versão 1")
+    @CsvSource({"1970-01-01T00:00:00Z", "1970-01-01T00:00:00.000001Z", "2026-12-01T08:59:59.999999Z"})
+    void findsVersion1InForceFromItsEffectiveDate(String instant) {
+        assertThat(repository.findInForceAt(Instant.parse(instant))).contains(ContractFixtures.v1());
+    }
+
+    @Test
+    void noVersionIsInForceJustBeforeVersion1() {
+        assertThat(repository.findInForceAt(Instant.parse("1969-12-31T23:59:59.999999Z"))).isEmpty();
     }
 
     @Test

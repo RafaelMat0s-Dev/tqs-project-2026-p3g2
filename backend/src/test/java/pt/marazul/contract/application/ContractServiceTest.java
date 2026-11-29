@@ -11,9 +11,14 @@ import pt.marazul.support.InMemoryContractVersionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ContractServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-01T09:00:00Z");
@@ -84,6 +89,15 @@ class ContractServiceTest {
         ContractVersion v2 = onClock.publish(ContractFixtures.v1Terms(), null);
 
         assertThat(v2.effectiveFrom()).isEqualTo(Instant.parse("2026-12-01T09:00:00.001Z"));
+    }
+
+    @Test
+    void theCurrentVersionIsAskedForTheInstantWithoutReadingEveryVersion() {
+        ContractVersionRepository port = mock(ContractVersionRepository.class);
+        when(port.findInForceAt(NOW)).thenReturn(Optional.of(ContractFixtures.v1()));
+
+        assertThat(new ContractService(port, Clock.fixed(NOW, ZoneOffset.UTC)).current()).isEqualTo(ContractFixtures.v1());
+        verify(port, never()).findAll();
     }
 
     @Test
