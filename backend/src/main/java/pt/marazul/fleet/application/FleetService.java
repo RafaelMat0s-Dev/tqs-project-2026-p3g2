@@ -13,9 +13,11 @@ import pt.marazul.shared.domain.BusinessRuleConflict;
 @Service
 public class FleetService {
     private final VehicleRepository vehicles;
+    private final LowBatteryThresholdPort lowBatteryThreshold;
 
-    public FleetService(VehicleRepository vehicles) {
+    public FleetService(VehicleRepository vehicles, LowBatteryThresholdPort lowBatteryThreshold) {
         this.vehicles = vehicles;
+        this.lowBatteryThreshold = lowBatteryThreshold;
     }
 
     public Vehicle register(String code, String type, String baseHubCode) {
@@ -71,6 +73,18 @@ public class FleetService {
 
     public List<Vehicle> list(Optional<VehicleStatus> status, Optional<String> hub) {
         return vehicles.list(status, hub);
+    }
+
+    public List<Vehicle> list(Optional<VehicleStatus> status, Optional<String> hub, boolean lowBattery) {
+        if (!lowBattery) {
+            return list(status, hub);
+        }
+        int minimum = lowBatteryThreshold();
+        return vehicles.list(status, hub).stream().filter(vehicle -> vehicle.hasLowBattery(minimum)).toList();
+    }
+
+    public int lowBatteryThreshold() {
+        return lowBatteryThreshold.minimumBatteryPercentage();
     }
 
     public void applyReading(String code, int percentage, Instant readingAt) {

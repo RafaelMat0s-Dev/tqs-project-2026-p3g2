@@ -71,10 +71,16 @@ public class VehicleController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar veículos, filtrando por estado e hub")
+    @Operation(summary = "Listar veículos, filtrando por estado, hub e bateria abaixo do mínimo do contrato (BR1)")
     public List<VehicleView> list(@RequestParam Optional<VehicleView.Status> status,
-            @RequestParam Optional<String> hub) {
-        return fleet.list(status, hub);
+            @RequestParam Optional<String> hub, @RequestParam(defaultValue = "false") boolean lowBattery) {
+        return fleet.list(status, hub, lowBattery);
+    }
+
+    @GetMapping("/low-battery-threshold")
+    @Operation(summary = "Limiar de bateria baixa do painel: o mínimo de bateria do contrato em vigor (BR1)")
+    public LowBatteryThresholdView lowBatteryThreshold() {
+        return new LowBatteryThresholdView(fleet.lowBatteryThreshold());
     }
 
     @ExceptionHandler(VehicleNotFound.class)

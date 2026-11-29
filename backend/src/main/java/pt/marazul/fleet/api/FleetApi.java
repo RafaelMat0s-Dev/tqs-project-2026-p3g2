@@ -67,4 +67,13 @@ public class FleetApi {
         return service.list(status.map(s -> VehicleStatus.valueOf(s.name())), hub).stream()
                 .map(VehicleView::of).toList();
     }
+
+    public List<VehicleView> list(Optional<VehicleView.Status> status, Optional<String> hub, boolean lowBattery) {
+        return service.list(status.map(s -> VehicleStatus.valueOf(s.name())), hub, lowBattery).stream()
+                .map(VehicleView::of).toList();
+    }
+
+    public int lowBatteryThreshold() {
+        return service.lowBatteryThreshold();
+    }
 }
