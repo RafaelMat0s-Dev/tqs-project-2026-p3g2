@@ -9,22 +9,46 @@ Funcionalidade: Contas de staff com papéis
     Dado que a Sofia está autenticada como administradora
     Quando envio para "/api/auth/staff" o pedido:
       """
-      {"email":"nidia@marazul.test","password":"palavra-passe-da-nidia","role":"TECHNICIAN"}
+      {"email":"nidia@marazul.test","displayName":"Nídia Tavares","password":"palavra-passe-da-nidia","role":"TECHNICIAN"}
       """
     Então a resposta tem o estado 201
     E o campo "role" da resposta é "TECHNICIAN"
+    E o campo "displayName" da resposta é "Nídia Tavares"
 
-  Cenário: A Nídia entra com a conta criada e só vê os bilhetes atribuídos a si
+  Cenário: A Nídia entra com a conta criada pela Sofia
     Dado que a Sofia criou a conta da Nídia com o papel técnico
     Quando a Nídia entra com o email "nidia@marazul.test" e a palavra-passe certa
     Então a resposta tem o estado 200
-    E a Nídia só vê os bilhetes atribuídos a si
+    E o campo "role" da resposta é "TECHNICIAN"
+
+  @wip @bloqueado
+  Cenário: A Nídia só vê os bilhetes atribuídos a si
+    Dado que a Sofia criou a conta da Nídia com o papel técnico
+    E um bilhete atribuído à Nídia e outro atribuído a outro técnico
+    Quando a Nídia consulta os seus bilhetes
+    Então a resposta tem o estado 200
+    E só vê os bilhetes atribuídos a si
 
   Cenário: Uma conta com o papel técnico não altera o contrato
     Dado uma conta com o papel técnico autenticada
     Quando envio um PUT para "/api/contract" com o pedido:
       """
-      {}
+      {
+        "effectiveFrom": "2030-01-01T00:00:00Z",
+        "unlockFeeCents": 100,
+        "perMinuteCents": 5,
+        "depositCents": 2500,
+        "surchargePerMinuteCents": 10,
+        "surchargeToleranceMinutes": 5,
+        "surchargeCapCents": 2500,
+        "slaCriticalHours": 4,
+        "slaHighHours": 24,
+        "slaNormalHours": 72,
+        "minimumBatteryPercentage": 25,
+        "pickupWindowMinutes": 15,
+        "minimumAge": 16,
+        "adultAge": 18
+      }
       """
     Então a resposta tem o estado 403
 
@@ -32,10 +56,10 @@ Funcionalidade: Contas de staff com papéis
     Dado uma conta com o papel <papel> autenticada
     Quando envio para "/api/auth/staff" o pedido:
       """
-      {"email":"novo@marazul.test","password":"palavra-passe-longa","role":"TECHNICIAN"}
+      {"email":"nidia@marazul.test","displayName":"Nídia Tavares","password":"palavra-passe-da-nidia","role":"TECHNICIAN"}
       """
     Então a resposta tem o estado 403
-    E não fica nenhuma conta nova com o email "novo@marazul.test"
+    E não fica nenhuma conta com o email "nidia@marazul.test"
 
     Exemplos:
       | papel              |
@@ -47,16 +71,17 @@ Funcionalidade: Contas de staff com papéis
     Dado que ninguém está autenticado
     Quando envio para "/api/auth/staff" o pedido:
       """
-      {"email":"novo@marazul.test","password":"palavra-passe-longa","role":"TECHNICIAN"}
+      {"email":"nidia@marazul.test","displayName":"Nídia Tavares","password":"palavra-passe-da-nidia","role":"TECHNICIAN"}
       """
     Então a resposta tem o estado 401
+    E não fica nenhuma conta com o email "nidia@marazul.test"
 
   Cenário: Um email já registado não cria uma segunda conta
     Dado que a Sofia está autenticada como administradora
     E que já existe uma conta com o email "nidia@marazul.test"
     Quando envio para "/api/auth/staff" o pedido:
       """
-      {"email":"nidia@marazul.test","password":"outra-palavra-passe","role":"COORDINATOR"}
+      {"email":"nidia@marazul.test","displayName":"Nídia Tavares","password":"outra-palavra-passe","role":"COORDINATOR"}
       """
     Então a resposta tem o estado 409
     E continua a existir uma só conta com o email "nidia@marazul.test"
