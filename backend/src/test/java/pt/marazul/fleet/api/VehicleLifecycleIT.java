@@ -14,6 +14,7 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -44,6 +45,9 @@ class VehicleLifecycleIT {
 
     @Autowired
     StaffAccountService accounts;
+
+    @Autowired
+    FleetApi fleet;
 
     private Cookie sessionOf(StaffRole role) throws Exception {
         String email = role.name().toLowerCase() + "-" + System.nanoTime() + "@marazul.test";
@@ -101,6 +105,48 @@ class VehicleLifecycleIT {
                 .andExpect(jsonPath("$.rule").value("VEHICLE_LIFECYCLE"))
                 .andExpect(jsonPath("$.detail").value("Transição inválida: Abatida → Disponível"))
                 .andExpect(jsonPath("$.instance").value("/api/vehicles/" + id + "/activate"));
+    }
+
+    private String vehicleInReserved(Cookie session) throws Exception {
+        UUID id = UUID.fromString(field(registerFresh(session, "sao-bras"), "$.id"));
+        fleet.activate(id);
+        fleet.markReserved(id);
+        return id.toString();
+    }
+
+    @Test
+    void activateOnReservedVehicleIs422AndKeepsItReserved() throws Exception {
+        Cookie coordinator = sessionOf(StaffRole.COORDINATOR);
+        String id = vehicleInReserved(coordinator);
+
+        mvc.perform(patch("/api/vehicles/" + id + "/activate").with(csrf()).cookie(coordinator))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("VEHICLE_LIFECYCLE"))
+                .andExpect(jsonPath("$.detail").value("Transição inválida: Reservada → Disponível"));
+        assertThat(fleet.findById(UUID.fromString(id)).orElseThrow().status().name()).isEqualTo("RESERVED");
+    }
+
+    @Test
+    void activateOnInUseVehicleIs422AndKeepsItInUse() throws Exception {
+        Cookie coordinator = sessionOf(StaffRole.COORDINATOR);
+        String id = vehicleInReserved(coordinator);
+        fleet.startTrip(UUID.fromString(id));
+
+        mvc.perform(patch("/api/vehicles/" + id + "/activate").with(csrf()).cookie(coordinator))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("VEHICLE_LIFECYCLE"))
+                .andExpect(jsonPath("$.detail").value("Transição inválida: Em uso → Disponível"));
+        assertThat(fleet.findById(UUID.fromString(id)).orElseThrow().status().name()).isEqualTo("IN_USE");
+    }
+
+    @Test
+    void activateOnMaintenanceVehicleIs200AndAvailable() throws Exception {
+        Cookie coordinator = sessionOf(StaffRole.COORDINATOR);
+        UUID id = UUID.fromString(field(registerFresh(coordinator, "sao-bras"), "$.id"));
+        fleet.sendToMaintenance(id);
+
+        mvc.perform(patch("/api/vehicles/" + id + "/activate").with(csrf()).cookie(coordinator))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("AVAILABLE"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
@@ -51,7 +52,8 @@ class FleetServiceTest {
                 .extracting(e -> ((BusinessRuleConflict) e).rule()).isEqualTo("VEHICLE_CODE");
     }
 
-    record Op(String name, BiFunction<FleetService, UUID, Vehicle> call, VehicleStatus target) {
+    record Op(String name, BiFunction<FleetService, UUID, Vehicle> call, VehicleStatus target,
+            Set<VehicleStatus> sources) {
         @Override
         public String toString() {
             return name;
@@ -60,15 +62,24 @@ class FleetServiceTest {
 
     static Stream<Op> operations() {
         return Stream.of(
-                new Op("activate", FleetService::activate, VehicleStatus.AVAILABLE),
-                new Op("deactivate", FleetService::deactivate, VehicleStatus.DISABLED),
-                new Op("retire", FleetService::retire, VehicleStatus.RETIRED),
-                new Op("markReserved", FleetService::markReserved, VehicleStatus.RESERVED),
-                new Op("release", FleetService::release, VehicleStatus.AVAILABLE),
-                new Op("startTrip", FleetService::startTrip, VehicleStatus.IN_USE),
-                new Op("endTrip", FleetService::endTrip, VehicleStatus.AVAILABLE),
-                new Op("sendToMaintenance", FleetService::sendToMaintenance, VehicleStatus.MAINTENANCE),
-                new Op("completeMaintenance", FleetService::completeMaintenance, VehicleStatus.AVAILABLE));
+                new Op("activate", FleetService::activate, VehicleStatus.AVAILABLE,
+                        Set.of(VehicleStatus.DISABLED, VehicleStatus.MAINTENANCE)),
+                new Op("deactivate", FleetService::deactivate, VehicleStatus.DISABLED,
+                        Set.of(VehicleStatus.AVAILABLE)),
+                new Op("retire", FleetService::retire, VehicleStatus.RETIRED,
+                        Set.of(VehicleStatus.DISABLED, VehicleStatus.MAINTENANCE)),
+                new Op("markReserved", FleetService::markReserved, VehicleStatus.RESERVED,
+                        Set.of(VehicleStatus.AVAILABLE)),
+                new Op("release", FleetService::release, VehicleStatus.AVAILABLE,
+                        Set.of(VehicleStatus.RESERVED)),
+                new Op("startTrip", FleetService::startTrip, VehicleStatus.IN_USE,
+                        Set.of(VehicleStatus.RESERVED)),
+                new Op("endTrip", FleetService::endTrip, VehicleStatus.AVAILABLE,
+                        Set.of(VehicleStatus.IN_USE)),
+                new Op("sendToMaintenance", FleetService::sendToMaintenance, VehicleStatus.MAINTENANCE,
+                        Set.of(VehicleStatus.AVAILABLE, VehicleStatus.RESERVED, VehicleStatus.DISABLED, VehicleStatus.IN_USE)),
+                new Op("completeMaintenance", FleetService::completeMaintenance, VehicleStatus.AVAILABLE,
+                        Set.of(VehicleStatus.MAINTENANCE)));
     }
 
     static Stream<Arguments> operationsByInitialState() {
@@ -81,7 +92,7 @@ class FleetServiceTest {
     void operationAppliesTransitionOrFailsWithLifecycleRule(Op op, VehicleStatus from) {
         Vehicle seeded = vehicles.seed("B-17", "sao-bras", from);
 
-        if (from.canMoveTo(op.target())) {
+        if (op.sources().contains(from)) {
             Vehicle result = op.call().apply(service, seeded.id());
 
             assertThat(result.status()).isEqualTo(op.target());
@@ -96,7 +107,7 @@ class FleetServiceTest {
 
     static Stream<Arguments> operationsWithAValidSourceState() {
         return operationsByInitialState()
-                .filter(a -> ((VehicleStatus) a.get()[1]).canMoveTo(((Op) a.get()[0]).target()));
+                .filter(a -> ((Op) a.get()[0]).sources().contains((VehicleStatus) a.get()[1]));
     }
 
     @ParameterizedTest(name = "{0} a partir de {1} chama changeStatus(lido, alvo)")
@@ -121,6 +132,21 @@ class FleetServiceTest {
                     assertThat(e.getMessage())
                             .isEqualTo("O estado do veículo B-17 mudou entretanto; repita a operação.");
                 });
+        assertThat(vehicles.findById(seeded.id()).orElseThrow().status()).isEqualTo(from);
+    }
+
+    @ParameterizedTest(name = "activate a partir de {0} falha e não chama changeStatus")
+    @EnumSource(value = VehicleStatus.class, names = {"RESERVED", "IN_USE"})
+    void activateOnReservedOrInUseVehicleFailsWithoutChangingState(VehicleStatus from) {
+        Vehicle seeded = vehicles.seed("B-17", "sao-bras", from);
+
+        assertThatThrownBy(() -> service.activate(seeded.id()))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, e -> {
+                    assertThat(e.rule()).isEqualTo("VEHICLE_LIFECYCLE");
+                    assertThat(e.getMessage())
+                            .isEqualTo("Transição inválida: " + from.label() + " → Disponível");
+                });
+        assertThat(vehicles.changes).isEmpty();
         assertThat(vehicles.findById(seeded.id()).orElseThrow().status()).isEqualTo(from);
     }
 
