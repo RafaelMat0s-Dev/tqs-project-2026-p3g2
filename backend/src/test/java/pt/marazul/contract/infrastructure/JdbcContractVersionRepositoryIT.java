@@ -5,7 +5,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,15 +21,27 @@ import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.support.ContractFixtures;
 import pt.marazul.support.TestcontainersConfiguration;
 
+import java.time.Clock;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, JdbcContractVersionRepositoryIT.FixedClock.class})
 class JdbcContractVersionRepositoryIT {
+    private static final Instant NOW = Instant.parse("2026-12-01T09:00:00Z");
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FixedClock {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+    }
+
     @Autowired
     ContractVersionRepository repository;
 
@@ -64,7 +79,8 @@ class JdbcContractVersionRepositoryIT {
     void publishingANewVersionPersistsItAndLeavesVersion1Untouched() {
         ContractVersion published = service.publish(ContractFixtures.terms().perMinuteCents(7).build(), null);
 
-        assertThat(published.number()).isGreaterThanOrEqualTo(2);
+        assertThat(published.number()).isEqualTo(2);
+        assertThat(published.effectiveFrom()).isEqualTo(NOW);
         assertThat(repository.findAll()).contains(published);
         assertThat(facade.version(published.number())).get().extracting(view -> view.perMinuteCents()).isEqualTo(7);
         assertThat(facade.version(1)).get().extracting(view -> view.perMinuteCents()).isEqualTo(5);
@@ -77,7 +93,7 @@ class JdbcContractVersionRepositoryIT {
         ContractVersion existing = repository.findAll().getFirst();
 
         assertThatThrownBy(() -> repository.save(new ContractVersion(existing.number(),
-                Instant.now().plus(7300, ChronoUnit.DAYS), ContractFixtures.v1Terms())))
+                Instant.parse("2046-01-01T00:00:00Z"), ContractFixtures.v1Terms())))
                 .isInstanceOfSatisfying(BusinessRuleConflict.class, error -> assertThat(error.rule()).isEqualTo("BR10"));
     }
 
@@ -94,7 +110,7 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesNegativeMoney() {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (999, now(), -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18)"""))
+                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18)"""))
                 .isInstanceOf(DataAccessException.class);
     }
 
