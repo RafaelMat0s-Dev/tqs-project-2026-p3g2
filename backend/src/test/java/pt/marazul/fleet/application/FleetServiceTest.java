@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import pt.marazul.fleet.domain.Vehicle;
@@ -22,6 +23,7 @@ import pt.marazul.shared.domain.BusinessRuleViolation;
 
 class FleetServiceTest {
     private static final Instant T = Instant.parse("2026-11-20T14:31:07Z");
+    private static final int MINIMUM_BATTERY = 25;
 
     private InMemoryVehicles vehicles;
     private FleetService service;
@@ -29,7 +31,7 @@ class FleetServiceTest {
     @BeforeEach
     void setUp() {
         vehicles = new InMemoryVehicles();
-        service = new FleetService(vehicles);
+        service = new FleetService(vehicles, () -> MINIMUM_BATTERY);
     }
 
     @Test
@@ -220,5 +222,41 @@ class FleetServiceTest {
 
         assertThat(service.list(Optional.of(status), Optional.empty()))
                 .extracting(Vehicle::status).containsOnly(status).hasSize(1);
+    }
+
+    @Test
+    void lowBatteryThresholdComesFromTheContractPort() {
+        assertThat(new FleetService(vehicles, () -> 30).lowBatteryThreshold()).isEqualTo(30);
+        assertThat(service.lowBatteryThreshold()).isEqualTo(MINIMUM_BATTERY);
+    }
+
+    @ParameterizedTest(name = "mínimo do contrato {0} %: baixas {1}")
+    @CsvSource({"25,'B-24'", "26,'B-24,B-25'", "24,''"})
+    void lowBatteryFilterKeepsOnlyVehiclesBelowTheContractMinimum(int minimum, String expected) {
+        Vehicle b24 = vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE);
+        Vehicle b25 = vehicles.seed("B-25", "sao-bras", VehicleStatus.MAINTENANCE);
+        vehicles.seed("B-99", "sao-bras", VehicleStatus.AVAILABLE);
+        FleetService withMinimum = new FleetService(vehicles, () -> minimum);
+        withMinimum.applyReading(b24.code(), 24, T);
+        withMinimum.applyReading(b25.code(), 25, T);
+
+        assertThat(withMinimum.list(Optional.empty(), Optional.empty(), true))
+                .extracting(Vehicle::code)
+                .containsExactly(expected.isEmpty() ? new String[0] : expected.split(","));
+    }
+
+    @Test
+    void lowBatteryFilterCombinesWithStatusAndHubAndIsOffByDefault() {
+        Vehicle b24 = vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE);
+        Vehicle b23 = vehicles.seed("B-23", "praia-da-ribeira", VehicleStatus.AVAILABLE);
+        Vehicle b22 = vehicles.seed("B-22", "sao-bras", VehicleStatus.MAINTENANCE);
+        service.applyReading(b24.code(), 24, T);
+        service.applyReading(b23.code(), 23, T);
+        service.applyReading(b22.code(), 22, T);
+
+        assertThat(service.list(Optional.of(VehicleStatus.AVAILABLE), Optional.of("sao-bras"), true))
+                .extracting(Vehicle::code).containsExactly("B-24");
+        assertThat(service.list(Optional.empty(), Optional.empty(), false)).hasSize(3);
+        assertThat(service.list(Optional.empty(), Optional.empty())).hasSize(3);
     }
 }

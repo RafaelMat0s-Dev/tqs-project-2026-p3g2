@@ -19,7 +19,7 @@ class FleetApiTest {
 
     @BeforeEach
     void setUp() {
-        service = new FleetService(new InMemoryVehicles());
+        service = new FleetService(new InMemoryVehicles(), () -> 25);
         api = new FleetApi(service);
     }
 
@@ -83,5 +83,19 @@ class FleetApiTest {
         assertThat(api.list(Optional.empty(), Optional.of("praia-da-ribeira")))
                 .extracting(VehicleView::code).containsExactly("B-18");
         assertThat(api.list(Optional.empty(), Optional.empty())).hasSize(2);
+    }
+
+    @Test
+    void listCanKeepOnlyLowBatteryVehiclesAndExposesTheThreshold() {
+        api.activate(api.register("B-24", "BICYCLE", "sao-bras").id());
+        api.activate(api.register("B-25", "BICYCLE", "sao-bras").id());
+        service.applyReading("B-24", 24, T);
+        service.applyReading("B-25", 25, T);
+
+        assertThat(api.list(Optional.empty(), Optional.empty(), true))
+                .extracting(VehicleView::code).containsExactly("B-24");
+        assertThat(api.list(Optional.of(VehicleView.Status.AVAILABLE), Optional.of("sao-bras"), false))
+                .hasSize(2);
+        assertThat(api.lowBatteryThreshold()).isEqualTo(25);
     }
 }
