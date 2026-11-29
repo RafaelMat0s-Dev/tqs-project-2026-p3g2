@@ -25,7 +25,7 @@ public class ContractService {
     }
 
     public ContractVersion inForceAt(Instant instant) {
-        return history().inForceAt(instant)
+        return versions.findInForceAt(instant)
                 .orElseThrow(() -> new IllegalStateException("Não há versão do contrato em vigor em " + instant + "."));
     }
 

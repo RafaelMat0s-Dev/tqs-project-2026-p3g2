@@ -8,19 +8,26 @@ import pt.marazul.contract.domain.ContractTerms;
 import pt.marazul.contract.domain.ContractVersion;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 class JdbcContractVersionRepository implements ContractVersionRepository {
-    private static final String FIND_ALL = """
+    private static final String SELECT = """
             SELECT version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                    surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                    sla_critical_hours, sla_high_hours, sla_normal_hours,
                    minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age
-            FROM contract_version ORDER BY version
+            FROM contract_version
             """;
+    private static final String FIND_ALL = SELECT + "ORDER BY version";
+    private static final String FIND_IN_FORCE_AT = SELECT
+            + "WHERE effective_from <= ? ORDER BY effective_from DESC LIMIT 1";
     private static final String INSERT = """
             INSERT INTO contract_version
                 (version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
@@ -38,7 +45,17 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
 
     @Override
     public List<ContractVersion> findAll() {
-        return jdbc.query(FIND_ALL, (rs, row) -> new ContractVersion(
+        return jdbc.query(FIND_ALL, JdbcContractVersionRepository::map);
+    }
+
+    @Override
+    public Optional<ContractVersion> findInForceAt(Instant instant) {
+        return jdbc.query(FIND_IN_FORCE_AT, JdbcContractVersionRepository::map,
+                OffsetDateTime.ofInstant(instant, ZoneOffset.UTC)).stream().findFirst();
+    }
+
+    private static ContractVersion map(ResultSet rs, int row) throws SQLException {
+        return new ContractVersion(
                 rs.getInt("version"),
                 rs.getObject("effective_from", OffsetDateTime.class).toInstant(),
                 new ContractTerms(
@@ -54,7 +71,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("minimum_battery_percentage"),
                         rs.getInt("pickup_window_minutes"),
                         rs.getInt("minimum_age"),
-                        rs.getInt("adult_age"))));
+                        rs.getInt("adult_age")));
     }
 
     @Override
