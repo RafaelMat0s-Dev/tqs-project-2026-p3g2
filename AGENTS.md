@@ -34,8 +34,6 @@
 
 ## Definition of done
 
-## Definition of done
-
 - The pull request is approved by two other team members and merged into `main` using squash merge.
 - New business logic has unit tests covering rule boundaries. Integration tests are included when changes affect the database, adapters, or endpoints, including relevant 403, 409, and 422 responses.
 - Acceptance scenarios run in CI without `@wip` and pass.
@@ -43,6 +41,7 @@
 - Test results have been sent to Xray.
 - The user manual section is updated when the story introduces or changes an interface.
 - The Product Owner accepts the story against its acceptance criteria.
+- The relevant Jira key (`SCRUM-<n>`) appears in the branch, commit, and pull request, and the PR has one `ia:*` label.
 - Agents never approve or merge pull requests.
 
 ## Commands
