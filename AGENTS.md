@@ -29,15 +29,20 @@
 - Every business rule has parameterized tests on its boundaries (for example 24 % / 25 % for BR1).
 - Acceptance criteria are Gherkin scenarios in `backend/src/test/resources/features/E<n>/US-E<n>-<yy>_*.feature`, tagged `@REQ_SCRUM-<n> @US-E<n>-<yy> @E<n> @BR<x>`. `@wip` and `@quarentena` do not run. Reuse `ApiSteps`.
 - Whoever implements a story writes its `.feature` from the Jira acceptance criteria, with `@wip`; QA reviews the scenarios in the pull request before `@wip` is removed.
-- TDD with a `test(...)` commit before the `feat(...)` commit for the autonomy engine and pricing.
+- TDD with a `test(...)` commit before the `feat(...)` commit for the autonomy engine, pricing, and vehicle lifecycle.
 - Coverage gates: 80 % overall and 90 % per `domain` package (JaCoCo), and the SonarQube "MarAzul" gate.
 
 ## Definition of done
 
-- Acceptance criteria are represented by automated tests where applicable and the `.feature` runs without `@wip`.
-- Unit and integration tests pass locally (`mvn verify`, `npm run test:coverage`) and the CI pipeline is green, including `quality-gate` and `dependencias`.
-- A second team member reviews the change before merge. Agents never approve or merge.
+- The pull request is approved by two other team members and merged into `main` using squash merge.
+- New business logic has unit tests covering rule boundaries. Integration tests are included when changes affect the database, adapters, or endpoints, including relevant 403, 409, and 422 responses.
+- Acceptance scenarios run in CI without `@wip` and pass.
+- The CI pipeline is green, including the SonarQube quality gate and dependency checks.
+- Test results have been sent to Xray.
+- The user manual section is updated when the story introduces or changes an interface.
+- The Product Owner accepts the story against its acceptance criteria.
 - The relevant Jira key (`SCRUM-<n>`) appears in the branch, commit, and pull request, and the PR has one `ia:*` label.
+- Agents never approve or merge pull requests.
 
 ## Commands
 
