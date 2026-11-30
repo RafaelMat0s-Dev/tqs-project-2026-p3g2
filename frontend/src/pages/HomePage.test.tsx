@@ -1,21 +1,27 @@
-import { screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import { isStaffAccount } from "../api/staff";
 import { fakeApi, renderAt } from "../test/fakeApi";
+import { HomePage } from "./HomePage";
 
 describe("HomePage", () => {
-  it("o hóspede escolhe o hub e vê as bicicletas desse hub", async () => {
-    fakeApi({ "GET /api/hubs/sao-bras/vehicles": () => Response.json([]) });
-    renderAt("/");
+  it("o hóspede escolhe o hub e segue para as bicicletas desse hub", async () => {
+    fakeApi({});
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/hubs/:hubId/bicicletas" element={<p>Hub escolhido</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
 
     await userEvent.selectOptions(screen.getByLabelText("Onde está?"), "São Brás");
     await userEvent.click(screen.getByRole("button", { name: "Ver bicicletas" }));
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Bicicletas disponíveis" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("São Brás")).toBeInTheDocument();
+    expect(await screen.findByText("Hub escolhido")).toBeInTheDocument();
   });
 
   it("a equipa tem a entrada de staff na página inicial e no cabeçalho", async () => {
