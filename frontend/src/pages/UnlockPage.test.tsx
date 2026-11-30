@@ -76,6 +76,19 @@ describe("UnlockPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
   });
 
+  it("mostra o texto do servidor quando recusa o desbloqueio antes de a janela abrir", async () => {
+    const detail = "A janela de levantamento abre a 01/12 às 15:02. Tente novamente a essa hora.";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => problem(422, { rule: "BR6", detail })),
+    );
+    renderUnlock();
+
+    await unlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+  });
+
   it("mostra uma mensagem genérica quando não há ligação", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     renderUnlock();
