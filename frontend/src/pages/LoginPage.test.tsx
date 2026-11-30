@@ -85,7 +85,8 @@ describe("LoginPage", () => {
   });
 
   it("no 422 BR13 mostra o detalhe devolvido pela API", async () => {
-    const detail = "Este código não é válido neste momento. Vale do check-in até 3 horas depois do check-out.";
+    const detail =
+      "Este código não é válido neste momento. Vale do check-in até 3 horas depois do check-out.";
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async () => problem(422, { rule: "BR13", detail })),
