@@ -20,7 +20,10 @@ const timeFormat = new Intl.DateTimeFormat("pt-PT", {
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 422 && error.rule === "BR6") {
-      return "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva.";
+      return (
+        error.problem.detail ??
+        "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva."
+      );
     }
     if (error.status === 403) {
       return "Esta reserva pertence a outro hóspede.";
