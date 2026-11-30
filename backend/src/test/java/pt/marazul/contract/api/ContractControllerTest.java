@@ -107,7 +107,12 @@ class ContractControllerTest {
 
     @Test
     void publishingWithoutASessionIs401() throws Exception {
-        mvc.perform(publish(body(null, 0))).andExpect(status().isUnauthorized());
+        mvc.perform(publish(body(null, 0)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:nao-autenticado"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.instance").value("/api/contract"));
     }
 
     @ParameterizedTest
@@ -116,7 +121,9 @@ class ContractControllerTest {
         mvc.perform(publish(body(null, 0)).with(user("staff").roles(role)))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.status").value(403));
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:acesso-negado"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.instance").value("/api/contract"));
     }
 
     @ParameterizedTest
