@@ -1,5 +1,6 @@
 package pt.marazul.identity.domain;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -7,8 +8,9 @@ import java.time.ZoneId;
 public final class ReservationEligibility {
     private ReservationEligibility() { }
 
-    public static void check(Stay stay, Guest guest, AgePolicy policy, Instant start, ZoneId zone) {
-        GuestAccessWindow window = stay.accessWindow();
+    public static void check(Stay stay, Guest guest, AgePolicy policy, Instant start, ZoneId zone,
+                             Duration checkoutGrace) {
+        GuestAccessWindow window = stay.accessWindow(checkoutGrace);
         if (!window.allowsLoginAt(start)) {
             throw window.closed();
         }

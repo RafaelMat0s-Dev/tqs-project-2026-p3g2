@@ -19,15 +19,18 @@ public class GuestLoginService {
     private final LoginThrottle throttle;
     private final Clock clock;
     private final Duration maxSession;
+    private final Duration checkoutGrace;
 
     public GuestLoginService(GuestDirectory directory, CodeHasher hasher, TokenIssuer tokens, LoginThrottle throttle,
-                             Clock clock, @Value("${marazul.identity.max-session:8h}") Duration maxSession) {
+                             Clock clock, @Value("${marazul.identity.max-session}") Duration maxSession,
+                             @Value("${marazul.identity.checkout-grace}") Duration checkoutGrace) {
         this.directory = directory;
         this.hasher = hasher;
         this.tokens = tokens;
         this.throttle = throttle;
         this.clock = clock;
         this.maxSession = maxSession;
+        this.checkoutGrace = checkoutGrace;
     }
 
     public LoginResult login(String code, String origin) {
@@ -39,7 +42,7 @@ public class GuestLoginService {
             throw new InvalidGuestCode();
         }
         Instant now = clock.instant();
-        GuestAccessWindow window = stay.get().accessWindow();
+        GuestAccessWindow window = stay.get().accessWindow(checkoutGrace);
         if (!window.allowsLoginAt(now)) {
             throw window.closed();
         }
