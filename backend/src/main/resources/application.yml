@@ -53,6 +53,7 @@ marazul:
     jwt-secret: ${JWT_SECRET:}
     max-session: 8h
     checkout-grace: 2h
+    code-pepper: ${CODE_PEPPER:}
   trip:
     expiry-interval: 30s
   telemetry:

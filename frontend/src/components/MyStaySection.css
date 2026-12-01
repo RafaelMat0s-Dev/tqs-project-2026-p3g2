@@ -1,0 +1,79 @@
+.my-stay-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.my-stay-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.my-stay-name {
+  font-weight: 600;
+}
+.my-stay-note {
+  color: var(--color-text, #123047);
+}
+.my-stay-switch {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text, #123047);
+  cursor: pointer;
+}
+.my-stay-switch:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.my-stay-track {
+  position: relative;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--color-text, #123047);
+  transition: background 0.15s;
+}
+.my-stay-track::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--color-surface, #ffffff);
+  transition: transform 0.15s;
+}
+.my-stay-switch[aria-checked="true"] .my-stay-track {
+  background: var(--color-primary, #065a63);
+}
+.my-stay-switch[aria-checked="true"] .my-stay-track::after {
+  transform: translateX(1.25rem);
+}
+.my-stay-switch:focus-visible {
+  outline: 3px solid var(--color-primary, #065a63);
+  outline-offset: 2px;
+}
+.my-stay-error {
+  margin: 0.75rem 0 0;
+  color: var(--color-error, #9b1c1c);
+  font-weight: 600;
+}
+.my-stay-error:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .my-stay-track,
+  .my-stay-track::after {
+    transition: none;
+  }
+}

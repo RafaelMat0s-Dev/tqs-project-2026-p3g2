@@ -7,9 +7,13 @@ import { readSession, saveSession } from "../auth/session";
 
 const SESSION = { token: "t1", guestId: "g1", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" };
 
-function renderAt(path: string) {
+function renderAt(path: string, state?: unknown) {
   render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter
+      initialEntries={[
+        { pathname: path.split("?")[0], search: path.includes("?") ? "?" + path.split("?")[1] : "", state },
+      ]}
+    >
       <App />
     </MemoryRouter>,
   );
@@ -32,7 +36,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("LoginPage", () => {
   it("guarda a sessão, vai para a página inicial e mostra o nome na barra", async () => {
-    const fetchMock = vi.fn().mockImplementation(async () => Response.json(SESSION));
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (url: string) =>
+        url === "/api/guests/me/stay"
+          ? Response.json({ me: { id: "g1", adult: false }, occupants: [] })
+          : Response.json(SESSION),
+      );
     vi.stubGlobal("fetch", fetchMock);
     renderAt("/login");
 
@@ -41,7 +51,7 @@ describe("LoginPage", () => {
     expect(await screen.findByText("Olá, Marta")).toBeInTheDocument();
     expect(screen.queryByLabelText("Código pessoal")).not.toBeInTheDocument();
     expect(readSession()).toEqual(SESSION);
-    const [path, init] = fetchMock.mock.calls.find(([url]) => url !== "/api/auth/csrf") as [
+    const [path, init] = fetchMock.mock.calls.find(([url]) => url === "/api/auth/guest") as [
       string,
       RequestInit,
     ];
@@ -119,6 +129,64 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Demasiadas tentativas.");
     expect(readSession()).toEqual(SESSION);
+  });
+});
+
+describe("regresso à página pedida", () => {
+  function stubLogin() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url === "/api/auth/guest") {
+          return Response.json(SESSION);
+        }
+        if (url === "/api/guests/me/stay") {
+          return Response.json({ me: { id: "g1", adult: false }, occupants: [] });
+        }
+        return Response.json({ status: "UP" });
+      }),
+    );
+  }
+
+  it("depois de entrar volta à página de origem", async () => {
+    stubLogin();
+    renderAt("/login", { from: "/reservas/r1/desbloquear" });
+
+    await submitCode("MARTA-2026");
+
+    expect(await screen.findByRole("heading", { name: "Desbloquear bicicleta" })).toBeInTheDocument();
+  });
+
+  it.each([["//evil.com"], ["https://evil.com"], ["/\\evil.com"], [42], [undefined]])(
+    "ignora a origem inválida %s e vai para a página inicial",
+    async (from) => {
+      stubLogin();
+      renderAt("/login", { from });
+
+      await submitCode("MARTA-2026");
+
+      expect(await screen.findByRole("heading", { name: /chegam ao seu destino/ })).toBeInTheDocument();
+    },
+  );
+
+  it("sem origem vai para a página inicial", async () => {
+    stubLogin();
+    renderAt("/login");
+
+    await submitCode("MARTA-2026");
+
+    expect(await screen.findByRole("heading", { name: /chegam ao seu destino/ })).toBeInTheDocument();
+  });
+
+  it("uma sessão expirada em /reservas/... volta aí depois de entrar", async () => {
+    saveSession({ ...SESSION, expiresAt: "2000-01-01T00:00:00Z" });
+    stubLogin();
+    renderAt("/reservas/r1/desbloquear");
+    await screen.findByText("A sua sessão terminou. Entre novamente.");
+
+    await submitCode("MARTA-2026");
+
+    expect(await screen.findByRole("heading", { name: "Desbloquear bicicleta" })).toBeInTheDocument();
   });
 });
 

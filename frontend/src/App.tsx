@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
+import { RequireGuestSession } from "./auth/RequireGuestSession";
 import { clearSession, hasStoredSession, readSession } from "./auth/session";
 import "./App.css";
+import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -16,9 +18,12 @@ export function App() {
   useEffect(() => {
     if (readSession() === null && hasStoredSession()) {
       clearSession();
-      void navigate("/login?sessao=terminou", { replace: true });
+      void navigate("/login?sessao=terminou", {
+        replace: true,
+        state: location.pathname === "/login" ? undefined : { from: location.pathname + location.search },
+      });
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, location.search, navigate]);
 
   function handleLogout() {
     clearSession();
@@ -48,9 +53,24 @@ export function App() {
       </header>
       <main id="conteudo" className="shell">
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route
+            path="/"
+            element={
+              <RequireGuestSession>
+                <HomePage />
+              </RequireGuestSession>
+            }
+          />
+          <Route path="/admin/estadias" element={<AdminStaysPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/reservas/:reservationId/desbloquear" element={<UnlockPage />} />
+          <Route
+            path="/reservas/:reservationId/desbloquear"
+            element={
+              <RequireGuestSession>
+                <UnlockPage />
+              </RequireGuestSession>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

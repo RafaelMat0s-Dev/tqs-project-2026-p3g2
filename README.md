@@ -54,6 +54,24 @@ As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `H
 
 Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um JWT próprio, assinado com `JWT_SECRET`. Sem esse valor, o backend gera um segredo aleatório no arranque e as sessões de hóspede caem ao reiniciar; em produção tem de vir do ambiente (`openssl rand -base64 32`).
 
+Os códigos pessoais guardam-se só como HMAC com o `CODE_PEPPER`. Sem esse valor, o backend gera um pepper aleatório no arranque e os códigos das estadias já importadas deixam de funcionar ao reiniciar; com o perfil `prod` o arranque falha se faltar (`openssl rand -base64 32`). A importação de estadias (`POST /api/stays`) exige uma sessão de staff com o papel `ADMINISTRATOR`.
+### Entrar para testar
+
+Sem sessão de hóspede, a aplicação redireciona para `/login`. Para ter hóspedes de demonstração:
+
+1. Crie o `.env` a partir do modelo (`cp .env.example .env`) e tire o `#` da linha `SPRING_PROFILES_ACTIVE=demo`.
+2. Arranque com `docker compose up --build`. Em alternativa, sem criar o ficheiro: `SPRING_PROFILES_ACTIVE=demo docker compose up --build`.
+3. Abra http://localhost:5173 (redireciona para `/login`) e escreva um dos códigos:
+
+| Código | Hóspede |
+| :- | :- |
+| `MARTA-2026` | Adulta; vê e autoriza o Duarte, e vê a Inês |
+| `DUARTE-2026` | 16 anos; precisa de autorização |
+| `INES-2026` | 12 anos |
+| `PEDRO-2026` | Adulto de outra estadia |
+
+As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre. Sem o perfil `demo` não há hóspedes: as estadias são importadas por um administrador em `/admin/estadias`.
+
 ## Estrutura
 
 | Pasta | Conteúdo |
