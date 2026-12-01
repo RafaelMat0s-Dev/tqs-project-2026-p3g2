@@ -6,6 +6,7 @@ import pt.marazul.identity.domain.AgeCategory;
 import pt.marazul.identity.domain.AgePolicy;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -26,8 +27,8 @@ class DemoGuestsLoaderTest {
         var marta = directory.findByCodeHash(hasher.hash("marta-2026")).orElseThrow();
         assertThat(marta.name()).isEqualTo("Marta");
         assertThat(directory.findByCodeHash(hasher.hash("PEDRO-2026"))).isPresent();
-        assertThat(directory.findStay(marta.stayId()).orElseThrow().accessWindow().allowsLoginAt(clock.instant()))
-                .isTrue();
+        assertThat(directory.findStay(marta.stayId()).orElseThrow().accessWindow(Duration.ofHours(2))
+                .allowsLoginAt(clock.instant())).isTrue();
         var duarte = directory.findByCodeHash(hasher.hash("DUARTE-2026")).orElseThrow();
         var ines = directory.findByCodeHash(hasher.hash("INES-2026")).orElseThrow();
         AgePolicy policy = new AgePolicy(16, 18);

@@ -15,6 +15,7 @@ import static io.restassured.RestAssured.given;
 
 final class StaysTestSupport {
     static final String PASSWORD = "uma-palavra-passe-segura";
+    static final Instant NOW = Instant.parse("2026-06-15T12:00:00Z");
 
     private StaysTestSupport() { }
 
@@ -23,15 +24,15 @@ final class StaysTestSupport {
     }
 
     static Instant checkIn() {
-        return Instant.now().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+        return NOW.minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
     }
 
     static Instant checkOut() {
-        return Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+        return NOW.plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
     }
 
     static LocalDate yearsAgo(int years, int extraMonths) {
-        return LocalDate.now(ZoneOffset.UTC).minusYears(years).minusMonths(extraMonths);
+        return LocalDate.ofInstant(NOW, ZoneOffset.UTC).minusYears(years).minusMonths(extraMonths);
     }
 
     static String occupant(String ref, LocalDate birth, boolean reset) {

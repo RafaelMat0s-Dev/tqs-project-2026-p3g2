@@ -52,11 +52,8 @@ marazul:
   identity:
     jwt-secret: ${JWT_SECRET:}
     max-session: 8h
+    checkout-grace: 2h
     code-pepper: ${CODE_PEPPER:}
-  contract:
-    pickup-window: 15m
-    minimum-age: 16
-    adult-age: 18
   trip:
     expiry-interval: 30s
   telemetry:

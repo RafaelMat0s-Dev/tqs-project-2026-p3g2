@@ -67,4 +67,25 @@ class CsrfBrowserFlowIT {
                 .then().statusCode(403)
                 .body("type", equalTo("urn:marazul:erro:acesso-negado"));
     }
+
+    @Test
+    void guestLoginWithoutTheCsrfTokenIsRejected() {
+        given().contentType(ContentType.JSON)
+                .body("{\"code\":\"MARTA-2026\"}")
+                .post("/api/auth/guest")
+                .then().statusCode(403)
+                .body("type", equalTo("urn:marazul:erro:acesso-negado"));
+    }
+
+    @Test
+    void guestLoginWithTheCsrfTokenPassesTheCsrfCheck() {
+        Response csrf = given().get("/api/auth/csrf");
+
+        given().cookies(csrf.getCookies())
+                .header("X-XSRF-TOKEN", csrf.jsonPath().getString("token"))
+                .contentType(ContentType.JSON)
+                .body("{\"code\":\"CODIGO-INEXISTENTE\"}")
+                .post("/api/auth/guest")
+                .then().statusCode(401);
+    }
 }

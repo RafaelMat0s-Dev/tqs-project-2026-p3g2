@@ -7,6 +7,7 @@ import pt.marazul.identity.domain.IdentityRuleViolation;
 import pt.marazul.identity.domain.Stay;
 import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -17,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GuestEligibilityTest {
     private static final Instant START = Instant.parse("2026-12-02T10:00:00Z");
     private final InMemoryGuestDirectory directory = new InMemoryGuestDirectory();
-    private final GuestEligibility eligibility = new GuestEligibility(directory, () -> new AgePolicy(16, 18));
+    private final GuestEligibility eligibility = new GuestEligibility(directory, () -> new AgePolicy(16, 18),
+            Duration.ofHours(2));
     private final Stay stay = new Stay(UUID.randomUUID(), "A", Instant.parse("2026-12-01T15:00:00Z"),
             Instant.parse("2026-12-05T11:00:00Z"));
 

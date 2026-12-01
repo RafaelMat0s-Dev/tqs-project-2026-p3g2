@@ -29,7 +29,7 @@ class GuestLoginServiceTest {
     private final HmacCodeHasher hasher = new HmacCodeHasher("test-pepper-with-at-least-32-bytes-long");
     private final JwtTokenIssuer tokens = new JwtTokenIssuer("test-secret-with-at-least-32-bytes-ok", clock);
     private final GuestLoginService service =
-            new GuestLoginService(directory, hasher, tokens, new LoginThrottle(clock), clock, Duration.ofHours(8));
+            new GuestLoginService(directory, hasher, tokens, new LoginThrottle(clock), clock, Duration.ofHours(8), Duration.ofHours(2));
 
     @BeforeEach
     void guestSetup() {
