@@ -71,12 +71,12 @@ public class FleetSteps {
         VehicleView bike = bikes.get(alias);
         Response list = authenticated().accept(ContentType.JSON).queryParam("hub", bike.baseHubCode()).get("/api/vehicles");
         if (list.statusCode() != 200) {
-            api.remember(list);
+            api.respondWith(list);
             return;
         }
         Map<String, Object> mine = list.jsonPath().getMap("find { it.id == '" + bike.id() + "' }");
         assertThat(mine).as("bicicleta %s na lista: %s", alias, list.asString()).isNotNull();
-        api.remember(new io.restassured.builder.ResponseBuilder().clone(list).setBody(toJson(mine)).build());
+        api.respondWith(new io.restassured.builder.ResponseBuilder().clone(list).setBody(toJson(mine)).build());
     }
 
     @Quando("o Rui ativa a bicicleta {string}")
@@ -94,7 +94,7 @@ public class FleetSteps {
         Instant start = RESERVATION_START;
         String body = "{\"vehicleId\":\"%s\",\"guestId\":\"Marta\",\"startsAt\":\"%s\",\"endsAt\":\"%s\"}"
                 .formatted(bikes.get(alias).id(), start, start.plus(2, ChronoUnit.HOURS));
-        api.remember(authenticated().header(auth.csrfHeaderName(), auth.csrfToken())
+        api.respondWith(authenticated().header(auth.csrfHeaderName(), auth.csrfToken())
                 .contentType(ContentType.JSON).accept(ContentType.JSON).body(body).post("/api/bookings"));
     }
 
@@ -116,7 +116,7 @@ public class FleetSteps {
     }
 
     private void patch(String alias, String action) {
-        api.remember(authenticated().header(auth.csrfHeaderName(), auth.csrfToken()).accept(ContentType.JSON)
+        api.respondWith(authenticated().header(auth.csrfHeaderName(), auth.csrfToken()).accept(ContentType.JSON)
                 .patch("/api/vehicles/{id}/" + action, bikes.get(alias).id()));
     }
 

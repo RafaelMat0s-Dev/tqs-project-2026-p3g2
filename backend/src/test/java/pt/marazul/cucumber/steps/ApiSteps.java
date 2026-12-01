@@ -72,8 +72,8 @@ public class ApiSteps {
         assertThat(response.jsonPath().getString(field)).isEqualTo(expected);
     }
 
-    public void remember(Response response) {
-        this.response = response;
+    public void respondWith(Response newResponse) {
+        this.response = newResponse;
     }
 
     public Response lastResponse() {

@@ -57,7 +57,7 @@ public class TripSteps {
         this.expiry = expiry;
     }
 
-    @Dado("uma reserva da/do {word} que começou às {int}h{int}")
+    @Dado("uma reserva da/do {word} que começou/começa às {int}h{int}")
     public void umaReservaQueComecouAs(String guest, int hour, int minute) {
         vehicleId = FleetFixtures.availableVehicle(fleet, events, 80);
         start = at(hour, minute, 0);
@@ -92,6 +92,11 @@ public class TripSteps {
     @Então("a reserva passa a {string}")
     public void aReservaPassaA(String state) {
         assertThat(facade.find(reservationId)).map(ReservationView::state).hasValue(RESERVATION_STATES.get(state));
+    }
+
+    @Então("a reserva continua {string}")
+    public void aReservaContinuaA(String state) {
+        aReservaPassaA(state);
     }
 
     private String guest(String name) {
