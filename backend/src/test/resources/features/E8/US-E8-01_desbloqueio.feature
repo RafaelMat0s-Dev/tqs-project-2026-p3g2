@@ -20,6 +20,14 @@ Funcionalidade: Desbloqueio na janela de levantamento
     E o campo "rule" da resposta é "BR6"
     E a reserva passa a "Expirada"
 
+  @BR6
+  Cenário: Desbloqueio um segundo antes de a janela abrir
+    Dado uma reserva da Marta que começa às 15h02
+    Quando a Marta desbloqueia às 15h01 e 59 s
+    Então a resposta tem o estado 422
+    E o campo "rule" da resposta é "BR6"
+    E a reserva continua "Reservada"
+
   @TEST_SCRUM-268 @BR6 @BR9 @wip
   Cenário: A caução é libertada quando a reserva expira no desbloqueio
     Dado uma reserva da Marta que começou às 15h02

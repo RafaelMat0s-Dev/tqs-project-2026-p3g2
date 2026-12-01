@@ -34,6 +34,9 @@ public class UnlockService {
         if (reservation.state() == ReservationSnapshot.State.EXPIRED) {
             throw window.closed();
         }
+        if (window.isNotYetOpenAt(now)) {
+            throw window.notYetOpen(clock.getZone());
+        }
         if (!window.allowsUnlockAt(now)) {
             reservations.expire(reservationId);
             throw window.closed();
