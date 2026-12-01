@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api/client";
+import { MyStaySection } from "../components/MyStaySection";
 
 type ApiState = "a verificar" | "disponível" | "indisponível";
 
@@ -28,6 +29,7 @@ export function HomePage() {
         <h2 id="estado-titulo">Estado do serviço</h2>
         <p role="status">API {apiState}</p>
       </section>
+      <MyStaySection />
     </>
   );
 }

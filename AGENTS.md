@@ -15,6 +15,7 @@
 - Keep business rules in framework-independent Java under `domain/`. ArchUnit (`ArchitectureTest`) fails the build if `domain` imports Spring, Jakarta, Hibernate or Jackson, or calls `now()`.
 - A module uses another module only through its `api` package or its events; `shared` depends on no module.
 - Use ports for persistence, payments, stays, and telemetry integrations.
+- A module that stores data uses JPA in `infrastructure` with a Flyway migration and `*IT` tests; in-memory adapters exist only in test sources.
 - Use `java.time.Clock` for time-dependent behavior; never call `now()` inside domain rules. Tests use `Clock.fixed(...)`.
 - Money is an integer number of cents, never `double`. Instants are stored in UTC; the operating zone is Europe/Lisbon.
 - A violated business rule throws `BusinessRuleViolation` (422) or `BusinessRuleConflict` (409) from `shared.domain` with the rule id (`BR1`…`BR16`); `ApiExceptionHandler` returns Problem Details with the `rule` field.
