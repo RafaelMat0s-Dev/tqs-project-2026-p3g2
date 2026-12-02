@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-26 @US-E3-02 @E3 @BR2 @wip
+@REQ_SCRUM-26 @US-E3-02 @E3 @BR2
 Funcionalidade: Troços com distância e desnível
   Como operador
   Quero registar os troços entre locais com a distância e o desnível

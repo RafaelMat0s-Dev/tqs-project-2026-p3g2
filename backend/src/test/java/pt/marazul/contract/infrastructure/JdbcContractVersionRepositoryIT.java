@@ -71,6 +71,8 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.pickupWindowMinutes()).isEqualTo(15);
             assertThat(view.minimumAge()).isEqualTo(16);
             assertThat(view.adultAge()).isEqualTo(18);
+            assertThat(view.consumptionHundredthsPerKm()).isEqualTo(150);
+            assertThat(view.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
         });
         assertThat(facade.ageRules()).isEqualTo(new AgeRules(16, 18));
     }
@@ -123,7 +125,7 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesNegativeMoney() {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18)"""))
+                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6)"""))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -132,7 +134,7 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesInconsistentAges(int minimumAge, int adultAge) {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?)""",
+                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?, 150, 6)""",
                 minimumAge, adultAge))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
