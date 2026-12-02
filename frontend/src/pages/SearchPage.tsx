@@ -32,7 +32,9 @@ function HubSearch({ hubId }: { hubId: string }) {
         }
         setState({ kind: "loaded", vehicles });
         if (type === ALL_TYPES) {
-          setTypes([...new Set(vehicles.map((vehicle) => vehicle.type))].sort());
+          setTypes(
+            [...new Set(vehicles.map((vehicle) => vehicle.type))].sort((a, b) => a.localeCompare(b, "pt")),
+          );
         }
       })
       .catch(() => {
