@@ -85,12 +85,18 @@ As estadias de demonstração são recalculadas em cada arranque (check-in ontem
 
 ## Testes e qualidade
 
+Para executar o Maven com a versão definida pelo projeto, a partir da raiz:
+
+```bash
+cd backend && ../mvnw -B verify
+```
+
 | Camada | Ferramenta | Comando |
 | :- | :- | :- |
-| Unitários (`*Test`) e arquitetura | JUnit 6, AssertJ, Mockito, ArchUnit | `cd backend && mvn test` |
-| Integração (`*IT`) | Testcontainers (PostgreSQL, Mosquitto), REST Assured, WireMock, Awaitility | `cd backend && mvn verify` |
-| Aceitação (BDD) | Cucumber, cenários em português em `backend/src/test/resources/features` | `cd backend && mvn verify` |
-| Cobertura | JaCoCo: ≥ 80 % no total e ≥ 90 % em cada pacote `domain` (o build falha abaixo disso) | `cd backend && mvn verify` |
+| Unitários (`*Test`) e arquitetura | JUnit 6, AssertJ, Mockito, ArchUnit | `cd backend && ../mvnw test` |
+| Integração (`*IT`) | Testcontainers (PostgreSQL, Mosquitto), REST Assured, WireMock, Awaitility | `cd backend && ../mvnw verify` |
+| Aceitação (BDD) | Cucumber, cenários em português em `backend/src/test/resources/features` | `cd backend && ../mvnw verify` |
+| Cobertura | JaCoCo: ≥ 80 % no total e ≥ 90 % em cada pacote `domain` (o build falha abaixo disso) | `cd backend && ../mvnw verify` |
 | Frontend | ESLint, Prettier, TypeScript, Vitest + Testing Library (≥ 80 %) | `cd frontend && npm run lint && npm run test:coverage` |
 | Ponta a ponta | Playwright + axe (WCAG 2.1 AA), desktop e 360 px | `cd frontend && npm run e2e` (com a aplicação a correr) |
 | Acessibilidade | Lighthouse CI, pontuação ≥ 90 (SLO6) | `cd frontend && npm run build && npm run lighthouse` |

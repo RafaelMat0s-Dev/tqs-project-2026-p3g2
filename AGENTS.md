@@ -49,7 +49,7 @@
 
 ```bash
 docker compose up --build                       # whole application on http://localhost:5173
-cd backend && mvn -B verify                     # unit, integration, Cucumber, ArchUnit, JaCoCo gates
+cd backend && ../mvnw -B verify                 # unit, integration, Cucumber, ArchUnit, JaCoCo gates
 cd frontend && npm ci && npm run lint && npm run typecheck && npm run test:coverage && npm run build
 cd simulator && npm ci && npm test
 ./scripts/quality.sh                            # local SonarQube analysis with the quality gate
