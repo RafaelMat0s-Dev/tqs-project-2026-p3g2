@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
@@ -29,6 +30,9 @@ class IdentityWebMvcTest {
 
     @MockitoBean
     JwtService jwt;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
 
     @Test
     @WithMockUser(roles = "TECHNICIAN")

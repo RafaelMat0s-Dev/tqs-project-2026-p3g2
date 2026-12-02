@@ -6,7 +6,8 @@ Funcionalidade: Pesquisa de bicicletas por hub e tipo
   Para escolher uma que possa reservar
 
   Contexto:
-    Dado que o mínimo de bateria para reservar vem do contrato em vigor
+    Dado que a Marta está autenticada como hóspede
+    E que o mínimo de bateria para reservar vem do contrato em vigor
 
   Esquema do Cenário: A bateria mínima do contrato decide se a bicicleta aparece
     Dado o hub "Hotel Alvina Mar" com uma bicicleta Disponível com <bateria> % de bateria
