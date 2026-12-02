@@ -114,6 +114,7 @@ class StaffAccountsIT {
                 .andExpect(jsonPath("$.active").value(false));
 
         mvc.perform(get("/api/auth/session").cookie(nidia)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/staff").cookie(nidia)).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + nidiaEmail + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isUnauthorized());

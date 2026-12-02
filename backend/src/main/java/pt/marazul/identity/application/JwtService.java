@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -49,7 +50,7 @@ public class JwtService {
             if (expiry <= Instant.now().getEpochSecond()) {
                 return Optional.empty();
             }
-            return Optional.of(new Claims(value(payload, "sub"), value(payload, "email"),
+            return Optional.of(new Claims(UUID.fromString(value(payload, "sub")), value(payload, "email"),
                     StaffRole.valueOf(value(payload, "role"))));
         } catch (RuntimeException exception) {
             return Optional.empty();
@@ -92,5 +93,5 @@ public class JwtService {
         return java.security.MessageDigest.isEqual(left.getBytes(StandardCharsets.UTF_8), right.getBytes(StandardCharsets.UTF_8));
     }
 
-    public record Claims(String subject, String email, StaffRole role) { }
+    public record Claims(UUID subject, String email, StaffRole role) { }
 }

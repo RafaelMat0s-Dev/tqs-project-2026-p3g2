@@ -11,11 +11,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import pt.marazul.contract.application.ContractService;
 import pt.marazul.contract.application.ContractVersionRepository;
 import pt.marazul.identity.application.JwtService;
+import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.support.InMemoryContractVersionRepository;
 
@@ -51,6 +53,9 @@ class ContractControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    StaffAccountService staffAccounts;
 
     private static String body(String field, int value) {
         String json = "{\"unlockFeeCents\":100,\"perMinuteCents\":7,\"depositCents\":2500,"

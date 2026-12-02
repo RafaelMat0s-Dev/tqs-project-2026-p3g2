@@ -11,15 +11,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import pt.marazul.identity.api.IdentityController;
 import pt.marazul.identity.application.JwtService;
+import pt.marazul.identity.application.StaffAccountService;
 
 import java.io.IOException;
 import java.util.List;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwt;
+    private final StaffAccountService accounts;
 
-    public JwtAuthenticationFilter(JwtService jwt) {
+    public JwtAuthenticationFilter(JwtService jwt, StaffAccountService accounts) {
         this.jwt = jwt;
+        this.accounts = accounts;
     }
 
     @Override
@@ -27,11 +30,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String token = cookie(request, IdentityController.AUTH_COOKIE);
         if (token != null) {
-            jwt.parse(token).ifPresent(claims -> {
-                var authentication = new UsernamePasswordAuthenticationToken(
-                        claims.email(), null, List.of(new SimpleGrantedAuthority("ROLE_" + claims.role())));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            });
+            jwt.parse(token)
+                    .flatMap(claims -> accounts.findActive(claims.subject()))
+                    .ifPresent(account -> {
+                        var authentication = new UsernamePasswordAuthenticationToken(
+                                account.email(), null,
+                                List.of(new SimpleGrantedAuthority("ROLE_" + account.role())));
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    });
         }
         chain.doFilter(request, response);
     }

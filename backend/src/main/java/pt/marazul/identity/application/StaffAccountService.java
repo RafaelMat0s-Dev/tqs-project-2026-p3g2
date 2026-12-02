@@ -50,6 +50,10 @@ public class StaffAccountService {
         return accounts.findByEmail(normalizeEmail(email)).filter(StaffAccount::active);
     }
 
+    public Optional<StaffAccount> findActive(UUID id) {
+        return accounts.findById(id).filter(StaffAccount::active);
+    }
+
     public StaffAccount deactivate(UUID id, String actingEmail) {
         StaffAccount account = accounts.findById(id).orElseThrow(StaffAccountNotFoundException::new);
         if (account.email().equals(normalizeEmail(actingEmail))) {
