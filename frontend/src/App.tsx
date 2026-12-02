@@ -10,6 +10,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
 import { UnlockPage } from "./pages/UnlockPage";
@@ -84,6 +85,14 @@ export function App() {
                   <HomePage />
                 </RequireGuestSession>
               )
+            }
+          />
+          <Route
+            path="/hubs/:hubId/bicicletas"
+            element={
+              <RequireGuestSession>
+                <SearchPage />
+              </RequireGuestSession>
             }
           />
           <Route path="/admin/estadias" element={<AdminStaysPage />} />

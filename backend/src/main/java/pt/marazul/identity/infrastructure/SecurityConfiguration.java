@@ -17,8 +17,10 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import tools.jackson.databind.ObjectMapper;
@@ -40,6 +42,8 @@ public class SecurityConfiguration {
 
     static final String[] GUEST_BEARER_ENDPOINTS = {"/api/guests/**"};
 
+    static final String GUEST_SEARCH_ENDPOINT = "/api/hubs/*/vehicles";
+
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
             "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**"
     };
@@ -56,6 +60,7 @@ public class SecurityConfiguration {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwt, StaffAccountService accounts,
+                                            GuestLoginService guestLogin,
                                             ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf
@@ -69,6 +74,7 @@ public class SecurityConfiguration {
                         .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
+                        .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINT).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
@@ -80,7 +86,10 @@ public class SecurityConfiguration {
                                 objectMapper, response, HttpStatus.FORBIDDEN, "Acesso negado",
                                 "O utilizador autenticado não tem permissão para aceder a este recurso.",
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
-                .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin,
+                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT)),
+                        JwtAuthenticationFilter.class);
         return http.build();
     }
 

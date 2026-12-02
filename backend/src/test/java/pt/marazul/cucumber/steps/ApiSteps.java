@@ -19,6 +19,7 @@ public class ApiSteps {
     private final int port;
     private Response response;
     private Map<String, String> sessionCookies = Map.of();
+    private String guestToken;
 
     public ApiSteps(@LocalServerPort int port) {
         this.port = port;
@@ -31,7 +32,11 @@ public class ApiSteps {
 
     @Quando("consulto {string}")
     public void consulto(String path) {
-        response = given().cookies(sessionCookies).accept("application/json, text/plain;q=0.9").get(path);
+        RequestSpecification request = given().cookies(sessionCookies).accept("application/json, text/plain;q=0.9");
+        if (guestToken != null) {
+            request = request.header("Authorization", "Bearer " + guestToken);
+        }
+        response = request.get(path);
     }
 
     @Quando("envio para {string} o pedido:")
@@ -57,6 +62,10 @@ public class ApiSteps {
 
     public String sessionCookie() {
         return sessionCookies.get(IdentityController.AUTH_COOKIE);
+    }
+
+    public void autenticarComoHospede(String token) {
+        guestToken = token;
     }
 
     private static Response post(String path, String body, Map<String, String> cookies) {

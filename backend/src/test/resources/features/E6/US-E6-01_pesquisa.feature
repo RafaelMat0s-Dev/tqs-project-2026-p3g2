@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-23 @US-E6-01 @E6 @BR1 @wip
+@REQ_SCRUM-23 @US-E6-01 @E6 @BR1
 Funcionalidade: Pesquisa de bicicletas por hub e tipo
   Como hóspede
   Quero ver as bicicletas disponíveis num hub

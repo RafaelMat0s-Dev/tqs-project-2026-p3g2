@@ -5,6 +5,7 @@ import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.ReservationConflict;
 import pt.marazul.booking.domain.ReservationRuleViolation;
 import pt.marazul.booking.domain.Vehicle;
+import pt.marazul.booking.domain.VehicleSearch;
 
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +33,7 @@ public class ReservationService {
         if (!reservations.findOverlapping(vehicleId, startsAt, endsAt).isEmpty()) {
             throw new ReservationConflict("O veículo já está reservado nesse período.");
         }
-        if (vehicle.status() != Vehicle.Status.AVAILABLE || vehicle.batteryPercentage() < minimumBattery.minimumBatteryPercentage()) {
+        if (!VehicleSearch.isReservable(vehicle.status(), vehicle.batteryPercentage(), minimumBattery.minimumBatteryPercentage())) {
             throw new ReservationRuleViolation("BR1", "O veículo não está disponível ou não tem bateria suficiente.");
         }
         if (!reservations.findActiveForGuest(guestId, startsAt, endsAt).isEmpty()) {

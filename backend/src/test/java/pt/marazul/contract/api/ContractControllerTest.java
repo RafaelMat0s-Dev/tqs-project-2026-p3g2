@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import pt.marazul.contract.application.ContractService;
 import pt.marazul.contract.application.ContractVersionRepository;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
@@ -56,6 +57,9 @@ class ContractControllerTest {
 
     @MockitoBean
     StaffAccountService staffAccounts;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
 
     private static String body(String field, int value) {
         String json = "{\"unlockFeeCents\":100,\"perMinuteCents\":7,\"depositCents\":2500,"

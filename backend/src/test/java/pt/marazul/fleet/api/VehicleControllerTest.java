@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import pt.marazul.fleet.application.VehicleNotFound;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
@@ -57,6 +58,9 @@ class VehicleControllerTest {
 
     @MockitoBean
     StaffAccountService staffAccounts;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
 
     private static VehicleView view(VehicleView.Status status) {
         return new VehicleView(ID, "B-17", "E_BIKE", "sao-bras", status, null, null);
