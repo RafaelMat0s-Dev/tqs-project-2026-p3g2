@@ -25,6 +25,11 @@ public class IdentityExceptionHandler {
                 exception, request);
     }
 
+    @ExceptionHandler(StaffAccountService.StaffAccountNotFoundException.class)
+    ProblemDetail notFound(StaffAccountService.StaffAccountNotFoundException exception, HttpServletRequest request) {
+        return problem(HttpStatus.NOT_FOUND, "urn:marazul:erro:nao-encontrado", "Conta inexistente", exception, request);
+    }
+
     @ExceptionHandler(StaffAccountService.InvalidStaffAccountException.class)
     ProblemDetail invalidAccount(StaffAccountService.InvalidStaffAccountException exception,
                                  HttpServletRequest request) {

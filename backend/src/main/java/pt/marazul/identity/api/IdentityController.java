@@ -9,11 +9,15 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
@@ -21,6 +25,7 @@ import pt.marazul.identity.domain.StaffAccount;
 import pt.marazul.identity.domain.StaffRole;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -37,19 +42,46 @@ public class IdentityController {
     }
 
     @PostMapping("/staff")
-    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMINISTRATOR')")
     public StaffResponse create(@Valid @RequestBody CreateStaffRequest request) {
         return StaffResponse.from(accounts.create(request.email(), request.displayName(), request.password(), request.role()));
     }
 
+    @GetMapping("/staff")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
+    public List<StaffResponse> list() {
+        return accounts.list().stream().map(StaffResponse::from).toList();
+    }
+
+    @PatchMapping("/staff/{id}/deactivate")
+    @PreAuthorize("hasRole('ADMINISTRATOR')")
+    public StaffResponse deactivate(@PathVariable UUID id, Authentication authentication) {
+        return StaffResponse.from(accounts.deactivate(id, authentication.getName()));
+    }
+
+    @GetMapping("/session")
+    public StaffResponse session(Authentication authentication) {
+        return accounts.findActive(authentication.getName()).map(StaffResponse::from)
+                .orElseThrow(StaffAccountService.InvalidCredentialsException::new);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletResponse response) {
+        response.addHeader("Set-Cookie", sessionCookie("", Duration.ZERO).toString());
+    }
+
     @PostMapping("/login")
     public StaffResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
         StaffAccount account = accounts.authenticate(request.email(), request.password());
-        ResponseCookie cookie = ResponseCookie.from(AUTH_COOKIE, jwt.issue(account))
-                .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(Duration.ofHours(8)).build();
-        response.addHeader("Set-Cookie", cookie.toString());
+        response.addHeader("Set-Cookie", sessionCookie(jwt.issue(account), Duration.ofHours(8)).toString());
         return StaffResponse.from(account);
+    }
+
+    private static ResponseCookie sessionCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(AUTH_COOKIE, value)
+                .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(maxAge).build();
     }
 
     @GetMapping("/csrf")
@@ -67,9 +99,10 @@ public class IdentityController {
 
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) { }
 
-    public record StaffResponse(UUID id, String email, String displayName, StaffRole role) {
+    public record StaffResponse(UUID id, String email, String displayName, StaffRole role, boolean active) {
         static StaffResponse from(StaffAccount account) {
-            return new StaffResponse(account.id(), account.email(), account.displayName(), account.role());
+            return new StaffResponse(account.id(), account.email(), account.displayName(), account.role(),
+                    account.active());
         }
     }
 }

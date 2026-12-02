@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-21 @US-E1-01 @E1 @wip
+@REQ_SCRUM-21 @US-E1-01 @E1
 Funcionalidade: Contas de staff com papéis
   Como administradora
   Quero criar contas de staff com um papel

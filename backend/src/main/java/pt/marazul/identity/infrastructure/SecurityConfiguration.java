@@ -20,6 +20,7 @@ import org.springframework.security.web.authentication.session.NullAuthenticated
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import pt.marazul.identity.application.JwtService;
+import pt.marazul.identity.application.StaffAccountService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
@@ -29,7 +30,7 @@ import java.net.URI;
 @EnableMethodSecurity
 public class SecurityConfiguration {
     static final String[] PUBLIC_ENDPOINTS = {
-            "/api/auth/login", "/api/auth/csrf", "/error",
+            "/api/auth/login", "/api/auth/logout", "/api/auth/csrf", "/error",
             "/actuator/health", "/actuator/health/**", "/actuator/prometheus",
             "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**",
             "/gbfs/**"
@@ -54,7 +55,8 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwt, ObjectMapper objectMapper) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwt, StaffAccountService accounts,
+                                            ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(new CookieCsrfTokenRepository())
@@ -78,7 +80,7 @@ public class SecurityConfiguration {
                                 objectMapper, response, HttpStatus.FORBIDDEN, "Acesso negado",
                                 "O utilizador autenticado não tem permissão para aceder a este recurso.",
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
-                .addFilterBefore(new JwtAuthenticationFilter(jwt), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
