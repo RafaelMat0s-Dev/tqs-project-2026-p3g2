@@ -57,11 +57,10 @@ Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um 
 Os códigos pessoais guardam-se só como HMAC com o `CODE_PEPPER`. Sem esse valor, o backend gera um pepper aleatório no arranque e os códigos das estadias já importadas deixam de funcionar ao reiniciar; com o perfil `prod` o arranque falha se faltar (`openssl rand -base64 32`). A importação de estadias (`POST /api/stays`) exige uma sessão de staff com o papel `ADMINISTRATOR`.
 ### Entrar para testar
 
-Sem sessão de hóspede, a aplicação redireciona para `/login`. Para ter hóspedes de demonstração:
+Sem sessão de hóspede, a aplicação redireciona para `/login`. O `docker compose up` arranca o backend com o perfil `demo`, que carrega os hóspedes e a frota de demonstração:
 
-1. Crie o `.env` a partir do modelo (`cp .env.example .env`) e tire o `#` da linha `SPRING_PROFILES_ACTIVE=demo`.
-2. Arranque com `docker compose up --build`. Em alternativa, sem criar o ficheiro: `SPRING_PROFILES_ACTIVE=demo docker compose up --build`.
-3. Abra http://localhost:5173 (redireciona para `/login`) e escreva um dos códigos:
+1. Arranque com `docker compose up --build`.
+2. Abra http://localhost:5173 (redireciona para `/login`) e escreva um dos códigos:
 
 | Código | Hóspede |
 | :- | :- |
@@ -70,11 +69,11 @@ Sem sessão de hóspede, a aplicação redireciona para `/login`. Para ter hósp
 | `INES-2026` | 12 anos |
 | `PEDRO-2026` | Adulto de outra estadia |
 
-As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre. Sem o perfil `demo` não há hóspedes: as estadias são importadas por um administrador em `/admin/estadias`.
+As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre. Para arrancar sem dados de demonstração, use `SPRING_PROFILES_ACTIVE= docker compose up --build` (ou essa linha vazia no `.env`): não há hóspedes nem frota, e as estadias são importadas por um administrador em `/admin/estadias`.
 
 ### Frota de demonstração
 
-Com `docker compose up`, o backend arranca com `MARAZUL_DEMO_ENABLED=true` e regista e ativa as bicicletas `B-01` a `B-60` (o mesmo `FLEET_SIZE` do simulador), cada uma no hub que o simulador lhe atribui, com uma CARGO por hub. Um novo arranque não duplica veículos. Para arrancar sem frota, use `MARAZUL_DEMO_ENABLED=false`; fora do Docker e nos testes está desligada por omissão.
+Com o perfil `demo` (o do `docker compose up`), o backend regista e ativa as bicicletas `B-01` a `B-60` (o mesmo `FLEET_SIZE` do simulador), cada uma no hub que o simulador lhe atribui, com uma CARGO por hub. Um novo arranque não duplica veículos. O perfil liga `marazul.demo.enabled` em `application-demo.yml`; fora do Docker e nos testes está desligado por omissão.
 
 ## Estrutura
 
