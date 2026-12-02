@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { apiFetch } from "../api/client";
 import { HUBS } from "../data/hubs";
+import { MyStaySection } from "../components/MyStaySection";
 
 type ApiState = "a verificar" | "disponível" | "indisponível";
 
@@ -61,6 +62,7 @@ export function HomePage() {
         <h2 id="estado-titulo">Estado do serviço</h2>
         <p role="status">API {apiState}</p>
       </section>
+      <MyStaySection />
     </>
   );
 }

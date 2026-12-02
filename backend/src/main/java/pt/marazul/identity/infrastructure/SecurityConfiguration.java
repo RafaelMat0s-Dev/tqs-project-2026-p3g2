@@ -36,6 +36,10 @@ public class SecurityConfiguration {
             "/gbfs/**"
     };
 
+    static final String[] GUEST_LOGIN_ENDPOINTS = {"/api/auth/guest", "/api/auth/guest/session"};
+
+    static final String[] GUEST_BEARER_ENDPOINTS = {"/api/guests/**"};
+
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
             "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**"
     };
@@ -61,6 +65,9 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(GUEST_LOGIN_ENDPOINTS).permitAll()
+                        .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
                         .anyRequest().authenticated())
