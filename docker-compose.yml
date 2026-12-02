@@ -45,6 +45,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       CODE_PEPPER: ${CODE_PEPPER:-}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      MARAZUL_DEMO_ENABLED: ${MARAZUL_DEMO_ENABLED:-true}
+      MARAZUL_DEMO_FLEET_SIZE: ${FLEET_SIZE:-60}
     depends_on:
       postgres:
         condition: service_healthy
