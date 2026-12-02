@@ -8,8 +8,6 @@ import io.restassured.response.Response;
 import org.springframework.jdbc.core.JdbcTemplate;
 import pt.marazul.cucumber.MutableClock;
 import pt.marazul.identity.api.IdentityController;
-import pt.marazul.identity.application.StaffAccountService;
-import pt.marazul.identity.domain.StaffRole;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -27,7 +25,6 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class StayImportSteps {
-    private static final String PASSWORD = "uma-palavra-passe-segura";
     private static final AtomicInteger ORIGINS = new AtomicInteger();
     private static final Instant STAY_CLOCK = Instant.parse("2026-12-02T12:00:00Z");
     private static final String FILE_PREFIX = "MAR-2026-";
@@ -40,35 +37,18 @@ public class StayImportSteps {
     private final ApiSteps api;
     private final MutableClock clock;
     private final JdbcTemplate jdbc;
-    private final StaffAccountService accounts;
     private final String prefix = "T" + UUID.randomUUID().toString().substring(0, 8) + "-";
     private final String origin = "203.0.113." + (1 + ORIGINS.incrementAndGet() % 250);
 
-    private String sessionCookie;
     private Response importResponse;
     private String martaToken;
     private String otherAdultToken;
     private String duarteId;
 
-    public StayImportSteps(ApiSteps api, MutableClock clock, JdbcTemplate jdbc, StaffAccountService accounts) {
+    public StayImportSteps(ApiSteps api, MutableClock clock, JdbcTemplate jdbc) {
         this.api = api;
         this.clock = clock;
         this.jdbc = jdbc;
-        this.accounts = accounts;
-    }
-
-    @Dado("que a Sofia está autenticada como administradora")
-    public void aSofiaEstaAutenticada() {
-        clock.set(STAY_CLOCK);
-        String email = "sofia-" + UUID.randomUUID() + "@marazul.test";
-        accounts.create(email, "Sofia", PASSWORD, StaffRole.ADMINISTRATOR);
-        Response csrf = given().get("/api/auth/csrf");
-        Response login = given().cookies(csrf.getCookies()).header(csrfHeader(csrf), csrfToken(csrf))
-                .contentType(ContentType.JSON).accept(ContentType.JSON)
-                .body("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}").post("/api/auth/login");
-        assertThat(login.statusCode()).as(login.asPrettyString()).isEqualTo(200);
-        sessionCookie = login.getCookie(IdentityController.AUTH_COOKIE);
-        assertThat(sessionCookie).isNotBlank();
     }
 
     @Quando("a Sofia importa um ficheiro válido com 37 estadias")
@@ -221,6 +201,9 @@ public class StayImportSteps {
     }
 
     private Response postStays(String body) {
+        clock.set(STAY_CLOCK);
+        String sessionCookie = api.sessionCookie();
+        assertThat(sessionCookie).isNotBlank();
         Response csrf = given().cookie(IdentityController.AUTH_COOKIE, sessionCookie).get("/api/auth/csrf");
         return given().cookies(csrf.getCookies()).cookie(IdentityController.AUTH_COOKIE, sessionCookie)
                 .header(csrfHeader(csrf), csrfToken(csrf))

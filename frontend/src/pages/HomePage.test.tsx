@@ -31,6 +31,15 @@ describe("HomePage", () => {
 
   it("a equipa tem a entrada de staff na página inicial e no cabeçalho", async () => {
     fakeApi({});
+    sessionStorage.setItem(
+      "marazul.session",
+      JSON.stringify({
+        token: "guest-token",
+        guestId: "guest-id",
+        name: "Marta",
+        expiresAt: "2999-01-01T00:00:00Z",
+      }),
+    );
     renderAt("/");
 
     expect(screen.getByRole("link", { name: "Entrar como staff" })).toHaveAttribute("href", "/entrar");

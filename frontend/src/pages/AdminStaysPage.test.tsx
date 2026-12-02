@@ -58,7 +58,9 @@ describe("AdminStaysPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Guarde estes códigos agora: não voltam a aparecer.")).toBeInTheDocument();
     expect(screen.getByText("K7QM-3XPA")).toBeInTheDocument();
-    const [path, init] = apiCalls(fetchMock)[0];
+    const stayCalls = apiCalls(fetchMock).filter(([url]) => url === "/api/stays");
+    expect(stayCalls).toHaveLength(1);
+    const [path, init] = stayCalls[0] ?? ["", {}];
     expect(path).toBe("/api/stays");
     expect(new Headers(init.headers).get("X-XSRF-TOKEN")).toBe("tok");
     expect(new Headers(init.headers).has("X-Admin-Key")).toBe(false);
@@ -144,7 +146,7 @@ describe("AdminStaysPage", () => {
     renderPage();
     await submit(jsonFile("{não é json"));
     expect(await screen.findByText("O ficheiro não é um JSON válido.")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(apiCalls(fetchMock).some(([url]) => url === "/api/stays")).toBe(false);
   });
 
   it("pede um ficheiro quando não há nenhum", async () => {
@@ -153,7 +155,7 @@ describe("AdminStaysPage", () => {
     renderPage();
     await submit(null);
     expect(await screen.findByText("Escolha um ficheiro JSON.")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(apiCalls(fetchMock).some(([url]) => url === "/api/stays")).toBe(false);
   });
 
   it("desativa o botão durante o pedido", async () => {

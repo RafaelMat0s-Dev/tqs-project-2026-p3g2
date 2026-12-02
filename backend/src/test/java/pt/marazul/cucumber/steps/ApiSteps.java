@@ -55,6 +55,10 @@ public class ApiSteps {
         sessionCookies = Map.of();
     }
 
+    public String sessionCookie() {
+        return sessionCookies.get(IdentityController.AUTH_COOKIE);
+    }
+
     private static Response post(String path, String body, Map<String, String> cookies) {
         return withCsrf(body, cookies).post(path);
     }

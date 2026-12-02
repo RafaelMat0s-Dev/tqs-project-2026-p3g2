@@ -7,7 +7,7 @@ export function TopBar() {
   const navigate = useNavigate();
 
   async function handleLogout() {
-    await navigate("/");
+    await navigate("/", { state: { staffLoggedOut: true } });
     await logout();
   }
 

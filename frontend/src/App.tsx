@@ -1,13 +1,12 @@
-import { Route, Routes } from "react-router";
-import { TopBar } from "./components/TopBar";
-import { ContractPage } from "./pages/ContractPage";
-import { DashboardPage } from "./pages/DashboardPage";
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { RequireGuestSession } from "./auth/RequireGuestSession";
 import { clearSession, hasStoredSession, readSession } from "./auth/session";
 import "./App.css";
+import { TopBar } from "./components/TopBar";
 import { AdminStaysPage } from "./pages/AdminStaysPage";
+import { ContractPage } from "./pages/ContractPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -22,6 +21,15 @@ export function App() {
   const navigate = useNavigate();
   const [, setVersion] = useState(0);
   const session = readSession();
+  const staffLoggedOut =
+    typeof location.state === "object" &&
+    location.state !== null &&
+    "staffLoggedOut" in location.state &&
+    location.state.staffLoggedOut === true;
+  const isStaffPage =
+    location.pathname === "/entrar" ||
+    location.pathname.startsWith("/painel") ||
+    location.pathname === "/admin/estadias";
 
   useEffect(() => {
     if (readSession() === null && hasStoredSession()) {
@@ -44,11 +52,50 @@ export function App() {
       <a className="skip-link" href="#conteudo">
         Saltar para o conteúdo
       </a>
-      <TopBar />
+      {isStaffPage ? (
+        <TopBar />
+      ) : (
+        <header className="topbar">
+          <span className="brand">MarAzul</span>
+          <div className="topbar-session">
+            {session === null ? (
+              <Link to="/login">Entrar</Link>
+            ) : (
+              <>
+                <span>Olá, {session.name}</span>
+                <button type="button" onClick={handleLogout}>
+                  Sair
+                </button>
+              </>
+            )}
+            <Link to="/entrar">Entrar (staff)</Link>
+          </div>
+        </header>
+      )}
       <main id="conteudo" className="shell">
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/reservas/:reservationId/desbloquear" element={<UnlockPage />} />
+          <Route
+            path="/"
+            element={
+              staffLoggedOut ? (
+                <HomePage />
+              ) : (
+                <RequireGuestSession>
+                  <HomePage />
+                </RequireGuestSession>
+              )
+            }
+          />
+          <Route path="/admin/estadias" element={<AdminStaysPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/reservas/:reservationId/desbloquear"
+            element={
+              <RequireGuestSession>
+                <UnlockPage />
+              </RequireGuestSession>
+            }
+          />
           <Route path="/entrar" element={<StaffLoginPage />} />
           <Route
             path="/painel"
@@ -68,39 +115,6 @@ export function App() {
               <RequireStaff roles={["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"]}>
                 {() => <ContractPage />}
               </RequireStaff>
-      <header className="topbar">
-        <span className="brand">MarAzul</span>
-        <div className="topbar-session">
-          {session === null ? (
-            <Link to="/login">Entrar</Link>
-          ) : (
-            <>
-              <span>Olá, {session.name}</span>
-              <button type="button" onClick={handleLogout}>
-                Sair
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-      <main id="conteudo" className="shell">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <RequireGuestSession>
-                <HomePage />
-              </RequireGuestSession>
-            }
-          />
-          <Route path="/admin/estadias" element={<AdminStaysPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/reservas/:reservationId/desbloquear"
-            element={
-              <RequireGuestSession>
-                <UnlockPage />
-              </RequireGuestSession>
             }
           />
           <Route path="*" element={<NotFoundPage />} />
