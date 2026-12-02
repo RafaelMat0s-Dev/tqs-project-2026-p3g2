@@ -17,6 +17,7 @@ import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.GuestSession;
 import pt.marazul.identity.application.JwtService;
+import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 
 import java.time.Instant;
@@ -52,6 +53,9 @@ class VehicleSearchControllerTest {
 
     @MockitoBean
     GuestLoginService guestLogin;
+
+    @MockitoBean
+    StaffAccountService staffAccounts;
 
     @BeforeEach
     void contractAndFleet() {

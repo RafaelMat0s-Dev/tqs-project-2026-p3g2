@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountRepository;
 import pt.marazul.identity.application.StaffAccountService;
@@ -45,6 +46,9 @@ class StaffAccountsWebMvcTest {
 
     @MockitoBean
     StaffAccountRepository repository;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
 
     private static StaffAccount account(String email, String name, StaffRole role, boolean active) {
         return new StaffAccount(UUID.randomUUID(), email, name, "$argon2-hash", role, active);
