@@ -13,6 +13,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
@@ -56,6 +57,9 @@ class SegmentControllerTest {
 
     @MockitoBean
     StaffAccountService staffAccounts;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
 
     private final String hotel = "hotel-" + UUID.randomUUID();
     private final String beach = "praia-" + UUID.randomUUID();
