@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import pt.marazul.fleet.application.VehicleNotFound;
 import pt.marazul.identity.application.JwtService;
+import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.shared.api.ApiExceptionHandler;
 import pt.marazul.shared.domain.BusinessRuleConflict;
@@ -53,6 +54,9 @@ class VehicleControllerTest {
 
     @MockitoBean
     JwtService jwt;
+
+    @MockitoBean
+    StaffAccountService staffAccounts;
 
     private static VehicleView view(VehicleView.Status status) {
         return new VehicleView(ID, "B-17", "E_BIKE", "sao-bras", status, null, null);
