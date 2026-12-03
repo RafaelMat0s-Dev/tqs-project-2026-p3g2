@@ -138,7 +138,7 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
     await page.getByLabel("Email", { exact: true }).fill("nidia@marazul.test");
     await page.getByLabel("Papel").selectOption({ label: "Técnico" });
     await page.getByLabel("Palavra-passe inicial").fill("uma-palavra-passe-segura");
-    await page.getByRole("button", { name: "Criar conta" }).click();
+    await page.getByRole("button", { name: "Criar conta" }).press("Enter");
 
     await expect(page.getByText("Conta de Nídia Tavares criada.")).toBeVisible();
     await expect(page.getByRole("row", { name: /Nídia Tavares/ })).toContainText("Técnico");
