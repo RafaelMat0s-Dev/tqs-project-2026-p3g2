@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { type AvailableVehicle, searchHubVehicles } from "../api/vehicles";
+import { hubName } from "../data/hubs";
 import "./SearchPage.css";
 
 type SearchState =
@@ -51,7 +52,7 @@ function HubSearch({ hubId }: { hubId: string }) {
     <>
       <h1>Bicicletas disponíveis</h1>
       <p>
-        Hub <strong>{hubId}</strong>. Só aparecem bicicletas com bateria suficiente para reservar.
+        Hub <strong>{hubName(hubId)}</strong>. Só aparecem bicicletas com bateria suficiente para reservar.
       </p>
       <div className="card search-filter">
         <label htmlFor="vehicle-type">Tipo de bicicleta</label>

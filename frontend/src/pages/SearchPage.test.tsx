@@ -31,6 +31,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("SearchPage", () => {
+  it("mostra o nome do hub e não o código", async () => {
+    answering(() => Response.json([B30]));
+    renderSearch();
+
+    expect(await screen.findByText("Hotel Alvina Mar")).toBeInTheDocument();
+    expect(screen.queryByText(HUB)).not.toBeInTheDocument();
+  });
+
   it("mostra as bicicletas do hub pela ordem da API, com o código, o tipo e a bateria", async () => {
     const fetchMock = answering(() => Response.json([B30, B17]));
     renderSearch();
