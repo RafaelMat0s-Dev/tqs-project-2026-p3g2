@@ -138,7 +138,7 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
     await page.getByLabel("Email", { exact: true }).fill("nidia@marazul.test");
     await page.getByLabel("Papel").selectOption({ label: "Técnico" });
     await page.getByLabel("Palavra-passe inicial").fill("uma-palavra-passe-segura");
-    await page.getByRole("button", { name: "Criar conta" }).click();
+    await page.getByRole("button", { name: "Criar conta" }).press("Enter");
 
     await expect(page.getByText("Conta de Nídia Tavares criada.")).toBeVisible();
     await expect(page.getByRole("row", { name: /Nídia Tavares/ })).toContainText("Técnico");
@@ -181,6 +181,21 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
 });
 
 test.describe("@US-E6-01 jornada do hóspede", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem(
+        "marazul.session",
+        JSON.stringify({ token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" }),
+      );
+    });
+    await page.route("**/api/auth/guest/session", (route) =>
+      route.fulfill({ json: { guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" } }),
+    );
+    await page.route("**/api/guests/me/stay", (route) =>
+      route.fulfill({ json: { me: { id: "marta", adult: true }, occupants: [] } }),
+    );
+  });
+
   test("a Marta escolhe o hub na página inicial e vê as bicicletas", async ({ page }) => {
     await page.goto("/");
     await expectAccessible(page);
