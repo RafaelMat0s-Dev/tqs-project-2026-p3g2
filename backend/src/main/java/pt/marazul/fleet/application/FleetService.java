@@ -88,6 +88,14 @@ public class FleetService {
         return result;
     }
 
+    public int countByStatus(VehicleStatus status) {
+        return vehicles.list(Optional.of(status), Optional.empty()).size();
+    }
+
+    public int countLowBattery() {
+        return onlyLowBattery(vehicles.list(Optional.empty(), Optional.empty())).size();
+    }
+
     public int lowBatteryThreshold() {
         return lowBatteryThreshold.minimumBatteryPercentage();
     }
