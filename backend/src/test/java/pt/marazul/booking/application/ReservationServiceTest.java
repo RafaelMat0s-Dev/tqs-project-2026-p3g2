@@ -207,6 +207,42 @@ class ReservationServiceTest {
         verify(deposit, never()).preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any());
     }
 
+    @Test
+    void reserveNowTakesTheVehicleLockBeforeAnyReadOrWrite() {
+        ReservationRepository spyReservations = org.mockito.Mockito.spy(new InMemoryReservationRepository());
+        VehicleRepository spyVehicles = org.mockito.Mockito.spy(vehicles);
+        service = new ReservationService(spyVehicles, spyReservations, () -> 25, deposit, eligibility, () -> terms, clock);
+        givenVehicle(80, Vehicle.Status.AVAILABLE);
+        when(deposit.preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any())).thenReturn("sim_1");
+
+        service.reserveNow(vehicleId, "marta", "tok_visa");
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(spyReservations, spyVehicles);
+        order.verify(spyReservations).lockVehicle(vehicleId);
+        order.verify(spyReservations).findOverlapping(any(), any(), any());
+        order.verify(spyVehicles).findById(vehicleId);
+        order.verify(spyReservations).findActiveForGuest("marta");
+        order.verify(spyReservations).insert(any());
+    }
+
+    @Test
+    void br7WinnerCommittingWhileTheLoserWaitsForTheLockIsA409NotBr1() {
+        ReservationRepository winnerCommitsOnLock = new InMemoryReservationRepository() {
+            @Override
+            public void lockVehicle(UUID id) {
+                super.insert(new Reservation(UUID.randomUUID(), id, "rui", NOW.minusSeconds(1), NOW.plusSeconds(899),
+                        NOW.plusSeconds(14399), Reservation.Status.RESERVED, 2500, "sim_0", 1));
+                vehicles.save(new Vehicle(id, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.RESERVED));
+            }
+        };
+        service = new ReservationService(vehicles, winnerCommitsOnLock, () -> 25, deposit, eligibility, () -> terms, clock);
+        givenVehicle(80, Vehicle.Status.AVAILABLE);
+
+        assertThatThrownBy(() -> service.reserveNow(vehicleId, "marta", "tok_visa"))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class, e -> assertThat(e.rule()).isEqualTo("BR7"));
+        verify(deposit, never()).preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any());
+    }
+
     // --- compensação da caução (D6): libertar se a transação não chegar ao commit ---
 
     private ReservationService serviceWhoseFleetFailsOnReserve() {

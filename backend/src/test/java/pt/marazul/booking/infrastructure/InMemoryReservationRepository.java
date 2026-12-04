@@ -17,6 +17,11 @@ public class InMemoryReservationRepository implements ReservationRepository {
     private final Map<UUID, Reservation> reservations = new ConcurrentHashMap<>();
 
     @Override
+    public void lockVehicle(UUID vehicleId) {
+        // sem transações em memória
+    }
+
+    @Override
     public List<Reservation> findOverlapping(UUID vehicleId, Instant startsAt, Instant endsAt) {
         return notExpired()
                 .filter(r -> r.vehicleId().equals(vehicleId))

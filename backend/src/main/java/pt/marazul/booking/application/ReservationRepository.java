@@ -8,6 +8,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ReservationRepository {
+    /** Serializa os pedidos concorrentes sobre a bicicleta até ao fim da transação (D12). */
+    void lockVehicle(UUID vehicleId);
+
     List<Reservation> findOverlapping(UUID vehicleId, Instant startsAt, Instant endsAt);
     Optional<Reservation> findById(UUID id);
     List<Reservation> findReservedStartedBefore(Instant instant);
