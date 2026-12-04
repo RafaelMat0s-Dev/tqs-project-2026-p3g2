@@ -1,0 +1,73 @@
+# Manual de utilização do MarAzul
+
+O MarAzul é a plataforma de bicicletas elétricas partilhadas que a MarAzul Mobility presta ao Grupo Costa Alvina. Este manual diz a cada pessoa o que pode fazer na aplicação, com passos e mensagens reais do ecrã.
+
+Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM-23).
+
+## Para quem é
+
+| Se é… | Comece por |
+| :- | :- |
+| Hóspede de um hotel do grupo | [Hóspede](hospede.md) |
+| Administradora (Sofia) | [Administradora](administradora.md) |
+| Operador (Rui) | [Operador](operador.md) e [Painel da frota](painel-frota.md) |
+| Técnica (Nídia) | [Técnica](tecnica.md) e [Painel da frota](painel-frota.md) |
+| Gestora do cliente (Helena) | [Gestora do cliente](gestora.md) |
+| Programador ou QA | [Para programadores](programadores.md) |
+| Qualquer pessoa, para conhecer a página pública | [Página inicial](pagina-inicial.md) |
+
+## Como entrar na aplicação
+
+1. Instale o Docker e, na raiz do repositório, corra `docker compose up --build`.
+2. Abra http://localhost:5173. A página inicial é pública.
+3. Hóspede: escolha «Entrar» no topo e escreva o código pessoal do check-in. No ambiente de demonstração: `MARTA-2026`, `DUARTE-2026`, `INES-2026` e `PEDRO-2026`.
+4. Equipa: escolha «Área reservada» no topo e entre com o email profissional e a palavra-passe da conta. As contas são criadas pela administradora.
+5. Para ver a API documentada, abra http://localhost:5173/swagger-ui/index.html.
+
+## Papel e páginas
+
+| Papel (API) | Nome na aplicação | Páginas e funções |
+| :- | :- | :- |
+| Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, cartão «A minha estadia» na página inicial |
+| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/admin/estadias`; publicar contrato pela API |
+| `COORDINATOR` | Operador | `/painel`, `/painel/contrato`; ciclo de vida da frota e troços pela API |
+| `TECHNICIAN` | Técnico | `/painel`; ciclo de vida da frota pela API; sem acesso ao contrato |
+| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`; sem acesso à frota |
+
+## O que ainda não tem ecrã
+
+Estas funções existem na API e ainda não têm página. Estão descritas nas secções de cada papel, com o pedido e o papel exigido.
+
+| Função | Papel exigido | Onde está descrita |
+| :- | :- | :- |
+| Registar, ativar, desativar e abater bicicletas (`/api/vehicles`) | Operador ou Técnico | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
+| Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
+| Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
+| Criar reservas (`/api/bookings`) | Hóspede com sessão | [Hóspede](hospede.md#desbloquear-uma-reserva) |
+
+Ainda não existem, nem na API do manual: bilhetes de manutenção (US-E10) e indicadores do serviço (US-E11).
+
+## Histórias documentadas
+
+| História | Jira | Onde |
+| :- | :- | :- |
+| US-E1-01 Contas de staff | SCRUM-21 | [Administradora](administradora.md) |
+| US-E1-02 Estadias | SCRUM-24 | [Administradora](administradora.md#importar-estadias), [Hóspede](hospede.md#a-minha-estadia-e-a-autorização-de-menores) |
+| US-E1-03 Login do hóspede | SCRUM-27 | [Hóspede](hospede.md#entrar-com-o-código-pessoal) |
+| US-E2-01 Contrato | SCRUM-25 | [Administradora](administradora.md#consultar-o-contrato), [Gestora](gestora.md) |
+| US-E3-02 Troços | SCRUM-26 | [Operador](operador.md#troços-distância-e-desnível) |
+| US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
+| US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
+| US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
+
+## Glossário
+
+| Termo | Significado |
+| :- | :- |
+| Hub | Local onde as bicicletas ficam guardadas, por exemplo «Hotel Alvina Mar», «Praia da Ribeira» ou «São Brás» |
+| Caução | Valor retido ao hóspede durante a viagem e libertado no fim, definido no contrato |
+| Janela de levantamento | Tempo, a contar do início da reserva, em que o hóspede pode desbloquear a bicicleta; o valor está no contrato (regra BR6) |
+| BR1 | Só se reserva uma bicicleta «Disponível» com a bateria igual ou superior ao mínimo do contrato |
+| BR13 | O código do hóspede vale do check-in até 2 horas depois do check-out |
+| BR14 | Um menor só reserva com a autorização de um adulto da mesma estadia e acima da idade mínima do contrato |
+| BR10 | Uma nova versão do contrato não pode entrar em vigor no passado |
