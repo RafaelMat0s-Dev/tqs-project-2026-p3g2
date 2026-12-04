@@ -190,7 +190,7 @@ p {
   display: grid;
   gap: 0;
   padding: 0.5rem var(--gutter) 1rem;
-  background: rgb(251 251 253 / 97%);
+  background: var(--paper-warm);
   border-bottom: 1px solid rgb(0 0 0 / 8%);
 }
 .globalnav-links.open a {
@@ -1205,4 +1205,26 @@ p a:not(.button) {
 .globalnav-guest-name {
   font-size: 0.85rem;
   white-space: nowrap;
+}
+
+@media (max-width: 833px) {
+  .globalnav-bar {
+    gap: 0.4rem;
+    padding: 0 0.75rem;
+  }
+  .globalnav-bar .button-small {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.8rem;
+  }
+  .globalnav-guest {
+    margin-left: 0;
+    gap: 0.4rem;
+  }
+  .globalnav-guest-name {
+    display: none;
+  }
+  .globalnav-links.open {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
 }
