@@ -294,4 +294,126 @@ class ReservationServiceTest {
 
         verify(deposit, never()).release(any());
     }
+
+    // --- achado 1: expire e markUnlocked bloqueiam a bicicleta e releem a reserva ---
+
+    enum Transition { EXPIRE, UNLOCK }
+
+    private final java.util.List<String> events = new java.util.ArrayList<>();
+
+    private UUID reserveThenUse(ReservationRepository repository) {
+        service = new ReservationService(vehicles, repository, () -> 25, deposit, eligibility, () -> terms, clock);
+        when(deposit.preAuthorize("marta", 2500, "tok_visa")).thenReturn("sim_1");
+        UUID id = service.reserveNow(vehicleId, "marta", "tok_visa").id();
+        org.mockito.Mockito.clearInvocations(deposit);
+        return id;
+    }
+
+    private void run(Transition transition, UUID id) {
+        if (transition == Transition.EXPIRE) {
+            service.expire(id);
+        } else {
+            service.markUnlocked(id);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Transition.class)
+    void expireAndMarkUnlockedReadLockReReadThenWrite(Transition transition) {
+        UUID id = reserveThenUse(new InMemoryReservationRepository() {
+            @Override
+            public java.util.Optional<Reservation> findById(UUID reservationId) {
+                events.add("find");
+                return super.findById(reservationId);
+            }
+
+            @Override
+            public void lockVehicle(UUID vehicle) {
+                events.add("lock");
+                super.lockVehicle(vehicle);
+            }
+
+            @Override
+            public void update(Reservation reservation) {
+                events.add("update");
+                super.update(reservation);
+            }
+        });
+        events.clear();
+
+        run(transition, id);
+
+        assertThat(events).containsExactly("find", "lock", "find", "update");
+    }
+
+    @ParameterizedTest(name = "{0}: outra transação já mudou a reserva para {1} enquanto esperava o bloqueio")
+    @CsvSource({"EXPIRE, CONVERTED", "UNLOCK, EXPIRED"})
+    void aReservationChangedWhileWaitingForTheLockFailsAndTouchesNothing(Transition transition, Reservation.Status other) {
+        java.util.concurrent.atomic.AtomicBoolean armed = new java.util.concurrent.atomic.AtomicBoolean();
+        InMemoryReservationRepository raced = new InMemoryReservationRepository() {
+            @Override
+            public void lockVehicle(UUID vehicle) {
+                if (armed.get()) {
+                    findActiveForGuest("marta").ifPresent(r -> update(r.withStatus(other)));
+                }
+            }
+        };
+        UUID id = reserveThenUse(raced);
+        armed.set(true);
+
+        assertThatThrownBy(() -> run(transition, id)).isInstanceOf(IllegalStateException.class);
+
+        verify(deposit, never()).release(any());
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.RESERVED);
+        assertThat(raced.findById(id)).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(other));
+    }
+
+    // --- achado 2: a caução só é libertada depois do commit ---
+
+    private void completeAfterCommitOrRollback(int status) {
+        var synchronizations = org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
+        if (status == org.springframework.transaction.support.TransactionSynchronization.STATUS_COMMITTED) {
+            synchronizations.forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+        }
+        synchronizations.forEach(s -> s.afterCompletion(status));
+    }
+
+    @Test
+    void expireWithoutATransactionReleasesTheDepositImmediatelyOnce() {
+        UUID id = reserveThenUse(new InMemoryReservationRepository());
+
+        service.expire(id);
+
+        verify(deposit, org.mockito.Mockito.times(1)).release("sim_1");
+    }
+
+    @Test
+    void expireInATransactionReleasesTheDepositOnlyAfterTheCommit() {
+        UUID id = reserveThenUse(new InMemoryReservationRepository());
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.expire(id);
+            verify(deposit, never()).release(any());
+
+            completeAfterCommitOrRollback(org.springframework.transaction.support.TransactionSynchronization.STATUS_COMMITTED);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(deposit, org.mockito.Mockito.times(1)).release("sim_1");
+    }
+
+    @Test
+    void expireInATransactionThatRollsBackNeverReleasesTheDeposit() {
+        UUID id = reserveThenUse(new InMemoryReservationRepository());
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.expire(id);
+            completeAfterCommitOrRollback(org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(deposit, never()).release(any());
+    }
 }

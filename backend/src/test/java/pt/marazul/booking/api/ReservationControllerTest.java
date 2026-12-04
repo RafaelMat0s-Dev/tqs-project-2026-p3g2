@@ -185,6 +185,26 @@ class ReservationControllerTest {
     }
 
     @Test
+    void aPaymentMethodOf65CharactersIs400AsProblemDetailsAndNeverPreAuthorizes() throws Exception {
+        book(MARTA_TOKEN, "{\"vehicleId\":\"%s\",\"paymentMethod\":\"%s\"}".formatted(vehicleId, "t".repeat(65)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        verify(deposit, never()).preAuthorize(any(), anyLong(), any());
+    }
+
+    @Test
+    void aPaymentMethodOf64CharactersIsAcceptedAndPassedOn() throws Exception {
+        String method = "t".repeat(64);
+        when(deposit.preAuthorize(marta.toString(), 2500, method)).thenReturn("sim_2");
+
+        book(MARTA_TOKEN, "{\"vehicleId\":\"%s\",\"paymentMethod\":\"%s\"}".formatted(vehicleId, method))
+                .andExpect(status().isCreated());
+
+        verify(deposit).preAuthorize(marta.toString(), 2500, method);
+    }
+
+    @Test
     void aBodyWithoutVehicleIdIs400AsProblemDetails() throws Exception {
         book(MARTA_TOKEN, "{}")
                 .andExpect(status().isBadRequest())
