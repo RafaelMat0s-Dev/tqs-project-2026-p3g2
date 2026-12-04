@@ -73,3 +73,59 @@ Uma bicicleta que desapareceu da lista pode ter sido reservada por outra pessoa 
 | Não foi possível carregar as bicicletas. Tente novamente dentro de momentos. | Falha de rede ou do serviço. | Recarregue a página. Se continuar, avise a receção. |
 | Página não encontrada | O endereço está errado. | Escolha «Voltar ao início». |
 
+## Desbloquear uma reserva
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Hóspede com sessão iniciada | `/reservas/<id da reserva>/desbloquear` | Ter uma reserva sua e estar dentro da janela de levantamento |
+
+Origem: US-E8-01 · SCRUM-30 (desbloqueio na janela de levantamento).
+
+A criação de reservas ainda não tem ecrã: a reserva é feita pela API (`/api/bookings`, ver o [Swagger](http://localhost:5173/swagger-ui/index.html)). O ecrã de desbloqueio abre-se pelo endereço da reserva.
+
+### Passos
+
+1. Abra o endereço `/reservas/<id da reserva>/desbloquear`. Sem sessão, a aplicação pede primeiro o código pessoal e depois volta a esta página.
+2. Leia o texto «Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.»
+3. Escolha «Desbloquear bicicleta». Enquanto decorre, o botão mostra «A desbloquear…».
+4. Se correr bem, aparece «Boa viagem!» e «A sua viagem começou às HH:MM.» (hora de Lisboa).
+
+A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim do prazo definido no contrato. O texto do ecrã indica 15 minutos; o valor que conta é o do contrato em vigor, no campo «Janela de levantamento».
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva. | Regra BR6: a janela fechou. O número de minutos vem do contrato. | Faça uma nova reserva. |
+| A janela de levantamento abre a dd/MM às HH:mm. Tente novamente a essa hora. | Regra BR6: ainda é cedo. A mensagem vem do servidor e aparece tal como é enviada. | Volte à hora indicada. |
+| Esta reserva pertence a outro hóspede. | A reserva não é sua. | Entre com o seu código ou confirme o endereço. |
+| Não encontrámos esta reserva, ou ela já foi desbloqueada. | A reserva não existe ou já tem viagem. | Confirme o endereço; se já desbloqueou, a viagem está em curso. |
+| O pedido não é válido. Abra de novo a página da sua reserva. | O endereço não tem um identificador válido. | Abra outra vez a ligação da reserva. |
+| Não foi possível desbloquear a bicicleta. Tente novamente dentro de momentos. | Falha inesperada. | Tente outra vez dentro da janela. |
+
+## A minha estadia e a autorização de menores
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Hóspede adulto (por exemplo, a Marta) | Página inicial, secção «Hóspedes», cartão «A minha estadia» | Ter entrado com o código pessoal; ser adulto na estadia |
+
+Origem: US-E1-02 · SCRUM-24 (estadias e ocupantes, regra BR14).
+
+Quem não é adulto não vê este cartão. Os menores de uma estadia só reservam depois de um adulto da mesma estadia os autorizar, a partir da idade mínima definida no contrato.
+
+### Passos
+
+1. Entre com o código de um adulto, por exemplo `MARTA-2026`.
+2. Na página inicial, escolha «Hóspedes» no rodapé para chegar à secção «Hóspedes».
+3. No cartão «A minha estadia», encontre o menor, por exemplo o Duarte (16 anos).
+4. Para autorizar, escolha o interruptor ao lado do nome: passa de «Sem autorização» a «Autorizado a reservar».
+5. Para retirar a autorização, escolha de novo o interruptor.
+6. Um menor abaixo da idade mínima, por exemplo a Inês (12 anos), mostra «Ainda não pode reservar (menos de 16 anos)» e não tem interruptor.
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Não há menores na sua estadia. | A estadia só tem adultos. | Nada a fazer. |
+| Só um adulto desta estadia pode autorizar. | Regra BR14: só um adulto da mesma estadia autoriza, e só menores com a idade mínima. | Peça a um adulto da estadia. |
+| Não foi possível alterar a autorização. Tente novamente dentro de momentos. | Falha inesperada. | Tente outra vez. |
