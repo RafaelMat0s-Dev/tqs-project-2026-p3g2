@@ -81,9 +81,8 @@ describe("ReservePage", () => {
   });
 
   it("não fixa os valores: com outras condições mostra 40 € e 10 minutos", async () => {
-    stubBookings(
-      { ...TERMS, depositCents: 4000, pickupWindowMinutes: 10 },
-      () => Response.json(BOOKING, { status: 201 }),
+    stubBookings({ ...TERMS, depositCents: 4000, pickupWindowMinutes: 10 }, () =>
+      Response.json(BOOKING, { status: 201 }),
     );
     renderReserve();
 
@@ -126,7 +125,11 @@ describe("ReservePage", () => {
     [409, { rule: "BR7" }, "Outra pessoa acabou de reservar esta bicicleta (BR7)."],
     [422, { rule: "BR8" }, "Já tem uma reserva ou viagem ativa (BR8)."],
     [422, { rule: "BR9" }, "O cartão recusou a pré-autorização da caução (BR9)."],
-    [422, { rule: "BR14", detail: "Precisa da autorização de um adulto (BR14)." }, "Precisa da autorização de um adulto (BR14)."],
+    [
+      422,
+      { rule: "BR14", detail: "Precisa da autorização de um adulto (BR14)." },
+      "Precisa da autorização de um adulto (BR14).",
+    ],
     [500, {}, "Não foi possível reservar. Tente novamente."],
   ])("erro %i %j mostra a frase em português", async (status, body, message) => {
     stubBookings(TERMS, () => problem(status, body));

@@ -40,7 +40,15 @@ export function ReservePage() {
   return <ReserveForm hubId={hubId} vehicle={state.vehicle} hubName={state.hubName} />;
 }
 
-function ReserveForm({ hubId, vehicle, hubName }: { hubId: string; vehicle: AvailableVehicle; hubName: string }) {
+function ReserveForm({
+  hubId,
+  vehicle,
+  hubName,
+}: {
+  hubId: string;
+  vehicle: AvailableVehicle;
+  hubName: string;
+}) {
   const navigate = useNavigate();
   const [terms, setTerms] = useState<BookingTerms | null>(null);
   const [submitting, setSubmitting] = useState(false);

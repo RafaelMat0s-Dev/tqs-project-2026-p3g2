@@ -24,7 +24,10 @@ function renderReservation() {
 }
 
 function answering(reply: () => Response) {
-  vi.stubGlobal("fetch", vi.fn(async () => reply()));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => reply()),
+  );
 }
 
 beforeEach(() => {
@@ -65,11 +68,12 @@ describe("ReservationPage", () => {
   });
 
   it("reserva inexistente ou de outro mostra a mensagem 404", async () => {
-    answering(() =>
-      new Response(JSON.stringify({ detail: "Reserva não encontrada." }), {
-        status: 404,
-        headers: { "Content-Type": "application/problem+json" },
-      }),
+    answering(
+      () =>
+        new Response(JSON.stringify({ detail: "Reserva não encontrada." }), {
+          status: 404,
+          headers: { "Content-Type": "application/problem+json" },
+        }),
     );
     renderReservation();
 
@@ -77,7 +81,9 @@ describe("ReservationPage", () => {
   });
 
   it("401 limpa a sessão e vai para o login", async () => {
-    answering(() => new Response("{}", { status: 401, headers: { "Content-Type": "application/problem+json" } }));
+    answering(
+      () => new Response("{}", { status: 401, headers: { "Content-Type": "application/problem+json" } }),
+    );
     renderReservation();
 
     expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
