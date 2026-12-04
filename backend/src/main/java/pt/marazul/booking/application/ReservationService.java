@@ -20,13 +20,12 @@ import java.util.UUID;
 public class ReservationService {
     private final VehicleRepository vehicles;
     private final ReservationRepository reservations;
-    private final MinimumBatteryPort minimumBattery;
     private final DepositPort deposit;
     private final GuestEligibilityPort guests;
     private final BookingTermsPort terms;
     private final Clock clock;
 
-    public ReservationService(VehicleRepository vehicles, ReservationRepository reservations, MinimumBatteryPort minimumBattery,
+    public ReservationService(VehicleRepository vehicles, ReservationRepository reservations,
                               DepositPort deposit, GuestEligibilityPort guests, BookingTermsPort terms, Clock clock) {
         this.deposit = deposit;
         this.guests = guests;
@@ -34,7 +33,6 @@ public class ReservationService {
         this.clock = clock;
         this.vehicles = vehicles;
         this.reservations = reservations;
-        this.minimumBattery = minimumBattery;
     }
 
     @Transactional
@@ -67,14 +65,7 @@ public class ReservationService {
         Reservation authorized = reservation.withAuthorization(authorizationId);
         boolean compensatedByTransaction = TransactionSynchronizationManager.isSynchronizationActive();
         if (compensatedByTransaction) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    if (status == STATUS_ROLLED_BACK) {
-                        deposit.release(authorizationId);
-                    }
-                }
-            });
+            runAfterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK, () -> deposit.release(authorizationId));
         }
         try {
             reservations.update(authorized);
@@ -102,19 +93,41 @@ public class ReservationService {
 
     @Transactional
     public void markUnlocked(UUID reservationId) {
-        Reservation reservation = reserved(reservationId);
+        Reservation reservation = lockedReserved(reservationId);
         reservations.update(reservation.withStatus(Reservation.Status.CONVERTED));
         changeVehicleStatus(reservation.vehicleId(), Vehicle.Status.IN_USE);
     }
 
     @Transactional
     public void expire(UUID reservationId) {
-        Reservation reservation = reserved(reservationId);
+        Reservation reservation = lockedReserved(reservationId);
         reservations.update(reservation.withStatus(Reservation.Status.EXPIRED));
         changeVehicleStatus(reservation.vehicleId(), Vehicle.Status.AVAILABLE);
-        if (reservation.paymentAuthorizationId() != null) {
-            deposit.release(reservation.paymentAuthorizationId());
+        String authorizationId = reservation.paymentAuthorizationId();
+        if (authorizationId != null) {
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                runAfterCompletion(TransactionSynchronization.STATUS_COMMITTED, () -> deposit.release(authorizationId));
+            } else {
+                deposit.release(authorizationId);
+            }
         }
+    }
+
+    private void runAfterCompletion(int onStatus, Runnable action) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == onStatus) {
+                    action.run();
+                }
+            }
+        });
+    }
+
+    private Reservation lockedReserved(UUID reservationId) {
+        Reservation seen = reserved(reservationId);
+        reservations.lockVehicle(seen.vehicleId());
+        return reserved(reservationId);
     }
 
     private Reservation reserved(UUID reservationId) {

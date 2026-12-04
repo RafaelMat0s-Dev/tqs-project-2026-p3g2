@@ -9,8 +9,6 @@ import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
-import pt.marazul.booking.infrastructure.ContractMinimumBatteryAdapter;
-import pt.marazul.support.FixedContractFacade;
 
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.application.BookingTermsPort.BookingTerms;
@@ -42,13 +40,13 @@ class ReservationServiceTest {
     private BookingTerms terms = new BookingTerms(25, Duration.ofMinutes(15), Duration.ofMinutes(240), 2500, 1);
 
     private ReservationService serviceWithTerms() {
-        return new ReservationService(vehicles, reservations, () -> terms.minimumBatteryPercentage(),
+        return new ReservationService(vehicles, reservations,
                 deposit, eligibility, () -> terms, clock);
     }
 
     @BeforeEach
     void setUp() {
-        service = new ReservationService(vehicles, reservations, new ContractMinimumBatteryAdapter(new FixedContractFacade()),
+        service = new ReservationService(vehicles, reservations,
                 deposit, eligibility, () -> terms, clock);
         vehicleId = UUID.randomUUID();
         vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 25, Vehicle.Status.AVAILABLE));
@@ -176,7 +174,7 @@ class ReservationServiceTest {
                 throw new pt.marazul.booking.domain.ReservationConflict("O veículo já foi reservado.");
             }
         };
-        service = new ReservationService(vehicles, conflicting, () -> 25, deposit, eligibility, () -> terms, clock);
+        service = new ReservationService(vehicles, conflicting, deposit, eligibility, () -> terms, clock);
 
         assertThatThrownBy(() -> service.reserveNow(vehicleId, "rui", "tok_visa"))
                 .isInstanceOfSatisfying(BusinessRuleConflict.class, e -> assertThat(e.rule()).isEqualTo("BR7"));
@@ -211,7 +209,7 @@ class ReservationServiceTest {
     void reserveNowTakesTheVehicleLockBeforeAnyReadOrWrite() {
         ReservationRepository spyReservations = org.mockito.Mockito.spy(new InMemoryReservationRepository());
         VehicleRepository spyVehicles = org.mockito.Mockito.spy(vehicles);
-        service = new ReservationService(spyVehicles, spyReservations, () -> 25, deposit, eligibility, () -> terms, clock);
+        service = new ReservationService(spyVehicles, spyReservations, deposit, eligibility, () -> terms, clock);
         givenVehicle(80, Vehicle.Status.AVAILABLE);
         when(deposit.preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any())).thenReturn("sim_1");
 
@@ -235,7 +233,7 @@ class ReservationServiceTest {
                 vehicles.save(new Vehicle(id, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.RESERVED));
             }
         };
-        service = new ReservationService(vehicles, winnerCommitsOnLock, () -> 25, deposit, eligibility, () -> terms, clock);
+        service = new ReservationService(vehicles, winnerCommitsOnLock, deposit, eligibility, () -> terms, clock);
         givenVehicle(80, Vehicle.Status.AVAILABLE);
 
         assertThatThrownBy(() -> service.reserveNow(vehicleId, "marta", "tok_visa"))
@@ -256,7 +254,7 @@ class ReservationServiceTest {
             }
         };
         failing.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
-        return new ReservationService(failing, reservations, () -> 25, deposit, eligibility, () -> terms, clock);
+        return new ReservationService(failing, reservations, deposit, eligibility, () -> terms, clock);
     }
 
     private void completeSynchronizations(int status) {
@@ -302,7 +300,7 @@ class ReservationServiceTest {
     private final java.util.List<String> events = new java.util.ArrayList<>();
 
     private UUID reserveThenUse(ReservationRepository repository) {
-        service = new ReservationService(vehicles, repository, () -> 25, deposit, eligibility, () -> terms, clock);
+        service = new ReservationService(vehicles, repository, deposit, eligibility, () -> terms, clock);
         when(deposit.preAuthorize("marta", 2500, "tok_visa")).thenReturn("sim_1");
         UUID id = service.reserveNow(vehicleId, "marta", "tok_visa").id();
         org.mockito.Mockito.clearInvocations(deposit);

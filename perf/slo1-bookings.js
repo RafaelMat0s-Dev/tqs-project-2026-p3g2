@@ -20,6 +20,12 @@ export const options = {
   },
 };
 
+export function setup() {
+  if (GUEST_CODES.length === 0) {
+    throw new Error("GUEST_CODES é obrigatório (códigos de acesso de hóspede separados por vírgulas).");
+  }
+}
+
 let csrf;
 
 function csrfHeaders() {

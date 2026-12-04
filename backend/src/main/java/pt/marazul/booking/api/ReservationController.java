@@ -3,6 +3,7 @@ package pt.marazul.booking.api;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -69,7 +70,7 @@ public class ReservationController {
 
     public record BookingTermsResponse(long depositCents, int pickupWindowMinutes, int maxDurationMinutes) { }
 
-    public record ReservationRequest(@NotNull UUID vehicleId, String paymentMethod) { }
+    public record ReservationRequest(@NotNull UUID vehicleId, @Size(max = 64) String paymentMethod) { }
 
     public record ReservationResponse(UUID id, UUID vehicleId, String vehicleCode, String status, Instant startsAt,
                                       Instant expiresAt, Instant endsAt, long depositCents) { }

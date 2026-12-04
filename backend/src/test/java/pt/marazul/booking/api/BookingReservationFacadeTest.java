@@ -10,8 +10,6 @@ import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
-import pt.marazul.booking.infrastructure.ContractMinimumBatteryAdapter;
-import pt.marazul.support.FixedContractFacade;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -34,7 +32,7 @@ class BookingReservationFacadeTest {
 
     private final InMemoryVehicleRepository vehicles = new InMemoryVehicleRepository();
     private final DepositPort deposit = mock(DepositPort.class);
-    private final ReservationService service = new ReservationService(vehicles, new InMemoryReservationRepository(), new ContractMinimumBatteryAdapter(new FixedContractFacade()),
+    private final ReservationService service = new ReservationService(vehicles, new InMemoryReservationRepository(),
             deposit, (g, at) -> { },
             () -> new pt.marazul.booking.application.BookingTermsPort.BookingTerms(25, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(240), 2500, 1),
             Clock.fixed(NOW, ZoneOffset.UTC));
