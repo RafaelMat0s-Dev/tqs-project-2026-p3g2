@@ -15,6 +15,9 @@ import { typeLabel } from "../api/vehicles";
 import { hubName } from "../data/hubs";
 import "./FleetPage.css";
 
+const EMPTY_BATTERY = 0;
+const FULL_BATTERY = 100;
+
 const readingFormat = new Intl.DateTimeFormat("pt-PT", {
   day: "2-digit",
   month: "2-digit",
@@ -270,7 +273,7 @@ function Battery({ vehicle, minimum }: { vehicle: FleetVehicle; minimum: number 
     return <span className="fleet-no-reading">Sem leitura</span>;
   }
   const low = isLowBattery(vehicle, minimum);
-  const width = Math.min(100, Math.max(0, vehicle.batteryPercentage));
+  const width = Math.min(FULL_BATTERY, Math.max(EMPTY_BATTERY, vehicle.batteryPercentage));
   return (
     <span className="fleet-battery">
       <span className="fleet-battery-bar" aria-hidden="true">
