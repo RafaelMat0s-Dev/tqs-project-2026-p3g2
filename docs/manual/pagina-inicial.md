@@ -34,7 +34,7 @@ Dentro do painel, uma segunda barra mostra «Painel», o nome da pessoa, o papel
 
 1. Na secção «Escolha onde está.», escolha o hotel em «Onde está?» e carregue em «Ver bicicletas», ou abra um dos cartões dos hubs (por exemplo «Hotel Alvina Mar»).
 2. Sem sessão, a aplicação leva à página «Entrar». Escreva o «Código pessoal» recebido no check-in e carregue em «Entrar».
-3. Depois de entrar, abre «Bicicletas disponíveis» do hub escolhido, onde pode filtrar por tipo e desbloquear.
+3. Depois de entrar, abre «Bicicletas disponíveis» do hub escolhido, onde pode filtrar por tipo.
 
 Com sessão iniciada, a secção «Hóspedes» da página inicial mostra «Olá, » e o nome, e a estadia («Ver bicicletas» leva à escolha do hub). Se o código estiver errado, a página mostra uma mensagem de erro a pedir para confirmar o código do check-in. «Sair» termina a sessão.
 
