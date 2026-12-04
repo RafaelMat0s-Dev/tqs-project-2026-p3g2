@@ -5,6 +5,7 @@ Funcionalidade: Contrato base: tarifário, caução e metas de SLA
   Quero registar o contrato com o tarifário, a caução e as metas de SLA
   Para que os encargos e os prazos usem os valores acordados e não constantes do código
 
+  @TEST_SCRUM-307
   Cenário: O operador consulta o contrato v1
     Dado o Rui autenticado como "operador"
     Quando consulto "/api/contract"
@@ -20,6 +21,7 @@ Funcionalidade: Contrato base: tarifário, caução e metas de SLA
       | prazo alto              | 24 h    |
       | prazo normal            | 72 h    |
 
+  @TEST_SCRUM-305
   Cenário: A versão 1 mantém-se igual depois de publicar a versão 2
     Dado a Sofia autenticada como "administradora"
     Quando a Sofia publica a versão 2 do contrato com "0,07 €" por minuto a partir de "2030-01-01T00:00:00Z"
@@ -28,6 +30,7 @@ Funcionalidade: Contrato base: tarifário, caução e metas de SLA
     E a versão 1 do contrato tem "0,05 €" por minuto
     E a versão 1 do contrato tem os mesmos valores que antes da publicação
 
+  @TEST_SCRUM-306
   Cenário: A gestora do cliente não pode alterar o tarifário
     Dado a Helena autenticada como "gestora do cliente"
     Quando a Helena publica a versão 2 do contrato com "0,07 €" por minuto a partir de "2030-01-01T00:00:00Z"
