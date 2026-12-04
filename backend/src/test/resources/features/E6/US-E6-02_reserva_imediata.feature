@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-28 @US-E6-02 @E6 @wip
+@REQ_SCRUM-28 @US-E6-02 @E6
 Funcionalidade: Reserva imediata
   Como hóspede
   Quero reservar de imediato uma bicicleta elegível
