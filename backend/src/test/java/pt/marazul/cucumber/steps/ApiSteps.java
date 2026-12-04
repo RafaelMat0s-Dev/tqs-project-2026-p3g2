@@ -64,6 +64,10 @@ public class ApiSteps {
         return sessionCookies.get(IdentityController.AUTH_COOKIE);
     }
 
+    public String guestToken() {
+        return guestToken;
+    }
+
     public void autenticarComoHospede(String token) {
         guestToken = token;
     }
