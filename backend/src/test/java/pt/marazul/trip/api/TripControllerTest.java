@@ -36,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 @Import({UnlockService.class, BookingReservationAdapter.class, ContractPickupWindowAdapter.class, InMemoryTripRepository.class,
         BookingReservationFacade.class, ReservationService.class, InMemoryVehicleRepository.class,
-        InMemoryReservationRepository.class, FixedContractFacade.class, ContractMinimumBatteryAdapter.class, TripControllerTest.FixedClock.class})
+        InMemoryReservationRepository.class, FixedContractFacade.class, ContractMinimumBatteryAdapter.class, TripControllerTest.FixedClock.class,
+        pt.marazul.support.BookingPortsTestConfig.class})
 class TripControllerTest {
     static final Instant NOW = Instant.parse("2026-12-01T15:17:00Z");
 

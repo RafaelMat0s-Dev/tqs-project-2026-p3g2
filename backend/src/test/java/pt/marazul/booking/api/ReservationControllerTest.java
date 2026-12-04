@@ -28,8 +28,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(ReservationController.class)
 @AutoConfigureMockMvc(addFilters = false)
 @Import({ReservationService.class, InMemoryVehicleRepository.class, InMemoryReservationRepository.class, FixedContractFacade.class,
-        ContractMinimumBatteryAdapter.class})
+        ContractMinimumBatteryAdapter.class, pt.marazul.support.BookingPortsTestConfig.class, ReservationControllerTest.SystemClock.class})
 class ReservationControllerTest {
+    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+    static class SystemClock {
+        @org.springframework.context.annotation.Bean
+        java.time.Clock clock() {
+            return java.time.Clock.systemUTC();
+        }
+    }
+
     private static final Instant START = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
     private static final Instant END = START.plus(1, ChronoUnit.HOURS);
 

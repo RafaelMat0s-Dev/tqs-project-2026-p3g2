@@ -13,4 +13,9 @@ public interface ReservationRepository {
     Optional<Reservation> findById(UUID id);
     List<Reservation> findReservedStartedBefore(Instant instant);
     Reservation save(Reservation reservation);
+
+    /** Lança ReservationConflict (BR7) ou ReservationRuleViolation BR8 quando a BD recusa. */
+    Reservation insert(Reservation reservation);
+    Optional<Reservation> findActiveForGuest(String guestId);
+    void update(Reservation reservation);
 }

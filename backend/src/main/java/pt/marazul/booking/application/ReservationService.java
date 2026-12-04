@@ -7,6 +7,7 @@ import pt.marazul.booking.domain.ReservationRuleViolation;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.domain.VehicleSearch;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -17,8 +18,17 @@ public class ReservationService {
     private final VehicleRepository vehicles;
     private final ReservationRepository reservations;
     private final MinimumBatteryPort minimumBattery;
+    private final DepositPort deposit;
+    private final GuestEligibilityPort guests;
+    private final BookingTermsPort terms;
+    private final Clock clock;
 
-    public ReservationService(VehicleRepository vehicles, ReservationRepository reservations, MinimumBatteryPort minimumBattery) {
+    public ReservationService(VehicleRepository vehicles, ReservationRepository reservations, MinimumBatteryPort minimumBattery,
+                              DepositPort deposit, GuestEligibilityPort guests, BookingTermsPort terms, Clock clock) {
+        this.deposit = deposit;
+        this.guests = guests;
+        this.terms = terms;
+        this.clock = clock;
         this.vehicles = vehicles;
         this.reservations = reservations;
         this.minimumBattery = minimumBattery;
@@ -39,10 +49,15 @@ public class ReservationService {
         if (!reservations.findActiveForGuest(guestId, startsAt, endsAt).isEmpty()) {
             throw new ReservationRuleViolation("BR8", "O hóspede já tem uma reserva ativa.");
         }
-        Reservation reservation = new Reservation(UUID.randomUUID(), vehicleId, guestId, startsAt, endsAt);
+        Reservation reservation = new Reservation(UUID.randomUUID(), vehicleId, guestId, startsAt, startsAt, endsAt,
+                Reservation.Status.RESERVED, 0, null, 0);
         reservations.save(reservation);
         vehicles.save(vehicle.withStatus(Vehicle.Status.RESERVED));
         return reservation;
+    }
+
+    public Reservation reserveNow(UUID vehicleId, String guestId, String paymentMethod) {
+        throw new UnsupportedOperationException("Task 3");
     }
 
     public Optional<Reservation> find(UUID reservationId) {

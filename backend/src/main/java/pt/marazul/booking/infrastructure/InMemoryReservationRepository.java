@@ -3,6 +3,8 @@ package pt.marazul.booking.infrastructure;
 import org.springframework.stereotype.Repository;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.domain.Reservation;
+import pt.marazul.booking.domain.ReservationConflict;
+import pt.marazul.booking.domain.ReservationRuleViolation;
 
 import java.time.Instant;
 import java.util.List;
@@ -49,6 +51,27 @@ public class InMemoryReservationRepository implements ReservationRepository {
     public Reservation save(Reservation reservation) {
         reservations.put(reservation.id(), reservation);
         return reservation;
+    }
+
+    @Override
+    public synchronized Reservation insert(Reservation reservation) {
+        if (!findOverlapping(reservation.vehicleId(), reservation.startsAt(), reservation.endsAt()).isEmpty()) {
+            throw new ReservationConflict("O veículo já está reservado nesse período.");
+        }
+        if (findActiveForGuest(reservation.guestId()).isPresent()) {
+            throw new ReservationRuleViolation("BR8", "O hóspede já tem uma reserva ativa.");
+        }
+        return save(reservation);
+    }
+
+    @Override
+    public Optional<Reservation> findActiveForGuest(String guestId) {
+        return notExpired().filter(r -> r.guestId().equals(guestId)).findFirst();
+    }
+
+    @Override
+    public void update(Reservation reservation) {
+        save(reservation);
     }
 
     private Stream<Reservation> notExpired() {

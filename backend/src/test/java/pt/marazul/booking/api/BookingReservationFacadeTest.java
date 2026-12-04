@@ -21,7 +21,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class BookingReservationFacadeTest {
     private final InMemoryVehicleRepository vehicles = new InMemoryVehicleRepository();
-    private final ReservationService service = new ReservationService(vehicles, new InMemoryReservationRepository(), new ContractMinimumBatteryAdapter(new FixedContractFacade()));
+    private final ReservationService service = new ReservationService(vehicles, new InMemoryReservationRepository(), new ContractMinimumBatteryAdapter(new FixedContractFacade()),
+            org.mockito.Mockito.mock(pt.marazul.booking.application.DepositPort.class), (g, at) -> { },
+            () -> new pt.marazul.booking.application.BookingTermsPort.BookingTerms(25, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(240), 2500, 1),
+            java.time.Clock.systemUTC());
     private final ReservationFacade facade = new BookingReservationFacade(service);
     private final Instant start = Instant.parse("2099-01-01T15:02:00Z");
     private UUID vehicleId;
