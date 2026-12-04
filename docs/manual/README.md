@@ -45,7 +45,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
 | Criar reservas (`/api/bookings`) | Hóspede com sessão | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
-Ainda não existem, nem na API do manual: bilhetes de manutenção (US-E10) e indicadores do serviço (US-E11).
+Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (US-E10) e os indicadores do serviço (US-E11).
 
 ## Histórias documentadas
 
@@ -65,7 +65,7 @@ Ainda não existem, nem na API do manual: bilhetes de manutenção (US-E10) e in
 | Termo | Significado |
 | :- | :- |
 | Hub | Local onde as bicicletas ficam guardadas, por exemplo «Hotel Alvina Mar», «Praia da Ribeira» ou «São Brás» |
-| Caução | Valor retido ao hóspede durante a viagem e libertado no fim, definido no contrato |
+| Caução | Valor de garantia definido no contrato; é libertado, por exemplo, quando uma reserva expira sem ser desbloqueada |
 | Janela de levantamento | Tempo, a contar do início da reserva, em que o hóspede pode desbloquear a bicicleta; o valor está no contrato (regra BR6) |
 | BR1 | Só se reserva uma bicicleta «Disponível» com a bateria igual ou superior ao mínimo do contrato |
 | BR13 | O código do hóspede vale do check-in até 2 horas depois do check-out |
