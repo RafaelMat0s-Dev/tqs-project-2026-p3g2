@@ -11,6 +11,13 @@ const ACCOUNTS = {
     role: "ADMINISTRATOR",
     active: true,
   },
+  "helena@marazul.test": {
+    id: "h1",
+    email: "helena@marazul.test",
+    displayName: "Helena Cardoso",
+    role: "CLIENT_MANAGER",
+    active: true,
+  },
   "rui@marazul.test": {
     id: "r1",
     email: "rui@marazul.test",
@@ -35,6 +42,8 @@ const CONTRACT_V1 = {
   pickupWindowMinutes: 15,
   minimumAge: 16,
   adultAge: 18,
+  consumptionHundredthsPerKm: 150,
+  consumptionHundredthsPerClimbMeter: 6,
 };
 
 interface Published {
@@ -94,7 +103,7 @@ async function openContractAs(page: Page, email: keyof typeof ACCOUNTS) {
 }
 
 test.describe("@US-E2-01 publicar uma nova versão do contrato", () => {
-  test("a Sofia publica a versão 2 com outro preço por minuto", async ({ page }) => {
+  test("a Sofia publica a versão 2 com 0,08 € por minuto a partir de amanhã", async ({ page }) => {
     const published = await fakeBackend(page, { status: 201 });
     await openContractAs(page, "sofia@marazul.test");
 
@@ -102,22 +111,23 @@ test.describe("@US-E2-01 publicar uma nova versão do contrato", () => {
     await expect(form.getByLabel("Preço por minuto (€)")).toHaveValue("0,05");
     await expectAccessible(page);
 
-    await form.getByLabel("Preço por minuto (€)").fill("0,06");
-    await form.getByLabel("Entra em vigor (hora de Lisboa)").fill("2027-01-01T10:00");
+    await form.getByLabel("Preço por minuto (€)").fill("0,08");
+    await form.getByLabel("Entra em vigor (hora de Lisboa)").fill("2026-12-16T10:00");
     await form.getByRole("button", { name: "Publicar nova versão" }).click();
 
     await expect(page.getByRole("status")).toHaveText(/^Versão 2 publicada\./);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nova versão do contrato");
     await expect(
       page.getByText("Preço por minuto", { exact: true }).locator("xpath=following-sibling::dd"),
-    ).toHaveText(/0,06\s€/);
+    ).toHaveText(/0,08\s€/);
     expect(published.csrf).toBe("csrf");
     expect(published.body).toMatchObject({
-      perMinuteCents: 6,
+      perMinuteCents: 8,
+      consumptionHundredthsPerKm: 150,
       depositCents: 2500,
       minimumAge: 16,
       adultAge: 18,
-      effectiveFrom: "2027-01-01T10:00:00.000Z",
+      effectiveFrom: "2026-12-16T10:00:00.000Z",
     });
     await expectAccessible(page);
   });
@@ -142,7 +152,7 @@ test.describe("@US-E2-01 publicar uma nova versão do contrato", () => {
     await expectAccessible(page);
 
     await form.getByLabel("Bateria mínima para reservar (%)").fill("25");
-    await form.getByLabel("Entra em vigor (hora de Lisboa)").fill("2027-01-01T10:00");
+    await form.getByLabel("Entra em vigor (hora de Lisboa)").fill("2026-12-16T10:00");
     await form.getByRole("button", { name: "Publicar nova versão" }).click();
     await expect(page.getByRole("alert")).toHaveText(
       "A nova versão do contrato tem de entrar em vigor depois da versão 1. (regra BR10)",
@@ -158,6 +168,27 @@ test.describe("@US-E2-01 publicar uma nova versão do contrato", () => {
     await expect(
       page.getByText("Idade mínima para reservar", { exact: true }).locator("xpath=following-sibling::dd"),
     ).toHaveText("16 anos");
+    await expect(page.getByRole("form", { name: "Publicar nova versão" })).toHaveCount(0);
+    await expectAccessible(page);
+  });
+
+  test("a Sofia recebe «Sem permissão para publicar» quando o servidor recusa o PUT", async ({ page }) => {
+    await fakeBackend(page, { status: 403, json: { status: 403 } });
+    await openContractAs(page, "sofia@marazul.test");
+    const form = page.getByRole("form", { name: "Publicar nova versão" });
+
+    await form.getByLabel("Entra em vigor (hora de Lisboa)").fill("2026-12-16T10:00");
+    await form.getByRole("button", { name: "Publicar nova versão" }).click();
+
+    await expect(page.getByRole("alert")).toContainText("Sem permissão para publicar");
+    await expectAccessible(page);
+  });
+
+  test("a Helena consulta o contrato e não vê o formulário", async ({ page }) => {
+    await fakeBackend(page, { status: 403, json: { status: 403 } });
+    await openContractAs(page, "helena@marazul.test");
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contrato em vigor");
     await expect(page.getByRole("form", { name: "Publicar nova versão" })).toHaveCount(0);
     await expectAccessible(page);
   });

@@ -12,7 +12,7 @@ import {
   MAX_INTEGER,
   publishContract,
 } from "../api/contract";
-import type { StaffAccount } from "../api/staff";
+import { useStaffSession } from "../session/StaffSession";
 
 const dateFormat = new Intl.DateTimeFormat("pt-PT", { dateStyle: "long", timeZone: "Europe/Lisbon" });
 const dateTimeFormat = new Intl.DateTimeFormat("pt-PT", {
@@ -159,7 +159,7 @@ export function publishErrorMessage(error: unknown): string {
       case 400:
         return "Os dados enviados não são válidos. Verifique os campos e tente de novo.";
       case 403:
-        return "Só a administradora pode publicar uma nova versão do contrato.";
+        return "Sem permissão para publicar. Só a administradora pode publicar uma nova versão do contrato.";
       case 409:
         return withRule(
           "Foi publicada outra versão entretanto. Recarregue a página para ver o contrato atual e tente de novo.",
@@ -172,7 +172,9 @@ export function publishErrorMessage(error: unknown): string {
   return "Não foi possível publicar a nova versão. Tente novamente dentro de momentos.";
 }
 
-export function ContractPage({ account }: { account: StaffAccount }) {
+export function ContractPage() {
+  const { session } = useStaffSession();
+  const canPublish = session.status === "signed-in" && session.account.role === "ADMINISTRATOR";
   const [state, setState] = useState<ContractState>({ kind: "loading" });
   const [message, setMessage] = useState<Message>();
 
@@ -225,7 +227,7 @@ export function ContractPage({ account }: { account: StaffAccount }) {
         </p>
       )}
       {contract && <ContractDetails contract={contract} />}
-      {contract && account.role === "ADMINISTRATOR" && (
+      {contract && canPublish && (
         <PublishForm
           key={contract.version}
           contract={contract}
@@ -261,7 +263,7 @@ function PublishForm({
     onMessage(undefined);
     setSubmitting(true);
     try {
-      onPublished(await publishContract(result.terms, result.effectiveFrom));
+      onPublished(await publishContract(contract, result.terms, result.effectiveFrom));
     } catch (error) {
       onMessage({ kind: "error", text: publishErrorMessage(error) });
       setSubmitting(false);
