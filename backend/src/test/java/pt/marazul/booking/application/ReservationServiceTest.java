@@ -34,8 +34,6 @@ class ReservationServiceTest {
     private final ReservationRepository reservations = new InMemoryReservationRepository();
     private ReservationService service;
     private UUID vehicleId;
-    private final Instant start = Instant.parse("2099-01-01T10:00:00Z");
-    private final Instant end = Instant.parse("2099-01-01T11:00:00Z");
 
     private static final Instant NOW = Instant.parse("2026-11-20T09:00:00Z");
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -53,49 +51,28 @@ class ReservationServiceTest {
         service = new ReservationService(vehicles, reservations, new ContractMinimumBatteryAdapter(new FixedContractFacade()),
                 deposit, eligibility, () -> terms, clock);
         vehicleId = UUID.randomUUID();
-        vehicles.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", 25, Vehicle.Status.AVAILABLE));
-    }
-
-    @Test
-    void reservesAvailableVehicleAtMinimumBattery() {
-        assertThat(service.reserve(vehicleId, "guest-1", start, end).vehicleId()).isEqualTo(vehicleId);
-    }
-
-    @Test
-    void rejectsBatteryBelowMinimumWithRuleId() {
-        vehicles.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", 24, Vehicle.Status.AVAILABLE));
-
-        assertThatThrownBy(() -> service.reserve(vehicleId, "guest-1", start, end))
-                .isInstanceOfSatisfying(ReservationRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR1"));
+        vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 25, Vehicle.Status.AVAILABLE));
     }
 
     @ParameterizedTest(name = "mínimo {0} % do contrato, bateria {1} %: aceite = {2}")
     @CsvSource({"40, 39, false", "40, 40, true", "0, 0, true", "100, 99, false", "100, 100, true"})
-    void minimumBatteryComesFromTheContract(int minimum, int battery, boolean accepted) {
-        ReservationService strict = new ReservationService(vehicles, reservations,
-                new ContractMinimumBatteryAdapter(new FixedContractFacade(minimum)), deposit, eligibility, () -> terms, clock);
-        vehicles.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", battery, Vehicle.Status.AVAILABLE));
+    void minimumBatteryComesFromTheTerms(int minimum, int battery, boolean accepted) {
+        terms = new BookingTerms(minimum, Duration.ofMinutes(15), Duration.ofMinutes(240), 2500, 1);
+        service = serviceWithTerms();
+        givenVehicle(battery, Vehicle.Status.AVAILABLE);
+        when(deposit.preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any())).thenReturn("sim_1");
 
         if (accepted) {
-            assertThat(strict.reserve(vehicleId, "guest-1", start, end).vehicleId()).isEqualTo(vehicleId);
+            assertThat(service.reserveNow(vehicleId, "marta", "tok_visa").vehicleId()).isEqualTo(vehicleId);
         } else {
-            assertThatThrownBy(() -> strict.reserve(vehicleId, "guest-1", start, end))
-                    .isInstanceOfSatisfying(ReservationRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR1"));
+            assertRule(() -> service.reserveNow(vehicleId, "marta", "tok_visa"), "BR1");
         }
-    }
-
-    @Test
-    void rejectsOverlappingReservationsWithRuleId() {
-        service.reserve(vehicleId, "guest-1", start, end);
-
-        assertThatThrownBy(() -> service.reserve(vehicleId, "guest-2", start, end))
-                .isInstanceOfSatisfying(BusinessRuleConflict.class, error -> assertThat(error.rule()).isEqualTo("BR7"));
     }
 
     // --- reserva imediata (US-E6-02) ---
 
     private void givenVehicle(int battery, Vehicle.Status status) {
-        vehicles.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", battery, status));
+        vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", battery, status));
     }
 
     private void assertRule(Runnable call, String rule) {
@@ -174,7 +151,7 @@ class ReservationServiceTest {
         when(deposit.preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any())).thenReturn("sim_1");
         service.reserveNow(vehicleId, "marta", "tok_visa");
         UUID other = UUID.randomUUID();
-        vehicles.save(new Vehicle(other, "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
+        vehicles.save(new Vehicle(other, "B-18", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
 
         assertRule(() -> service.reserveNow(other, "marta", "tok_visa"), "BR8");
         verify(deposit, org.mockito.Mockito.times(1)).preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any());
@@ -222,7 +199,7 @@ class ReservationServiceTest {
     void br7ActiveOverlappingReservationOnAReservedVehicleIsA409BeforeBr1AndNeverPreAuthorizes() {
         service = serviceWithTerms();
         givenVehicle(80, Vehicle.Status.RESERVED);
-        reservations.save(new Reservation(UUID.randomUUID(), vehicleId, "rui", NOW.minusSeconds(60), NOW.plusSeconds(840),
+        reservations.insert(new Reservation(UUID.randomUUID(), vehicleId, "rui", NOW.minusSeconds(60), NOW.plusSeconds(840),
                 NOW.plusSeconds(14340), Reservation.Status.RESERVED, 2500, "sim_1", 1));
 
         assertThatThrownBy(() -> service.reserveNow(vehicleId, "marta", "tok_visa"))
@@ -242,7 +219,7 @@ class ReservationServiceTest {
                 super.save(vehicle);
             }
         };
-        failing.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
+        failing.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
         return new ReservationService(failing, reservations, () -> 25, deposit, eligibility, () -> terms, clock);
     }
 

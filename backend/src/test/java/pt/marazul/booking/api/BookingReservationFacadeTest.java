@@ -5,6 +5,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import pt.marazul.booking.application.DepositPort;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
@@ -12,29 +13,42 @@ import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
 import pt.marazul.booking.infrastructure.ContractMinimumBatteryAdapter;
 import pt.marazul.support.FixedContractFacade;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class BookingReservationFacadeTest {
+    private static final Instant NOW = Instant.parse("2026-11-20T09:00:00Z");
+
     private final InMemoryVehicleRepository vehicles = new InMemoryVehicleRepository();
+    private final DepositPort deposit = mock(DepositPort.class);
     private final ReservationService service = new ReservationService(vehicles, new InMemoryReservationRepository(), new ContractMinimumBatteryAdapter(new FixedContractFacade()),
-            org.mockito.Mockito.mock(pt.marazul.booking.application.DepositPort.class), (g, at) -> { },
+            deposit, (g, at) -> { },
             () -> new pt.marazul.booking.application.BookingTermsPort.BookingTerms(25, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(240), 2500, 1),
-            java.time.Clock.systemUTC());
+            Clock.fixed(NOW, ZoneOffset.UTC));
     private final ReservationFacade facade = new BookingReservationFacade(service);
-    private final Instant start = Instant.parse("2099-01-01T15:02:00Z");
+    private final Instant start = NOW;
     private UUID vehicleId;
     private UUID reservationId;
 
     @BeforeEach
     void setUp() {
+        when(deposit.preAuthorize(any(), anyLong(), any())).thenReturn("sim_1");
         vehicleId = UUID.randomUUID();
-        vehicles.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
-        reservationId = service.reserve(vehicleId, "marta", start, start.plusSeconds(3600)).id();
+        vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
+        reservationId = service.reserveNow(vehicleId, "marta", "tok_visa").id();
     }
 
     @Test
@@ -72,7 +86,7 @@ class BookingReservationFacadeTest {
     void anExpiredReservationNoLongerBlocksTheGuestOrTheVehicle() {
         facade.expire(reservationId);
 
-        assertThat(service.reserve(vehicleId, "marta", start, start.plusSeconds(3600)).id()).isNotEqualTo(reservationId);
+        assertThat(service.reserveNow(vehicleId, "marta", "tok_visa").id()).isNotEqualTo(reservationId);
     }
 
     @Test
@@ -87,6 +101,28 @@ class BookingReservationFacadeTest {
     @Test
     void reservingPutsTheVehicleInReserved() {
         assertThat(vehicles.findById(vehicleId)).map(Vehicle::status).hasValue(Vehicle.Status.RESERVED);
+    }
+
+    @Test
+    void expiringReleasesTheDepositAuthorizationExactlyOnce() {
+        facade.expire(reservationId);
+
+        verify(deposit, times(1)).release("sim_1");
+    }
+
+    @Test
+    void expiringTwiceFailsTheSecondTimeAndDoesNotReleaseTheDepositAgain() {
+        facade.expire(reservationId);
+
+        assertThatThrownBy(() -> facade.expire(reservationId)).isInstanceOf(IllegalStateException.class);
+        verify(deposit, times(1)).release("sim_1");
+    }
+
+    @Test
+    void unlockingConvertsWithoutReleasingTheDeposit() {
+        facade.markUnlocked(reservationId);
+
+        verify(deposit, never()).release(any());
     }
 
     enum Action { UNLOCK, EXPIRE }

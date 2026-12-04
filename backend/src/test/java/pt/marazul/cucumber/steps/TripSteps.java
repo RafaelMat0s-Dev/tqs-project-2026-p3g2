@@ -5,7 +5,7 @@ import io.cucumber.java.pt.Então;
 import io.cucumber.java.pt.Quando;
 import pt.marazul.booking.api.ReservationFacade;
 import pt.marazul.booking.api.ReservationView;
-import pt.marazul.booking.application.ReservationService;
+import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.VehicleRepository;
 import pt.marazul.booking.domain.Vehicle;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,7 +33,7 @@ public class TripSteps {
 
     private final ApiSteps api;
     private final MutableClock clock;
-    private final ReservationService reservations;
+    private final ReservationRepository reservationRepository;
     private final ReservationFacade facade;
     private final VehicleRepository vehicles;
     private final ReservationExpiryService expiry;
@@ -44,14 +44,14 @@ public class TripSteps {
     private UUID reservationId;
     private Instant start;
 
-    public TripSteps(ApiSteps api, MutableClock clock, ReservationService reservations, ReservationFacade facade,
+    public TripSteps(ApiSteps api, MutableClock clock, ReservationRepository reservationRepository, ReservationFacade facade,
                      VehicleRepository vehicles, ReservationExpiryService expiry,
                      FleetApi fleet, ApplicationEventPublisher events) {
         this.fleet = fleet;
         this.events = events;
         this.api = api;
         this.clock = clock;
-        this.reservations = reservations;
+        this.reservationRepository = reservationRepository;
         this.facade = facade;
         this.vehicles = vehicles;
         this.expiry = expiry;
@@ -62,7 +62,7 @@ public class TripSteps {
         vehicleId = FleetFixtures.availableVehicle(fleet, events, 80);
         start = at(hour, minute, 0);
         clock.set(start);
-        reservationId = reservations.reserve(vehicleId, guest(guest), start, start.plusSeconds(3600)).id();
+        reservationId = pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId, guest(guest), start);
     }
 
     @Quando("a/o {word} desbloqueia às {int}h{int} e {int} s")

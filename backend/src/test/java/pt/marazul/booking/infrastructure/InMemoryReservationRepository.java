@@ -24,7 +24,7 @@ public class InMemoryReservationRepository implements ReservationRepository {
                 .toList();
     }
 
-    @Override
+    // sem @Override: sai do porto na Task 6
     public List<Reservation> findActiveForGuest(String guestId, Instant startsAt, Instant endsAt) {
         return notExpired()
                 .filter(r -> r.guestId().equals(guestId))
@@ -45,7 +45,7 @@ public class InMemoryReservationRepository implements ReservationRepository {
                 .toList();
     }
 
-    @Override
+    // sem @Override: sai do porto na Task 6 (os testes usam insert/update)
     public Reservation save(Reservation reservation) {
         reservations.put(reservation.id(), reservation);
         return reservation;

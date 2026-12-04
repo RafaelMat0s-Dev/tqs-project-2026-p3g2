@@ -7,7 +7,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import pt.marazul.booking.api.ReservationFacade;
 import pt.marazul.booking.api.ReservationView;
-import pt.marazul.booking.application.ReservationService;
+import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.VehicleRepository;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.fleet.api.FleetApi;
@@ -26,7 +26,7 @@ import static org.awaitility.Awaitility.await;
 @Import(TestcontainersConfiguration.class)
 class ReservationExpiryIT {
     @Autowired
-    ReservationService reservations;
+    ReservationRepository reservations;
 
     @Autowired
     ReservationFacade facade;
@@ -47,7 +47,7 @@ class ReservationExpiryIT {
     void theScheduledTaskExpiresAReservationThatIsNotUnlockedAndFreesTheVehicle() {
         UUID vehicleId = FleetFixtures.availableVehicle(fleet, events, 80);
         Instant start = clock.instant().minus(Duration.ofMinutes(16));
-        UUID reservationId = reservations.reserve(vehicleId, "marta-" + UUID.randomUUID(), start, start.plusSeconds(3600)).id();
+        UUID reservationId = pt.marazul.support.ReservationFixtures.reserved(reservations, vehicles, vehicleId, "marta-" + UUID.randomUUID(), start);
 
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
             assertThat(facade.find(reservationId)).map(ReservationView::state).hasValue(ReservationView.State.EXPIRED);

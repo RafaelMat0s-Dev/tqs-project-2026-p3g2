@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import pt.marazul.booking.api.BookingReservationFacade;
+import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.application.VehicleRepository;
 import pt.marazul.booking.domain.Vehicle;
@@ -56,16 +57,16 @@ class TripControllerTest {
     VehicleRepository vehicles;
 
     @Autowired
-    ReservationService reservations;
+    ReservationRepository reservationRepository;
 
     private final String marta = "marta-" + UUID.randomUUID();
     private final String pedro = "pedro-" + UUID.randomUUID();
 
     private UUID reservationFor(String guestId, String startsAt) {
         UUID vehicleId = UUID.randomUUID();
-        vehicles.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
+        vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
         Instant start = Instant.parse(startsAt);
-        return reservations.reserve(vehicleId, guestId, start, start.plusSeconds(3600)).id();
+        return pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId, guestId, start);
     }
 
     private ResultActions unlock(Object reservationId, String guestId) throws Exception {

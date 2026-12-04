@@ -68,15 +68,16 @@ public class ApiSteps {
         guestToken = token;
     }
 
-    private static Response post(String path, String body, Map<String, String> cookies) {
+    private Response post(String path, String body, Map<String, String> cookies) {
         return withCsrf(body, cookies).post(path);
     }
 
-    private static RequestSpecification withCsrf(String body, Map<String, String> cookies) {
+    private RequestSpecification withCsrf(String body, Map<String, String> cookies) {
         Response csrf = given().get("/api/auth/csrf");
-        return given().cookies(csrf.getCookies()).cookies(cookies)
+        RequestSpecification request = given().cookies(csrf.getCookies()).cookies(cookies)
                 .header(csrf.jsonPath().getString("headerName"), csrf.jsonPath().getString("token"))
                 .contentType(ContentType.JSON).accept(ContentType.JSON).body(body);
+        return guestToken == null ? request : request.header("Authorization", "Bearer " + guestToken);
     }
 
     @Então("a resposta tem o estado {int}")
