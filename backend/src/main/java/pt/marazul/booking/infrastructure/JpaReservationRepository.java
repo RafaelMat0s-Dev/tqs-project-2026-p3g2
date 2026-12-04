@@ -51,6 +51,7 @@ public class JpaReservationRepository implements ReservationRepository {
 
     @Override
     public Reservation insert(Reservation reservation) {
+        jpa.lockVehicle(reservation.vehicleId());
         try {
             return jpa.saveAndFlush(new ReservationEntity(reservation)).toDomain();
         } catch (DataIntegrityViolationException e) {

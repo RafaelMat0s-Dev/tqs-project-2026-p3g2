@@ -6,7 +6,6 @@ import pt.marazul.booking.application.DepositRefused;
 import pt.marazul.payment.api.DepositDeclined;
 import pt.marazul.payment.api.PaymentFacade;
 
-// provisório: substituído na Task 5
 @Component
 public class PaymentDepositAdapter implements DepositPort {
     private final PaymentFacade payment;

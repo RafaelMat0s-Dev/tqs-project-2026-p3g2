@@ -23,4 +23,7 @@ public interface ReservationJpaRepository extends JpaRepository<ReservationEntit
     Optional<ReservationEntity> findFirstByGuestIdAndStatusNot(String guestId, Reservation.Status status);
 
     List<ReservationEntity> findByStatusAndStartsAtBefore(Reservation.Status status, Instant instant);
+
+    @Query(value = "select pg_advisory_xact_lock(hashtextextended(cast(:vehicleId as text), 0))", nativeQuery = true)
+    void lockVehicle(@Param("vehicleId") UUID vehicleId);
 }

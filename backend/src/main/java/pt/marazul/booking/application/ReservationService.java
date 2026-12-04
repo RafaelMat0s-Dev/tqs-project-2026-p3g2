@@ -2,6 +2,8 @@ package pt.marazul.booking.application;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.ReservationConflict;
 import pt.marazul.booking.domain.ReservationRuleViolation;
@@ -60,6 +62,10 @@ public class ReservationService {
     @Transactional
     public Reservation reserveNow(UUID vehicleId, String guestId, String paymentMethod) {
         BookingTermsPort.BookingTerms current = terms.current();
+        Instant start = clock.instant();
+        if (!reservations.findOverlapping(vehicleId, start, start.plus(current.maxDuration())).isEmpty()) {
+            throw new ReservationConflict("A bicicleta já está reservada nesse período.");
+        }
         Vehicle vehicle = vehicles.findById(vehicleId)
                 .orElseThrow(() -> new ReservationRuleViolation("BR1", "Veículo inexistente."));
         if (!VehicleSearch.isReservable(vehicle.status(), vehicle.batteryPercentage(), current.minimumBatteryPercentage())) {
@@ -80,8 +86,26 @@ public class ReservationService {
             throw new ReservationRuleViolation("BR9", "A pré-autorização da caução foi recusada.");
         }
         Reservation authorized = reservation.withAuthorization(authorizationId);
-        reservations.update(authorized);
-        vehicles.save(vehicle.withStatus(Vehicle.Status.RESERVED));
+        boolean compensatedByTransaction = TransactionSynchronizationManager.isSynchronizationActive();
+        if (compensatedByTransaction) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status == STATUS_ROLLED_BACK) {
+                        deposit.release(authorizationId);
+                    }
+                }
+            });
+        }
+        try {
+            reservations.update(authorized);
+            vehicles.save(vehicle.withStatus(Vehicle.Status.RESERVED));
+        } catch (RuntimeException failure) {
+            if (!compensatedByTransaction) {
+                deposit.release(authorizationId);
+            }
+            throw failure;
+        }
         return authorized;
     }
 

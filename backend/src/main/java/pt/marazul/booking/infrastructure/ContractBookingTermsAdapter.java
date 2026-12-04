@@ -5,7 +5,6 @@ import pt.marazul.booking.application.BookingTermsPort;
 import pt.marazul.contract.api.ContractFacade;
 import pt.marazul.contract.api.ContractView;
 
-// provisório: substituído na Task 5
 @Component
 public class ContractBookingTermsAdapter implements BookingTermsPort {
     private final ContractFacade contract;
