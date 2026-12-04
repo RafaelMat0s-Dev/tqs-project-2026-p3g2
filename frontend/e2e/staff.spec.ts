@@ -197,12 +197,31 @@ test.describe("página inicial do negócio", () => {
 
     await expect(page.getByRole("heading", { level: 2, name: "Escolha onde está." })).toBeInViewport();
     await page.getByRole("link", { name: "Praia da Ribeira" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Bicicletas disponíveis" })).toBeVisible();
+    await expect(page.getByLabel("Código pessoal")).toBeVisible();
     await expectAccessible(page);
 
     await page.goto("/#areas");
     await page.getByRole("link", { name: "Entrar na área da equipa" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  });
+});
+
+test.describe("@US-E6-01 a Marta sem sessão começa pela página inicial", () => {
+  test("escolhe o hub, entra com o código e vê as bicicletas", async ({ page }) => {
+    await page.route("**/api/auth/guest", (route) =>
+      route.fulfill({
+        json: { token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" },
+      }),
+    );
+    await page.goto("/");
+
+    await page.getByRole("link", { name: "Hotel Alvina Mar" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+    await page.getByLabel("Código pessoal").fill("CODIGO-DE-TESTE");
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Bicicletas disponíveis" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Bicicletas disponíveis" })).toContainText("B-03");
   });
 });
 
