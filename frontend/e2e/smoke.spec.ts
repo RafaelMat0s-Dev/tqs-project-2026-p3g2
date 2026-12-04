@@ -36,6 +36,19 @@ test.describe("@smoke esqueleto da aplicação", () => {
     expect(overflow).toBe(false);
   });
 
+  test("a barra global cabe no ecrã e os seus controlos recebem o clique", async ({ page }) => {
+    await page.goto("/");
+    const banner = page.getByRole("banner");
+    const width = page.viewportSize()?.width ?? 0;
+
+    for (const name of ["Entrar", "Área reservada"]) {
+      const box = await banner.getByRole("link", { name }).boundingBox();
+      expect((box?.x ?? -1) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    }
+    await banner.getByRole("link", { name: "Área reservada" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
+  });
+
   test("a página de entrada não tem violações de acessibilidade", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
