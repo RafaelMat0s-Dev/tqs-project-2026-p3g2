@@ -47,8 +47,8 @@ describe("SearchPage", () => {
       "listitem",
     );
     expect(items.map((item) => item.textContent)).toEqual([
-      "B-30CARGOBateria 90 %",
-      "B-17E_BIKEBateria 25 %",
+      "B-30CARGOBateria 90 %Reservar",
+      "B-17E_BIKEBateria 25 %Reservar",
     ]);
     expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles`, expect.anything());
   });

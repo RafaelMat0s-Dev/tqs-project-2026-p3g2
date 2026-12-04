@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { type AvailableVehicle, searchHubVehicles } from "../api/vehicles";
 import { hubName } from "../data/hubs";
 import "./SearchPage.css";
@@ -65,12 +65,13 @@ function HubSearch({ hubId }: { hubId: string }) {
           ))}
         </select>
       </div>
-      <SearchResult state={state} />
+      <SearchResult state={state} hubId={hubId} />
     </>
   );
 }
 
-function SearchResult({ state }: { state: SearchState }) {
+function SearchResult({ state, hubId }: { state: SearchState; hubId: string }) {
+  const navigate = useNavigate();
   if (state.kind === "loading") {
     return <p role="status">A procurar bicicletas…</p>;
   }
@@ -91,6 +92,17 @@ function SearchResult({ state }: { state: SearchState }) {
           <span className="search-code">{vehicle.code}</span>
           <span>{vehicle.type}</span>
           <span>Bateria {vehicle.batteryPercentage} %</span>
+          <button
+            type="button"
+            aria-label={`Reservar a ${vehicle.code}`}
+            onClick={() =>
+              void navigate(`/hubs/${hubId}/bicicletas/${vehicle.id}/reservar`, {
+                state: { vehicle, hubName: hubName(hubId) },
+              })
+            }
+          >
+            Reservar
+          </button>
         </li>
       ))}
     </ul>

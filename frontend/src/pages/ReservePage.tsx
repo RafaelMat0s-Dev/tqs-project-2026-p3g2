@@ -1,3 +1,112 @@
+import { useEffect, useState } from "react";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
+import { ApiError } from "../api/client";
+import { formatCents } from "../api/contract";
+import { type BookingTerms, createBooking, getBookingTerms } from "../api/bookings";
+import type { AvailableVehicle } from "../api/vehicles";
+import { clearSession } from "../auth/session";
+import "./ReservePage.css";
+
+interface ReserveState {
+  vehicle: AvailableVehicle;
+  hubName: string;
+}
+
+const RULE_MESSAGES: Record<string, string> = {
+  BR1: "Esta bicicleta já não está disponível para reservar (BR1).",
+  BR7: "Outra pessoa acabou de reservar esta bicicleta (BR7).",
+  BR8: "Já tem uma reserva ou viagem ativa (BR8).",
+  BR9: "O cartão recusou a pré-autorização da caução (BR9).",
+};
+
+function bookingError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.rule !== undefined && RULE_MESSAGES[error.rule] !== undefined) {
+      return RULE_MESSAGES[error.rule];
+    }
+    if (error.rule !== undefined && error.problem.detail !== undefined) {
+      return error.problem.detail;
+    }
+  }
+  return "Não foi possível reservar. Tente novamente.";
+}
+
 export function ReservePage() {
-  return null; // SCRUM-28 Task 7
+  const { hubId = "" } = useParams();
+  const state = useLocation().state as ReserveState | null;
+  if (state === null || state === undefined) {
+    return <Navigate to={`/hubs/${hubId}/bicicletas`} replace />;
+  }
+  return <ReserveForm hubId={hubId} vehicle={state.vehicle} hubName={state.hubName} />;
+}
+
+function ReserveForm({ hubId, vehicle, hubName }: { hubId: string; vehicle: AvailableVehicle; hubName: string }) {
+  const navigate = useNavigate();
+  const [terms, setTerms] = useState<BookingTerms | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getBookingTerms()
+      .then((loaded) => active && setTerms(loaded))
+      .catch(() => active && setError("Não foi possível carregar as condições da reserva."));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function confirm() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const booking = await createBooking(vehicle.id);
+      void navigate(`/reservas/${encodeURIComponent(booking.id)}`);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        clearSession();
+        void navigate("/login", { replace: true });
+        return;
+      }
+      setError(bookingError(failure));
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <h1>Reservar a {vehicle.code}</h1>
+      <p>
+        {vehicle.type} no hub <strong>{hubName}</strong>.
+      </p>
+      <div className="card reserve-form" aria-busy={submitting}>
+        {terms !== null && (
+          <>
+            <p>
+              A caução de {formatCents(terms.depositCents)} é pré-autorizada e libertada se não levantar a
+              bicicleta em {terms.pickupWindowMinutes} minutos.
+            </p>
+            <div className="reserve-actions">
+              <button type="button" disabled={submitting} onClick={() => void confirm()}>
+                Confirmar reserva
+              </button>
+              <button
+                type="button"
+                className="reserve-back"
+                disabled={submitting}
+                onClick={() => void navigate(`/hubs/${hubId}/bicicletas`)}
+              >
+                Voltar
+              </button>
+            </div>
+          </>
+        )}
+        {error !== null && (
+          <p role="alert" className="reserve-error">
+            {error}
+          </p>
+        )}
+      </div>
+    </>
+  );
 }

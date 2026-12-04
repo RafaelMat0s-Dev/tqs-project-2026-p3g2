@@ -1,3 +1,5 @@
+import { apiFetch } from "./client";
+
 export interface Booking {
   id: string;
   vehicleId: string;
@@ -16,15 +18,13 @@ export interface BookingTerms {
 }
 
 export function getBookingTerms(): Promise<BookingTerms> {
-  throw new Error("SCRUM-28 Task 7");
+  return apiFetch<BookingTerms>("/api/bookings/terms");
 }
 
 export function createBooking(vehicleId: string): Promise<Booking> {
-  void vehicleId;
-  throw new Error("SCRUM-28 Task 7");
+  return apiFetch<Booking>("/api/bookings", { method: "POST", body: JSON.stringify({ vehicleId }) });
 }
 
 export function getBooking(id: string): Promise<Booking> {
-  void id;
-  throw new Error("SCRUM-28 Task 7");
+  return apiFetch<Booking>(`/api/bookings/${encodeURIComponent(id)}`);
 }
