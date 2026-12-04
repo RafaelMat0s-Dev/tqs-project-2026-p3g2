@@ -54,11 +54,21 @@ function ReserveForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function redirectIfUnauthorized(failure: unknown): boolean {
+    if (!(failure instanceof ApiError && failure.status === 401)) return false;
+    clearSession();
+    void navigate("/login", { replace: true });
+    return true;
+  }
+
   useEffect(() => {
     let active = true;
     getBookingTerms()
       .then((loaded) => active && setTerms(loaded))
-      .catch(() => active && setError("Não foi possível carregar as condições da reserva."));
+      .catch((failure) => {
+        if (!active) return;
+        if (!redirectIfUnauthorized(failure)) setError("Não foi possível carregar as condições da reserva.");
+      });
     return () => {
       active = false;
     };
@@ -71,11 +81,7 @@ function ReserveForm({
       const booking = await createBooking(vehicle.id);
       void navigate(`/reservas/${encodeURIComponent(booking.id)}`);
     } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 401) {
-        clearSession();
-        void navigate("/login", { replace: true });
-        return;
-      }
+      if (redirectIfUnauthorized(failure)) return;
       setError(bookingError(failure));
       setSubmitting(false);
     }
