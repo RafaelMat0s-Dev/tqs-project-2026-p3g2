@@ -13,6 +13,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
@@ -60,6 +61,9 @@ class LocationControllerTest {
 
     @MockitoBean
     StaffAccountService staffAccounts;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
 
     private final String suffix = UUID.randomUUID().toString().substring(0, 8);
     private final String hotel = "hotel-alvina-mar-" + suffix;
