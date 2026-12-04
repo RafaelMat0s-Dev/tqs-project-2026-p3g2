@@ -10,6 +10,8 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ReservationPage } from "./pages/ReservationPage";
+import { ReservePage } from "./pages/ReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
@@ -92,6 +94,22 @@ export function App() {
             element={
               <RequireGuestSession>
                 <SearchPage />
+              </RequireGuestSession>
+            }
+          />
+          <Route
+            path="/hubs/:hubId/bicicletas/:vehicleId/reservar"
+            element={
+              <RequireGuestSession>
+                <ReservePage />
+              </RequireGuestSession>
+            }
+          />
+          <Route
+            path="/reservas/:reservationId"
+            element={
+              <RequireGuestSession>
+                <ReservationPage />
               </RequireGuestSession>
             }
           />
