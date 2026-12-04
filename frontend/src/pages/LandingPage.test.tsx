@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { isStaffAccount } from "../api/staff";
 import { saveSession } from "../auth/session";
-import { fakeApi, renderAt, SOFIA } from "../test/fakeApi";
+import { fakeApi, problem, renderAt, SOFIA } from "../test/fakeApi";
 
 describe("LandingPage", () => {
   it("apresenta o serviço e as secções do negócio", () => {
@@ -28,6 +28,28 @@ describe("LandingPage", () => {
     expect(
       within(screen.getByRole("list", { name: "O MarAzul em números" })).getAllByRole("listitem"),
     ).toHaveLength(3);
+  });
+
+  it("enquanto verifica o serviço diz API a verificar e depois API disponível", async () => {
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.getByRole("status")).toHaveTextContent("API a verificar");
+    expect(await screen.findByText("API disponível")).toHaveAttribute("role", "status");
+  });
+
+  it("com a API a falhar o estado do serviço diz API indisponível", async () => {
+    fakeApi({ "GET /actuator/health": () => problem(503) });
+    renderAt("/");
+
+    expect(await screen.findByText("API indisponível")).toHaveAttribute("role", "status");
+  });
+
+  it("com a API a responder DOWN o estado do serviço diz API indisponível", async () => {
+    fakeApi({ "GET /actuator/health": () => Response.json({ status: "DOWN" }) });
+    renderAt("/");
+
+    expect(await screen.findByText("API indisponível")).toBeInTheDocument();
   });
 
   it("o hóspede escolhe o hub e vê as bicicletas desse hub", async () => {
