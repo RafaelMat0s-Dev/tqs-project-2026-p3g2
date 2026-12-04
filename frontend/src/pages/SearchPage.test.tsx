@@ -143,7 +143,7 @@ describe("SearchPage: reservar (SCRUM-28)", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Reservar a B-17" }));
 
-    const [path, state] = screen.getByTestId("loc").textContent!.split("|");
+    const [path, state] = (screen.getByTestId("loc").textContent ?? "").split("|");
     expect(path).toBe(`/hubs/${HUB}/bicicletas/v17/reservar`);
     expect(JSON.parse(state)).toEqual({ vehicle: B17, hubName: "Hotel Alvina Mar" });
   });
