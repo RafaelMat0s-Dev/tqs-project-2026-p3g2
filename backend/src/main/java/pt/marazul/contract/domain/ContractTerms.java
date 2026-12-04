@@ -16,6 +16,7 @@ public record ContractTerms(
         int slaNormalHours,
         int minimumBatteryPercentage,
         int pickupWindowMinutes,
+        int maxDurationMinutes,
         int minimumAge,
         int adultAge,
         int consumptionHundredthsPerKm,
@@ -39,6 +40,10 @@ public record ContractTerms(
         require(consumptionHundredthsPerKm >= 0, "BR2", "O consumo por km não pode ser negativo.");
         require(consumptionHundredthsPerClimbMeter >= 0, "BR2",
                 "O consumo por metro de subida não pode ser negativo.");
+    }
+
+    public Duration maxDuration() {
+        throw new UnsupportedOperationException("skeleton");
     }
 
     public Duration pickupWindow() {

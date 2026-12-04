@@ -72,6 +72,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("sla_normal_hours"),
                         rs.getInt("minimum_battery_percentage"),
                         rs.getInt("pickup_window_minutes"),
+                        0, // skeleton: the implementer reads max_duration_minutes
                         rs.getInt("minimum_age"),
                         rs.getInt("adult_age"),
                         rs.getInt("consumption_hundredths_per_km"),

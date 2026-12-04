@@ -39,5 +39,6 @@ class ServiceContractFacadeTest {
     @Test
     void thePickupWindowComesFromTheVersionInForce() {
         assertThat(facadeAt(NOW).pickupWindow()).isEqualTo(Duration.ofMinutes(15));
+        assertThat(facadeAt(NOW).current().maxDuration()).isEqualTo(Duration.ofMinutes(240));
     }
 }

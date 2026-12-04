@@ -69,7 +69,7 @@ public class ContractController {
         ContractTerms toTerms() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaHighHours, slaNormalHours,
-                    minimumBatteryPercentage, pickupWindowMinutes, minimumAge, adultAge,
+                    minimumBatteryPercentage, pickupWindowMinutes, 0, minimumAge, adultAge,
                     consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter);
         }
     }

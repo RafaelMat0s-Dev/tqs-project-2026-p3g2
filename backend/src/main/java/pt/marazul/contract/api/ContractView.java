@@ -20,6 +20,7 @@ public record ContractView(
         int slaNormalHours,
         int minimumBatteryPercentage,
         int pickupWindowMinutes,
+        int maxDurationMinutes,
         int minimumAge,
         int adultAge,
         int consumptionHundredthsPerKm,
@@ -31,8 +32,12 @@ public record ContractView(
                 terms.perMinuteCents(), terms.depositCents(), terms.surchargePerMinuteCents(),
                 terms.surchargeToleranceMinutes(), terms.surchargeCapCents(), terms.slaCriticalHours(),
                 terms.slaHighHours(), terms.slaNormalHours(), terms.minimumBatteryPercentage(),
-                terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge(),
+                terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                 terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter());
+    }
+
+    public Duration maxDuration() {
+        throw new UnsupportedOperationException("skeleton");
     }
 
     public Duration pickupWindow() {
