@@ -240,7 +240,28 @@ describe("publicar uma nova versão do contrato", () => {
       pickupWindowMinutes: 15,
       minimumAge: 16,
       adultAge: 18,
+      consumptionHundredthsPerKm: 150,
+      consumptionHundredthsPerClimbMeter: 6,
     });
+  });
+
+  it("reenvia os campos do contrato que o formulário não mostra", async () => {
+    const fetchMock = fakeApi(
+      {
+        "GET /api/contract": () => Response.json({ ...CONTRACT_V1, maxDurationMinutes: 240 }),
+        "PUT /api/contract": () => Response.json(PUBLISHED_V2, { status: 201 }),
+      },
+      SOFIA,
+    );
+    renderAt("/painel/contrato");
+    await screen.findByRole("form", { name: "Publicar nova versão" });
+
+    await fillAndPublish({ "Preço por minuto (€)": "0,08" });
+
+    await screen.findByText(/Versão 2 publicada/);
+    const body = publishedBody(fetchMock);
+    expect(body).toMatchObject({ maxDurationMinutes: 240, perMinuteCents: 8 });
+    expect(body).not.toHaveProperty("version");
   });
 
   it("depois de publicar mostra a mensagem de sucesso e a versão nova", async () => {
@@ -267,7 +288,7 @@ describe("publicar uma nova versão do contrato", () => {
 
   it.each([
     [400, undefined, "Os dados enviados não são válidos. Verifique os campos e tente de novo."],
-    [403, undefined, "Só a administradora pode publicar uma nova versão do contrato."],
+    [403, undefined, "Sem permissão para publicar. Só a administradora pode publicar uma nova versão do contrato."],
     [
       409,
       "BR10",
