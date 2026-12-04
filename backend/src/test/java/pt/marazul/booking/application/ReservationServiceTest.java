@@ -215,4 +215,70 @@ class ReservationServiceTest {
         assertThat(reservations.findActiveForGuest("marta")).isEmpty();
         assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.AVAILABLE);
     }
+
+    // --- D7: sobreposição ativa (BR7) antes da BR1 ---
+
+    @Test
+    void br7ActiveOverlappingReservationOnAReservedVehicleIsA409BeforeBr1AndNeverPreAuthorizes() {
+        service = serviceWithTerms();
+        givenVehicle(80, Vehicle.Status.RESERVED);
+        reservations.save(new Reservation(UUID.randomUUID(), vehicleId, "rui", NOW.minusSeconds(60), NOW.plusSeconds(840),
+                NOW.plusSeconds(14340), Reservation.Status.RESERVED, 2500, "sim_1", 1));
+
+        assertThatThrownBy(() -> service.reserveNow(vehicleId, "marta", "tok_visa"))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class, e -> assertThat(e.rule()).isEqualTo("BR7"));
+        verify(deposit, never()).preAuthorize(any(), org.mockito.ArgumentMatchers.anyLong(), any());
+    }
+
+    // --- compensação da caução (D6): libertar se a transação não chegar ao commit ---
+
+    private ReservationService serviceWhoseFleetFailsOnReserve() {
+        VehicleRepository failing = new InMemoryVehicleRepository() {
+            @Override
+            public void save(Vehicle vehicle) {
+                if (vehicle.status() == Vehicle.Status.RESERVED) {
+                    throw new IllegalStateException("frota indisponível");
+                }
+                super.save(vehicle);
+            }
+        };
+        failing.save(new Vehicle(vehicleId, "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
+        return new ReservationService(failing, reservations, () -> 25, deposit, eligibility, () -> terms, clock);
+    }
+
+    private void completeSynchronizations(int status) {
+        org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+                .forEach(s -> s.afterCompletion(status));
+    }
+
+    @Test
+    void depositIsReleasedOnceWhenTheFleetFailsAfterPreAuthorizationAndTheTransactionRollsBack() {
+        service = serviceWhoseFleetFailsOnReserve();
+        when(deposit.preAuthorize("marta", 2500, "tok_visa")).thenReturn("sim_1");
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            assertThatThrownBy(() -> service.reserveNow(vehicleId, "marta", "tok_visa"))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("frota indisponível");
+            completeSynchronizations(org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(deposit, org.mockito.Mockito.times(1)).release("sim_1");
+    }
+
+    @Test
+    void depositIsKeptWhenTheTransactionCommits() {
+        service = serviceWithTerms();
+        when(deposit.preAuthorize("marta", 2500, "tok_visa")).thenReturn("sim_1");
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.reserveNow(vehicleId, "marta", "tok_visa");
+            completeSynchronizations(org.springframework.transaction.support.TransactionSynchronization.STATUS_COMMITTED);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(deposit, never()).release(any());
+    }
 }
