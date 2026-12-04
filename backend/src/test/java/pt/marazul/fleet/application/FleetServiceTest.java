@@ -2,7 +2,12 @@ package pt.marazul.fleet.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -16,6 +21,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.LoggerFactory;
 import pt.marazul.fleet.domain.Vehicle;
 import pt.marazul.fleet.domain.VehicleStatus;
 import pt.marazul.shared.domain.BusinessRuleConflict;
@@ -262,22 +268,54 @@ class FleetServiceTest {
 
     @ParameterizedTest
     @EnumSource(VehicleStatus.class)
-    void countByStatusCountsOnlyThatStatus(VehicleStatus status) {
-        for (VehicleStatus s : VehicleStatus.values()) {
-            vehicles.seed("B-" + (10 + s.ordinal()), "sao-bras", s);
-        }
+    void snapshotCountsEachStatusAndZeroForStatusesWithoutVehicles(VehicleStatus status) {
+        vehicles.seed("B-10", "sao-bras", status);
         vehicles.seed("B-99", "praia-da-ribeira", status);
 
-        assertThat(service.countByStatus(status)).isEqualTo(2);
+        FleetSnapshot snapshot = service.snapshot();
+
+        assertThat(snapshot.count(status)).isEqualTo(2);
+        for (VehicleStatus other : VehicleStatus.values()) {
+            if (other != status) {
+                assertThat(snapshot.count(other)).isZero();
+            }
+        }
     }
 
     @ParameterizedTest(name = "mínimo do contrato {0} %: {1} baixas")
     @CsvSource({"25,1", "26,2", "24,0"})
-    void countLowBatteryUsesTheContractMinimum(int minimum, int expected) {
+    void snapshotLowBatteryUsesTheContractMinimum(int minimum, int expected) {
         FleetService withMinimum = new FleetService(vehicles, () -> minimum);
         withMinimum.applyReading(vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE).code(), 24, T);
         withMinimum.applyReading(vehicles.seed("B-25", "sao-bras", VehicleStatus.AVAILABLE).code(), 25, T);
 
-        assertThat(withMinimum.countLowBattery()).isEqualTo(expected);
+        assertThat(withMinimum.snapshot().lowBattery()).isEqualTo(expected);
+    }
+
+    @Test
+    void listLogsFilterCountAndRuleWithoutPersonalData() {
+        Logger logger = (Logger) LoggerFactory.getLogger(FleetService.class);
+        Level previous = logger.getLevel();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.setLevel(Level.DEBUG);
+        logger.addAppender(appender);
+        try {
+            vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE);
+            service.applyReading("B-24", 24, T);
+
+            service.list(Optional.of(VehicleStatus.AVAILABLE), Optional.of("sao-bras"), true);
+
+            assertThat(appender.list).hasSize(1);
+            ILoggingEvent event = appender.list.get(0);
+            assertThat(event.getKeyValuePairs()).extracting(kv -> kv.key, kv -> String.valueOf(kv.value))
+                    .containsExactlyInAnyOrder(
+                            tuple("status", "AVAILABLE"), tuple("hub", "sao-bras"),
+                            tuple("lowBattery", "true"), tuple("rule", "BR1"), tuple("count", "1"));
+            assertThat(event.getFormattedMessage()).doesNotContain("B-24").doesNotContain("@");
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(previous);
+        }
     }
 }
