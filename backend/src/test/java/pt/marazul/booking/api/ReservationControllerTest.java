@@ -59,6 +59,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReservationControllerTest {
     private static final Instant NOW = Instant.parse("2026-11-20T09:00:00Z");
     private static final String MARTA_TOKEN = "Bearer sessao-da-marta";
+    private static final BookingTermsPort.BookingTerms CONTRACT_TERMS =
+            new BookingTermsPort.BookingTerms(25, Duration.ofMinutes(15), Duration.ofMinutes(240), 2500, 1);
+    private static final java.util.concurrent.atomic.AtomicReference<BookingTermsPort.BookingTerms> TERMS =
+            new java.util.concurrent.atomic.AtomicReference<>(CONTRACT_TERMS);
     private static final String RUI_TOKEN = "Bearer sessao-do-rui";
 
     /** Relógio fixo no passado e termos do contrato (25 %, 15 min, 240 min, 25 €). */
@@ -71,7 +75,7 @@ class ReservationControllerTest {
 
         @Bean
         BookingTermsPort bookingTermsPort() {
-            return () -> new BookingTermsPort.BookingTerms(25, Duration.ofMinutes(15), Duration.ofMinutes(240), 2500, 1);
+            return () -> TERMS.get();
         }
     }
 
@@ -91,6 +95,7 @@ class ReservationControllerTest {
 
     @BeforeEach
     void setUp() {
+        TERMS.set(CONTRACT_TERMS);
         when(guestLogin.session("sessao-da-marta")).thenReturn(Optional.of(session(marta, "Marta")));
         when(guestLogin.session("sessao-do-rui")).thenReturn(Optional.of(session(rui, "Rui")));
         when(deposit.preAuthorize(any(), anyLong(), any())).thenReturn("sim_1");
@@ -290,5 +295,48 @@ class ReservationControllerTest {
         mvc.perform(get("/api/bookings/{id}", reservationOf(marta).id()).with(user("rui.sampaio").roles("COORDINATOR")))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    // --- GET /api/bookings/terms ---
+
+    @Test
+    void theGuestReadsTheContractTerms() throws Exception {
+        mvc.perform(get("/api/bookings/terms").header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.depositCents").value(2500))
+                .andExpect(jsonPath("$.pickupWindowMinutes").value(15))
+                .andExpect(jsonPath("$.maxDurationMinutes").value(240));
+    }
+
+    @Test
+    void theTermsComeFromThePortAndAreNotConstants() throws Exception {
+        TERMS.set(new BookingTermsPort.BookingTerms(30, Duration.ofMinutes(10), Duration.ofMinutes(180), 4000, 2));
+
+        mvc.perform(get("/api/bookings/terms").header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.depositCents").value(4000))
+                .andExpect(jsonPath("$.pickupWindowMinutes").value(10))
+                .andExpect(jsonPath("$.maxDurationMinutes").value(180));
+    }
+
+    @Test
+    void readingTheTermsWithoutATokenIs401() throws Exception {
+        mvc.perform(get("/api/bookings/terms")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void staffCannotReadTheTermsAndGets403() throws Exception {
+        mvc.perform(get("/api/bookings/terms").with(user("rui.sampaio").roles("COORDINATOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theLiteralTermsRouteDoesNotSwallowTheIdRoute() throws Exception {
+        mvc.perform(get("/api/bookings/{id}", reservationOf(marta).id()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/bookings/terms").header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(jsonPath("$.id").doesNotExist())
+                .andExpect(jsonPath("$.depositCents").value(2500));
     }
 }

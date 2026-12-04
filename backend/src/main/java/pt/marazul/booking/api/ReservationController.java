@@ -38,6 +38,11 @@ public class ReservationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response(reservation));
     }
 
+    @GetMapping("/terms")
+    public BookingTermsResponse terms() {
+        throw new UnsupportedOperationException("SCRUM-28 D10");
+    }
+
     @GetMapping("/{id}")
     public ReservationResponse get(@PathVariable UUID id, Authentication authentication) {
         return service.find(id).filter(r -> r.guestId().equals(authentication.getName()))
@@ -56,6 +61,8 @@ public class ReservationController {
         return new ReservationResponse(r.id(), r.vehicleId(), service.vehicleCode(r.vehicleId()), r.status().name(),
                 r.startsAt(), r.expiresAt(), r.endsAt(), r.depositCents());
     }
+
+    public record BookingTermsResponse(long depositCents, int pickupWindowMinutes, int maxDurationMinutes) { }
 
     public record ReservationRequest(@NotNull UUID vehicleId, String paymentMethod) { }
 

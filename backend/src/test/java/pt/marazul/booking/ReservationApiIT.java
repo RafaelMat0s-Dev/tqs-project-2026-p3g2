@@ -29,6 +29,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import pt.marazul.contract.api.ContractFacade;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
 import pt.marazul.identity.api.IdentityController;
@@ -63,6 +64,7 @@ class ReservationApiIT {
 
     @Autowired MockMvc mvc;
     @Autowired FleetApi fleet;
+    @Autowired ContractFacade contracts;
     @Autowired ApplicationEventPublisher events;
     @Autowired GuestDirectory directory;
     @Autowired CodeHasher hasher;
@@ -260,5 +262,12 @@ class ReservationApiIT {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("Reserva não encontrada."));
+    }
+
+    @Test
+    void theGuestReadsTheDepositOfTheContractInForce() throws Exception {
+        mvc.perform(get("/api/bookings/terms").header(AUTHORIZATION, bearer(marta())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.depositCents").value(contracts.current().depositCents()));
     }
 }
