@@ -39,6 +39,7 @@ public class ReservationService {
 
     @Transactional
     public Reservation reserveNow(UUID vehicleId, String guestId, String paymentMethod) {
+        reservations.lockVehicle(vehicleId);
         BookingTermsPort.BookingTerms current = terms.current();
         Instant start = clock.instant();
         if (!reservations.findOverlapping(vehicleId, start, start.plus(current.maxDuration())).isEmpty()) {

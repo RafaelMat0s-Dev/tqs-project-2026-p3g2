@@ -41,12 +41,11 @@ public class JpaReservationRepository implements ReservationRepository {
 
     @Override
     public void lockVehicle(UUID vehicleId) {
-        // esqueleto (D12): o implementador liga jpa.lockVehicle(vehicleId)
+        jpa.lockVehicle(vehicleId);
     }
 
     @Override
     public Reservation insert(Reservation reservation) {
-        jpa.lockVehicle(reservation.vehicleId());
         try {
             return jpa.saveAndFlush(new ReservationEntity(reservation)).toDomain();
         } catch (DataIntegrityViolationException e) {
