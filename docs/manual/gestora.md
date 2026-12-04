@@ -24,7 +24,8 @@ Origem: US-E2-01 · SCRUM-25 (contrato base) e US-E1-01 · SCRUM-21 (contas de s
 
 | Ação | Disponível? | Como |
 | :- | :- | :- |
-| Consultar o contrato em vigor e as versões anteriores | Sim | Painel, «Contrato»; pela API, `GET /api/contract` |
+| Consultar o contrato em vigor | Sim | Painel, «Contrato»; pela API, `GET /api/contract` |
+| Consultar versões anteriores do contrato | Só pela API | `GET /api/contract/versions/{n}`; o painel só mostra a versão em vigor |
 | Publicar uma nova versão do contrato | Não | Só a administradora ([como](administradora.md#publicar-uma-nova-versão-do-contrato)) |
 | Ver o painel da frota ou gerir bicicletas | Não | A API de bicicletas devolve 403; o painel não mostra a frota a este papel |
 | Indicadores do serviço | Ainda não existe | Chega com a US-E11-01 |

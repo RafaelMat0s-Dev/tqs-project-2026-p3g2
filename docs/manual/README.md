@@ -43,7 +43,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Registar, ativar, desativar e abater bicicletas (`/api/vehicles`) | Operador ou Técnico | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
 | Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
-| Criar reservas (`/api/bookings`) | Hóspede com sessão | [Hóspede](hospede.md#desbloquear-uma-reserva) |
+| Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
 Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (US-E10) e os indicadores do serviço (US-E11).
 
@@ -65,7 +65,7 @@ Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (
 | Termo | Significado |
 | :- | :- |
 | Hub | Local onde as bicicletas ficam guardadas, por exemplo «Hotel Alvina Mar», «Praia da Ribeira» ou «São Brás» |
-| Caução | Valor de garantia definido no contrato; é libertado, por exemplo, quando uma reserva expira sem ser desbloqueada |
+| Caução | Valor de garantia definido no contrato (regra BR9). A pré-autorização e a libertação ainda não estão implementadas; chegam com a US-E6-02 e a US-E9-01 |
 | Janela de levantamento | Tempo, a contar do início da reserva, em que o hóspede pode desbloquear a bicicleta; o valor está no contrato (regra BR6) |
 | BR1 | Só se reserva uma bicicleta «Disponível» com a bateria igual ou superior ao mínimo do contrato |
 | BR13 | O código do hóspede vale do check-in até 2 horas depois do check-out |
