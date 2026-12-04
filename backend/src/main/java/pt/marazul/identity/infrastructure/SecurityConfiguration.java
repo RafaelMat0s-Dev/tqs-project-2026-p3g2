@@ -19,6 +19,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
@@ -45,7 +46,7 @@ public class SecurityConfiguration {
     static final String GUEST_SEARCH_ENDPOINT = "/api/hubs/*/vehicles";
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
-            "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**"
+            "/api/trips", "/api/trips/**", "/api/telemetry/**"
     };
 
     @Bean
@@ -73,6 +74,8 @@ public class SecurityConfiguration {
                         .requestMatchers(GUEST_LOGIN_ENDPOINTS).permitAll()
                         .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("GUEST")
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/*").hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINT).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
@@ -88,7 +91,10 @@ public class SecurityConfiguration {
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
                 .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin,
-                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT)),
+                        new OrRequestMatcher(
+                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT),
+                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/bookings"),
+                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/bookings/*"))),
                         JwtAuthenticationFilter.class);
         return http.build();
     }

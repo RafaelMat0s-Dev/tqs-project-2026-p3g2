@@ -58,7 +58,7 @@ public class FleetVehicleRepository implements VehicleRepository {
     }
 
     private static Vehicle toVehicle(VehicleView v) {
-        return new Vehicle(v.id(), null, v.baseHubCode(), v.type(),
+        return new Vehicle(v.id(), v.code(), v.baseHubCode(), v.type(),
                 v.batteryPercentage() == null ? 0 : v.batteryPercentage(),
                 Vehicle.Status.valueOf(v.status().name()));
     }

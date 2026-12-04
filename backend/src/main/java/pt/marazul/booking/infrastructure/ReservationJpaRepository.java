@@ -15,11 +15,6 @@ public interface ReservationJpaRepository extends JpaRepository<ReservationEntit
     List<ReservationEntity> findActiveOverlapping(@Param("vehicleId") UUID vehicleId,
                                                   @Param("startsAt") Instant startsAt, @Param("endsAt") Instant endsAt);
 
-    @Query("select r from ReservationEntity r where r.guestId = :guestId and r.status <> 'EXPIRED' "
-            + "and r.startsAt < :endsAt and :startsAt < r.endsAt")
-    List<ReservationEntity> findActiveOverlappingForGuest(@Param("guestId") String guestId,
-                                                          @Param("startsAt") Instant startsAt, @Param("endsAt") Instant endsAt);
-
     Optional<ReservationEntity> findFirstByGuestIdAndStatusNot(String guestId, Reservation.Status status);
 
     List<ReservationEntity> findByStatusAndStartsAtBefore(Reservation.Status status, Instant instant);

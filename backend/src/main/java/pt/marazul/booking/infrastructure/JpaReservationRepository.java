@@ -29,11 +29,6 @@ public class JpaReservationRepository implements ReservationRepository {
     }
 
     @Override
-    public List<Reservation> findActiveForGuest(String guestId, Instant startsAt, Instant endsAt) {
-        return jpa.findActiveOverlappingForGuest(guestId, startsAt, endsAt).stream().map(ReservationEntity::toDomain).toList();
-    }
-
-    @Override
     public Optional<Reservation> findById(UUID id) {
         return jpa.findById(id).map(ReservationEntity::toDomain);
     }
@@ -42,11 +37,6 @@ public class JpaReservationRepository implements ReservationRepository {
     public List<Reservation> findReservedStartedBefore(Instant instant) {
         return jpa.findByStatusAndStartsAtBefore(Reservation.Status.RESERVED, instant).stream()
                 .map(ReservationEntity::toDomain).toList();
-    }
-
-    @Override
-    public Reservation save(Reservation reservation) {
-        return jpa.save(new ReservationEntity(reservation)).toDomain();
     }
 
     @Override
@@ -73,7 +63,7 @@ public class JpaReservationRepository implements ReservationRepository {
 
     @Override
     public void update(Reservation reservation) {
-        save(reservation);
+        jpa.save(new ReservationEntity(reservation));
     }
 
     @Override

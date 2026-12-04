@@ -37,28 +37,6 @@ public class ReservationService {
         this.minimumBattery = minimumBattery;
     }
 
-    public Reservation reserve(UUID vehicleId, String guestId, Instant startsAt, Instant endsAt) {
-        if (!startsAt.isBefore(endsAt)) {
-            throw new ReservationRuleViolation("BR7", "O período da reserva é inválido.");
-        }
-        Vehicle vehicle = vehicles.findById(vehicleId)
-                .orElseThrow(() -> new ReservationRuleViolation("BR1", "Veículo inexistente."));
-        if (!reservations.findOverlapping(vehicleId, startsAt, endsAt).isEmpty()) {
-            throw new ReservationConflict("O veículo já está reservado nesse período.");
-        }
-        if (!VehicleSearch.isReservable(vehicle.status(), vehicle.batteryPercentage(), minimumBattery.minimumBatteryPercentage())) {
-            throw new ReservationRuleViolation("BR1", "O veículo não está disponível ou não tem bateria suficiente.");
-        }
-        if (!reservations.findActiveForGuest(guestId, startsAt, endsAt).isEmpty()) {
-            throw new ReservationRuleViolation("BR8", "O hóspede já tem uma reserva ativa.");
-        }
-        Reservation reservation = new Reservation(UUID.randomUUID(), vehicleId, guestId, startsAt, startsAt, endsAt,
-                Reservation.Status.RESERVED, 0, null, 0);
-        reservations.save(reservation);
-        vehicles.save(vehicle.withStatus(Vehicle.Status.RESERVED));
-        return reservation;
-    }
-
     @Transactional
     public Reservation reserveNow(UUID vehicleId, String guestId, String paymentMethod) {
         BookingTermsPort.BookingTerms current = terms.current();
@@ -117,16 +95,25 @@ public class ReservationService {
         return reservations.findReservedStartedBefore(instant);
     }
 
+    public String vehicleCode(UUID vehicleId) {
+        return vehicles.findById(vehicleId).map(Vehicle::code).orElse(null);
+    }
+
+    @Transactional
     public void markUnlocked(UUID reservationId) {
         Reservation reservation = reserved(reservationId);
-        reservations.save(reservation.withStatus(Reservation.Status.CONVERTED));
+        reservations.update(reservation.withStatus(Reservation.Status.CONVERTED));
         changeVehicleStatus(reservation.vehicleId(), Vehicle.Status.IN_USE);
     }
 
+    @Transactional
     public void expire(UUID reservationId) {
         Reservation reservation = reserved(reservationId);
-        reservations.save(reservation.withStatus(Reservation.Status.EXPIRED));
+        reservations.update(reservation.withStatus(Reservation.Status.EXPIRED));
         changeVehicleStatus(reservation.vehicleId(), Vehicle.Status.AVAILABLE);
+        if (reservation.paymentAuthorizationId() != null) {
+            deposit.release(reservation.paymentAuthorizationId());
+        }
     }
 
     private Reservation reserved(UUID reservationId) {
