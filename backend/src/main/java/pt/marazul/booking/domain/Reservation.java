@@ -10,7 +10,8 @@ public record Reservation(UUID id, UUID vehicleId, String guestId, Instant start
 
     public static Reservation immediate(UUID id, UUID vehicleId, String guestId, Instant now, Duration pickupWindow,
                                         Duration maxDuration, long depositCents, int contractVersion) {
-        throw new UnsupportedOperationException("Task 3");
+        return new Reservation(id, vehicleId, guestId, now, now.plus(pickupWindow), now.plus(maxDuration), Status.RESERVED,
+                depositCents, null, contractVersion);
     }
 
     public Reservation withAuthorization(String authorizationId) {

@@ -1,6 +1,7 @@
 package pt.marazul.booking.application;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.ReservationConflict;
 import pt.marazul.booking.domain.ReservationRuleViolation;
@@ -56,8 +57,32 @@ public class ReservationService {
         return reservation;
     }
 
+    @Transactional
     public Reservation reserveNow(UUID vehicleId, String guestId, String paymentMethod) {
-        throw new UnsupportedOperationException("Task 3");
+        BookingTermsPort.BookingTerms current = terms.current();
+        Vehicle vehicle = vehicles.findById(vehicleId)
+                .orElseThrow(() -> new ReservationRuleViolation("BR1", "Veículo inexistente."));
+        if (!VehicleSearch.isReservable(vehicle.status(), vehicle.batteryPercentage(), current.minimumBatteryPercentage())) {
+            throw new ReservationRuleViolation("BR1", "O veículo não está disponível ou não tem bateria suficiente.");
+        }
+        Instant now = clock.instant();
+        guests.assertCanReserve(guestId, now);
+        if (reservations.findActiveForGuest(guestId).isPresent()) {
+            throw new ReservationRuleViolation("BR8", "O hóspede já tem uma reserva ativa.");
+        }
+        Reservation reservation = reservations.insert(Reservation.immediate(UUID.randomUUID(), vehicleId, guestId, now,
+                current.pickupWindow(), current.maxDuration(), current.depositCents(), current.contractVersion()));
+        String authorizationId;
+        try {
+            authorizationId = deposit.preAuthorize(guestId, current.depositCents(), paymentMethod);
+        } catch (DepositRefused refused) {
+            reservations.delete(reservation.id());
+            throw new ReservationRuleViolation("BR9", "A pré-autorização da caução foi recusada.");
+        }
+        Reservation authorized = reservation.withAuthorization(authorizationId);
+        reservations.update(authorized);
+        vehicles.save(vehicle.withStatus(Vehicle.Status.RESERVED));
+        return authorized;
     }
 
     public Optional<Reservation> find(UUID reservationId) {

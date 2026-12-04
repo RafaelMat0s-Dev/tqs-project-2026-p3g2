@@ -74,6 +74,11 @@ public class InMemoryReservationRepository implements ReservationRepository {
         save(reservation);
     }
 
+    @Override
+    public void delete(UUID id) {
+        reservations.remove(id);
+    }
+
     private Stream<Reservation> notExpired() {
         return reservations.values().stream().filter(r -> r.status() != Reservation.Status.EXPIRED);
     }

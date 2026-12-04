@@ -18,4 +18,5 @@ public interface ReservationRepository {
     Reservation insert(Reservation reservation);
     Optional<Reservation> findActiveForGuest(String guestId);
     void update(Reservation reservation);
+    void delete(UUID id);
 }
