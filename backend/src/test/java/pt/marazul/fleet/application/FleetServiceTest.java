@@ -259,4 +259,25 @@ class FleetServiceTest {
         assertThat(service.list(Optional.empty(), Optional.empty(), false)).hasSize(3);
         assertThat(service.list(Optional.empty(), Optional.empty())).hasSize(3);
     }
+
+    @ParameterizedTest
+    @EnumSource(VehicleStatus.class)
+    void countByStatusCountsOnlyThatStatus(VehicleStatus status) {
+        for (VehicleStatus s : VehicleStatus.values()) {
+            vehicles.seed("B-" + (10 + s.ordinal()), "sao-bras", s);
+        }
+        vehicles.seed("B-99", "praia-da-ribeira", status);
+
+        assertThat(service.countByStatus(status)).isEqualTo(2);
+    }
+
+    @ParameterizedTest(name = "mínimo do contrato {0} %: {1} baixas")
+    @CsvSource({"25,1", "26,2", "24,0"})
+    void countLowBatteryUsesTheContractMinimum(int minimum, int expected) {
+        FleetService withMinimum = new FleetService(vehicles, () -> minimum);
+        withMinimum.applyReading(vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE).code(), 24, T);
+        withMinimum.applyReading(vehicles.seed("B-25", "sao-bras", VehicleStatus.AVAILABLE).code(), 25, T);
+
+        assertThat(withMinimum.countLowBattery()).isEqualTo(expected);
+    }
 }
