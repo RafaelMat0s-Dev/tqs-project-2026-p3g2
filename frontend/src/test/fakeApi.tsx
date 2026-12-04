@@ -49,6 +49,7 @@ export const CONTRACT_V1 = {
   slaNormalHours: 72,
   minimumBatteryPercentage: 25,
   pickupWindowMinutes: 15,
+  maxDurationMinutes: 240,
 };
 
 export function problem(status: number, detail?: string): Response {

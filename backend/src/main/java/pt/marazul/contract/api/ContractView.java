@@ -37,7 +37,7 @@ public record ContractView(
     }
 
     public Duration maxDuration() {
-        throw new UnsupportedOperationException("skeleton");
+        return Duration.ofMinutes(maxDurationMinutes);
     }
 
     public Duration pickupWindow() {

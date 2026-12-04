@@ -35,6 +35,8 @@ public record ContractTerms(
         require(minimumBatteryPercentage >= 0 && minimumBatteryPercentage <= 100, "BR1",
                 "O mínimo de bateria tem de estar entre 0 % e 100 %.");
         require(pickupWindowMinutes >= 1, "BR6", "A janela de levantamento tem de ter pelo menos 1 minuto.");
+        require(maxDurationMinutes >= 30 && maxDurationMinutes <= 480, "BR7",
+                "A duração máxima da reserva tem de estar entre 30 e 480 minutos.");
         require(minimumAge >= 0, "BR14", "A idade mínima para reservar não pode ser negativa.");
         require(adultAge >= minimumAge, "BR14", "A idade adulta não pode ser inferior à idade mínima para reservar.");
         require(consumptionHundredthsPerKm >= 0, "BR2", "O consumo por km não pode ser negativo.");
@@ -43,7 +45,7 @@ public record ContractTerms(
     }
 
     public Duration maxDuration() {
-        throw new UnsupportedOperationException("skeleton");
+        return Duration.ofMinutes(maxDurationMinutes);
     }
 
     public Duration pickupWindow() {

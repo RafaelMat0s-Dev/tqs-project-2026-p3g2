@@ -14,6 +14,7 @@ export interface Contract {
   slaNormalHours: number;
   minimumBatteryPercentage: number;
   pickupWindowMinutes: number;
+  maxDurationMinutes: number;
 }
 
 const euros = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
