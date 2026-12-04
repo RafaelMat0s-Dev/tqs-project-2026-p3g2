@@ -151,6 +151,17 @@ describe("ReservePage", () => {
     await waitFor(() => expect(readSession()).toBeNull());
   });
 
+  it("401 ao carregar as condições limpa a sessão e vai para o login", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => (url === "/api/bookings/terms" ? problem(401, {}) : Response.json([B17]))),
+    );
+    renderReserve();
+
+    expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+    await waitFor(() => expect(readSession()).toBeNull());
+  });
+
   it("sem estado do router (refresh) volta à lista do hub", async () => {
     stubBookings(TERMS, () => Response.json(BOOKING, { status: 201 }));
     renderReserve(false);
