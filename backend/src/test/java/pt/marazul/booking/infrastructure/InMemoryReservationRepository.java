@@ -1,6 +1,5 @@
 package pt.marazul.booking.infrastructure;
 
-import org.springframework.stereotype.Repository;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.ReservationConflict;
@@ -14,7 +13,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
-@Repository
 public class InMemoryReservationRepository implements ReservationRepository {
     private final Map<UUID, Reservation> reservations = new ConcurrentHashMap<>();
 
