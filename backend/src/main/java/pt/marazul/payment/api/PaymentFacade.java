@@ -1,6 +1,7 @@
 package pt.marazul.payment.api;
 
 import org.springframework.stereotype.Component;
+import pt.marazul.payment.application.PaymentDeclined;
 import pt.marazul.payment.application.PaymentGateway;
 
 @Component
@@ -12,10 +13,14 @@ public class PaymentFacade {
     }
 
     public String preAuthorizeDeposit(String guestId, long amountCents, String paymentMethod) {
-        throw new UnsupportedOperationException("SCRUM-28 Task 2");
+        try {
+            return gateway.preAuthorize(guestId, amountCents, paymentMethod);
+        } catch (PaymentDeclined e) {
+            throw new DepositDeclined(e.getMessage());
+        }
     }
 
     public void releaseDeposit(String authorizationId) {
-        throw new UnsupportedOperationException("SCRUM-28 Task 2");
+        gateway.release(authorizationId);
     }
 }
