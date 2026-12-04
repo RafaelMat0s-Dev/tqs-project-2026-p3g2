@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.Authentication;
+import pt.marazul.booking.application.BookingTermsPort;
 import pt.marazul.booking.application.ReservationNotFound;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.domain.Reservation;
@@ -26,9 +27,11 @@ import java.util.UUID;
 @RequestMapping("/api/bookings")
 public class ReservationController {
     private final ReservationService service;
+    private final BookingTermsPort termsPort;
 
-    public ReservationController(ReservationService service) {
+    public ReservationController(ReservationService service, BookingTermsPort termsPort) {
         this.service = service;
+        this.termsPort = termsPort;
     }
 
     @PostMapping
@@ -40,7 +43,9 @@ public class ReservationController {
 
     @GetMapping("/terms")
     public BookingTermsResponse terms() {
-        throw new UnsupportedOperationException("SCRUM-28 D10");
+        BookingTermsPort.BookingTerms terms = termsPort.current();
+        return new BookingTermsResponse(terms.depositCents(), (int) terms.pickupWindow().toMinutes(),
+                (int) terms.maxDuration().toMinutes());
     }
 
     @GetMapping("/{id}")
