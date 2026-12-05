@@ -651,4 +651,16 @@ class ReservationServiceTest {
         assertThat(reservations.findById(marta.id())).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(Reservation.Status.CONVERTED));
         verify(metrics).activated();
     }
+
+    @ParameterizedTest
+    @EnumSource(value = Vehicle.Status.class, names = {"IN_USE", "MAINTENANCE", "DISABLED", "RETIRED"})
+    void unlockingWhileTheVehicleIsNotAvailableIsBr1AndTheReservationStaysReserved(Vehicle.Status status) {
+        Reservation marta = confirmedFor("marta", NOW);
+        givenVehicle(80, status);
+
+        assertRule(() -> service.markUnlocked(marta.id()), "BR1");
+
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(status);
+        assertThat(reservations.findById(marta.id())).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(Reservation.Status.RESERVED));
+    }
 }
