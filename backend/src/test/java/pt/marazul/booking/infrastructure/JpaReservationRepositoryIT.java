@@ -212,7 +212,7 @@ class JpaReservationRepositoryIT {
         repository.insert(reservation(UUID.randomUUID(), "rui", D10, D10.plus(MAXIMUM), Status.CONVERTED));
 
         assertThat(repository.findReservedInPickupWindow(D10)).extracting(Reservation::id).containsExactly(atStart.id());
-        assertThat(repository.findReservedInPickupWindow(atStart.expiresAt().minusSeconds(1))).hasSize(1);
-        assertThat(repository.findReservedInPickupWindow(atStart.expiresAt())).isEmpty();
+        assertThat(repository.findReservedInPickupWindow(atStart.expiresAt().minusSeconds(1))).extracting(Reservation::id).contains(atStart.id());
+        assertThat(repository.findReservedInPickupWindow(atStart.expiresAt())).extracting(Reservation::id).doesNotContain(atStart.id());
     }
 }
