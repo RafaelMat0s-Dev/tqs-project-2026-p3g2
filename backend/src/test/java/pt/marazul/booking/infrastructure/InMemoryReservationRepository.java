@@ -54,10 +54,10 @@ public class InMemoryReservationRepository implements ReservationRepository {
     }
 
     @Override
-    public List<Reservation> findReservedStartingAtOrBefore(Instant instant) {
+    public List<Reservation> findReservedInPickupWindow(Instant now) {
         return reservations.values().stream()
                 .filter(r -> r.status() == Reservation.Status.RESERVED)
-                .filter(r -> !r.startsAt().isAfter(instant))
+                .filter(r -> !r.startsAt().isAfter(now) && r.expiresAt().isAfter(now))
                 .toList();
     }
 

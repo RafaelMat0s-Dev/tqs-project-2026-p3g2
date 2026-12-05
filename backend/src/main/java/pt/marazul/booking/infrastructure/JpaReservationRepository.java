@@ -52,8 +52,8 @@ public class JpaReservationRepository implements ReservationRepository {
     }
 
     @Override
-    public List<Reservation> findReservedStartingAtOrBefore(Instant instant) {
-        return jpa.findByStatusAndStartsAtLessThanEqual(Reservation.Status.RESERVED, instant).stream()
+    public List<Reservation> findReservedInPickupWindow(Instant now) {
+        return jpa.findByStatusAndStartsAtLessThanEqualAndExpiresAtGreaterThan(Reservation.Status.RESERVED, now, now).stream()
                 .map(ReservationEntity::toDomain).toList();
     }
 

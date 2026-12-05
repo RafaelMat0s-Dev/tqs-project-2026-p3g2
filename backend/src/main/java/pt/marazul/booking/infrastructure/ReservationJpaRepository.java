@@ -26,7 +26,8 @@ public interface ReservationJpaRepository extends JpaRepository<ReservationEntit
 
     List<ReservationEntity> findByStatusAndStartsAtBefore(Reservation.Status status, Instant instant);
 
-    List<ReservationEntity> findByStatusAndStartsAtLessThanEqual(Reservation.Status status, Instant instant);
+    List<ReservationEntity> findByStatusAndStartsAtLessThanEqualAndExpiresAtGreaterThan(Reservation.Status status, Instant startedBy,
+                                                                                    Instant notExpiredAt);
 
     @Query(value = "select pg_advisory_xact_lock(hashtextextended(cast(:vehicleId as text), 0))", nativeQuery = true)
     void lockVehicle(@Param("vehicleId") UUID vehicleId);
