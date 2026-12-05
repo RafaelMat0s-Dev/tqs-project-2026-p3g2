@@ -1,0 +1,54 @@
+# Hóspede · cancelar e reservar para mais tarde
+
+Esta secção descreve como o hóspede reserva uma bicicleta para um dia e uma hora futuros e como vê e cancela as suas reservas. É preciso ter a sessão de hóspede iniciada (código pessoal do check-in); sem sessão, o MarAzul leva à página «Entrar».
+
+## Reservar para mais tarde
+
+1. Entre com o código pessoal e escolha o hub na página inicial. Abre a lista «Bicicletas disponíveis».
+2. Na bicicleta que quer, escolha «Reservar para mais tarde». Abre a página com o mesmo título (`/hubs/<hub>/bicicletas/<bicicleta>/reservar-mais-tarde`). A ligação «Reservar» ao lado faz a reserva imediata.
+3. Em «Dia», escolha o dia (não pode ser anterior a hoje). Em «Hora», escolha a hora. As horas são as de Lisboa.
+4. Escolha «Confirmar reserva». O botão passa a «A reservar…» enquanto o pedido é tratado. O pagamento da caução é simulado: a página indica «Pagamento da caução simulado (cartão de demonstração)».
+5. Se correr bem, aparece «Reserva confirmada.» com o intervalo («A bicicleta B-17 fica reservada das 10:00 às 14:00 de 05/12.») e o valor da caução («Caução de 25,00 € pré-autorizada.»). Escolha «Ver as minhas reservas» para a ver na lista.
+
+## As minhas reservas
+
+Com a sessão iniciada, a barra do topo mostra a ligação «As minhas reservas» (`/reservas`). A lista mostra, por reserva, a bicicleta, o hub, o intervalo («das 10:00 às 14:00 de 05/12») e o estado. A ligação «Ver detalhe» abre a reserva (`/reservas/<reserva>`).
+
+| Estado | Significado | O que pode fazer |
+| :- | :- | :- |
+| Confirmada, ainda não começou | A bicicleta está guardada para si | «Cancelar reserva» |
+| Confirmada, janela de levantamento aberta | Já pode levantar a bicicleta | «Desbloquear» |
+| Em curso | A viagem já começou | Nada a fazer aqui |
+
+Se não tiver reservas, a página diz «Ainda não tem reservas.»
+
+### Cancelar uma reserva
+
+1. Numa reserva confirmada que ainda não começou, escolha «Cancelar reserva».
+2. Aparece a pergunta «Cancelar a reserva da B-17?». Escolha «Sim, cancelar» para cancelar ou «Não» (ou a tecla Escape) para a manter.
+3. Depois de cancelar aparece «Reserva cancelada. A caução foi libertada.» e a reserva sai da lista.
+
+## Regras que se aplicam
+
+| Regra | O que significa |
+| :- | :- |
+| BR7 | Cada reserva ocupa a bicicleta durante a duração máxima do contrato em vigor (240 minutos no contrato atual). O fim do intervalo não conta: outra reserva pode começar à hora a que esta termina |
+| BR8 | Só pode ter uma reserva ativa de cada vez. Para fazer outra, cancele a atual |
+| BR9 | A reserva só se confirma se a caução for pré-autorizada. Quando é recusada, a reserva não é feita |
+| BR13 | O código pessoal só vale durante a estadia; fora dela a reserva é recusada e a mensagem explica porquê |
+
+## Mensagens
+
+| Mensagem | Significado | O que fazer |
+| :- | :- | :- |
+| «Esta bicicleta já está reservada nesse período. Escolha outra hora ou outra bicicleta.» | Outra reserva ocupa a bicicleta nessa hora (BR7) | Mude a hora ou volte à lista e escolha outra bicicleta |
+| «Já tem uma reserva ativa. Cancele-a antes de fazer outra.» | Já tem uma reserva (BR8) | Cancele-a em «As minhas reservas» |
+| «A pré-autorização da caução foi recusada.» | O pagamento da caução não passou (BR9) | Tente novamente; se persistir, fale com a receção |
+| «Esta bicicleta deixou de estar disponível para reserva.» | A bicicleta já não cumpre as condições (BR1) | Volte à lista e escolha outra |
+| «Escolha um dia e uma hora no futuro.» | Falta o dia ou a hora, ou a hora já passou | Preencha «Dia» e «Hora» com um momento futuro |
+| Mensagem do servidor sobre o código ou a estadia (BR13, BR14) | O código não vale nesse momento ou a reserva não cabe na estadia | Escolha outro momento, dentro da estadia, ou fale com a receção |
+| «Não foi possível reservar. Tente novamente dentro de momentos.» | Falha temporária | Tente de novo daí a pouco |
+| «Esta reserva pertence a outro hóspede.» | Tentou cancelar uma reserva que não é sua | Abra «As minhas reservas» com o seu código |
+| «Não encontrámos esta reserva.» | A reserva já não existe | Atualize a página «As minhas reservas» |
+| «Esta reserva já começou ou já não está ativa e não pode ser cancelada.» | Só se cancela uma reserva confirmada que ainda não começou | Se a janela está aberta, use «Desbloquear» |
+| «Não foi possível cancelar a reserva. Tente novamente dentro de momentos.» | Falha temporária | Tente de novo daí a pouco |
