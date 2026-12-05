@@ -34,6 +34,8 @@ public class ReservationEntity {
     private String paymentAuthorizationId;
     @Column(name = "contract_version", nullable = false)
     private int contractVersion;
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -50,10 +52,11 @@ public class ReservationEntity {
         depositCents = r.depositCents();
         paymentAuthorizationId = r.paymentAuthorizationId();
         contractVersion = r.contractVersion();
+        cancelledAt = r.cancelledAt();
     }
 
     Reservation toDomain() {
         return new Reservation(id, vehicleId, guestId, startsAt, expiresAt, endsAt, status, depositCents,
-                paymentAuthorizationId, contractVersion);
+                paymentAuthorizationId, contractVersion, cancelledAt);
     }
 }
