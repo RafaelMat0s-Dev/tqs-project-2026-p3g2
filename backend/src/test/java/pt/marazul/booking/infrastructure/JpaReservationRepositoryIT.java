@@ -206,11 +206,13 @@ class JpaReservationRepositoryIT {
     }
 
     @Test
-    void findReservedStartingAtOrBeforeIncludesTheStartInstant() {
+    void findReservedInPickupWindowIncludesTheStartInstantAndExcludesTheExpiryInstant() {
         Reservation atStart = repository.insert(scheduled(UUID.randomUUID(), "marta", D10));
         repository.insert(scheduled(UUID.randomUUID(), "pedro", D10.plusSeconds(1)));
         repository.insert(reservation(UUID.randomUUID(), "rui", D10, D10.plus(MAXIMUM), Status.CONVERTED));
 
-        assertThat(repository.findReservedStartingAtOrBefore(D10)).extracting(Reservation::id).containsExactly(atStart.id());
+        assertThat(repository.findReservedInPickupWindow(D10)).extracting(Reservation::id).containsExactly(atStart.id());
+        assertThat(repository.findReservedInPickupWindow(atStart.expiresAt().minusSeconds(1))).hasSize(1);
+        assertThat(repository.findReservedInPickupWindow(atStart.expiresAt())).isEmpty();
     }
 }
