@@ -6,10 +6,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import pt.marazul.booking.application.DepositPort;
+import pt.marazul.booking.application.ReservationActivationService;
 import pt.marazul.booking.application.ReservationService;
+import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
+import pt.marazul.support.NoOpBookingMetrics;
+import pt.marazul.support.ReservationFixtures;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -32,10 +36,12 @@ class BookingReservationFacadeTest {
 
     private final InMemoryVehicleRepository vehicles = new InMemoryVehicleRepository();
     private final DepositPort deposit = mock(DepositPort.class);
-    private final ReservationService service = new ReservationService(vehicles, new InMemoryReservationRepository(),
+    private final InMemoryReservationRepository reservations = new InMemoryReservationRepository();
+    private final ReservationService service = new ReservationService(vehicles, reservations,
             deposit, (g, at) -> { },
             () -> new pt.marazul.booking.application.BookingTermsPort.BookingTerms(25, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(240), 2500, 1),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            new ReservationActivationService(reservations, vehicles, new NoOpBookingMetrics()),
+            new NoOpBookingMetrics(), Clock.fixed(NOW, ZoneOffset.UTC));
     private final ReservationFacade facade = new BookingReservationFacade(service);
     private final Instant start = NOW;
     private UUID vehicleId;
@@ -47,6 +53,14 @@ class BookingReservationFacadeTest {
         vehicleId = UUID.randomUUID();
         vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
         reservationId = service.reserveNow(vehicleId, "marta", "tok_visa").id();
+    }
+
+    @Test
+    void aCancelledReservationIsInvisibleToTheOtherModules() {
+        ReservationFixtures.stored(reservations, reservations.findById(reservationId).orElseThrow().withStatus(Reservation.Status.CANCELLED));
+
+        assertThat(facade.find(reservationId)).isEmpty();
+        assertThat(facade.findReservedStartedBefore(start.plusSeconds(1))).isEmpty();
     }
 
     @Test
