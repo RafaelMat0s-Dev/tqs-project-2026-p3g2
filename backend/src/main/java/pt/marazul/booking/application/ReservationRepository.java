@@ -16,7 +16,7 @@ public interface ReservationRepository {
     List<Reservation> findForGuest(String guestId);
     Optional<Reservation> findById(UUID id);
     List<Reservation> findReservedStartedBefore(Instant instant);
-    List<Reservation> findReservedStartingAtOrBefore(Instant instant);
+    List<Reservation> findReservedInPickupWindow(Instant now);
 
     /** Lança ReservationConflict (BR7) ou ReservationRuleViolation BR8 quando a BD recusa. */
     Reservation insert(Reservation reservation);

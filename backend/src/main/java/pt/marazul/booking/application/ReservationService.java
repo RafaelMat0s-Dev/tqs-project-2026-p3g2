@@ -78,7 +78,7 @@ public class ReservationService {
         releaseAfterCommit(cancelled.paymentAuthorizationId());
         metrics.cancelled();
         log.atInfo().addKeyValue("reservationId", cancelled.id()).addKeyValue("vehicleId", cancelled.vehicleId())
-                .log("reservation cancelled");
+                .log("Reserva cancelada");
         return cancelled;
     }
 
@@ -120,11 +120,11 @@ public class ReservationService {
             Reservation reservation = attempt.get();
             metrics.accepted(kind);
             log.atInfo().addKeyValue("reservationId", reservation.id()).addKeyValue("vehicleId", reservation.vehicleId())
-                    .addKeyValue("kind", kind).log("reservation accepted");
+                    .addKeyValue("kind", kind).log("Reserva aceite");
             return reservation;
         } catch (BusinessRuleViolation violation) {
             metrics.rejected(kind, violation.rule());
-            log.atInfo().addKeyValue("rule", violation.rule()).addKeyValue("kind", kind).log("reservation rejected");
+            log.atInfo().addKeyValue("rule", violation.rule()).addKeyValue("kind", kind).log("Reserva recusada");
             throw violation;
         }
     }
