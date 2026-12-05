@@ -13,6 +13,11 @@ import java.util.UUID;
 public final class ReservationFixtures {
     private ReservationFixtures() { }
 
+    public static Reservation stored(ReservationRepository reservations, Reservation reservation) {
+        reservations.update(reservation);
+        return reservation;
+    }
+
     public static UUID reserved(ReservationRepository reservations, VehicleRepository vehicles, UUID vehicleId, String guestId,
                                 Instant start) {
         Reservation reservation = reservations.insert(new Reservation(UUID.randomUUID(), vehicleId, guestId, start,
