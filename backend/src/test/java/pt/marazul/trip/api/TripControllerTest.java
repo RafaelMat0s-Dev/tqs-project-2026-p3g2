@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import pt.marazul.booking.api.BookingReservationFacade;
 import pt.marazul.booking.application.ReservationRepository;
+import pt.marazul.booking.application.ReservationActivationService;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.application.VehicleRepository;
 import pt.marazul.booking.domain.Vehicle;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(TripController.class)
 @AutoConfigureMockMvc(addFilters = false)
 @Import({UnlockService.class, BookingReservationAdapter.class, ContractPickupWindowAdapter.class, InMemoryTripRepository.class,
-        BookingReservationFacade.class, ReservationService.class, InMemoryVehicleRepository.class,
+        BookingReservationFacade.class, ReservationService.class, ReservationActivationService.class, InMemoryVehicleRepository.class,
         InMemoryReservationRepository.class, FixedContractFacade.class, ContractMinimumBatteryAdapter.class, TripControllerTest.FixedClock.class,
         pt.marazul.support.BookingPortsTestConfig.class})
 class TripControllerTest {
