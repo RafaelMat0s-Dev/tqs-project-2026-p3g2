@@ -102,6 +102,7 @@ public class ReservationService {
     public void markUnlocked(UUID reservationId) {
         Reservation reservation = lockedReserved(reservationId);
         activation.activate(reservation);
+        assertVehicleHeldForPickup(reservation.vehicleId());
         reservations.update(reservation.withStatus(Reservation.Status.CONVERTED));
         changeVehicleStatus(reservation.vehicleId(), Vehicle.Status.IN_USE);
     }
@@ -237,6 +238,12 @@ public class ReservationService {
         return reservations.findById(reservationId)
                 .filter(r -> r.status() == Reservation.Status.RESERVED)
                 .orElseThrow(() -> new IllegalStateException("A reserva " + reservationId + " não está ativa."));
+    }
+
+    private void assertVehicleHeldForPickup(UUID vehicleId) {
+        vehicles.findById(vehicleId).filter(vehicle -> vehicle.status() != Vehicle.Status.RESERVED).ifPresent(vehicle -> {
+            throw new ReservationRuleViolation(VEHICLE_RULE, "A bicicleta ainda não está disponível para levantar.");
+        });
     }
 
     private void changeVehicleStatus(UUID vehicleId, Vehicle.Status status) {
