@@ -68,8 +68,8 @@ describe("DashboardPage", () => {
       "listitem",
     );
     expect(low.map((item) => item.textContent)).toEqual([
-      "B-05 24 % · hotel-alvina-mar",
-      "B-07 0 % · hotel-alvina-mar",
+      "B-05 24 % · Hotel Alvina Mar",
+      "B-07 0 % · Hotel Alvina Mar",
     ]);
     expect(screen.getByRole("link", { name: "Contrato" })).toBeInTheDocument();
   });
