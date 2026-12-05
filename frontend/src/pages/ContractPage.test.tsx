@@ -225,23 +225,11 @@ describe("publicar uma nova versão do contrato", () => {
     const init = callTo(fetchMock, "PUT", "/api/contract");
     expect(new Headers(init?.headers).get("X-XSRF-TOKEN")).toBe("csrf-token");
     expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+    const currentTerms = Object.fromEntries(Object.entries(CONTRACT_V1).filter(([key]) => key !== "version"));
     expect(publishedBody(fetchMock)).toEqual({
-      effectiveFrom: "2027-01-01T10:00:00.000Z",
-      unlockFeeCents: 100,
+      ...currentTerms,
       perMinuteCents: 6,
-      depositCents: 2500,
-      surchargePerMinuteCents: 10,
-      surchargeToleranceMinutes: 5,
-      surchargeCapCents: 2500,
-      slaCriticalHours: 4,
-      slaHighHours: 24,
-      slaNormalHours: 72,
-      minimumBatteryPercentage: 25,
-      pickupWindowMinutes: 15,
-      minimumAge: 16,
-      adultAge: 18,
-      consumptionHundredthsPerKm: 150,
-      consumptionHundredthsPerClimbMeter: 6,
+      effectiveFrom: "2027-01-01T10:00:00.000Z",
     });
   });
 

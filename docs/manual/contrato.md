@@ -4,7 +4,7 @@ Esta página descreve o contrato do MarAzul (`/painel/contrato`): os valores aco
 
 ## Administradora · publicar nova versão do contrato
 
-Só a administradora (Sofia) vê o formulário «Publicar nova versão». Cada publicação cria uma versão nova com número seguinte; as versões anteriores não mudam, e as viagens já cobradas mantêm a versão com que foram cobradas.
+Só a administradora (Sofia) vê o formulário «Publicar nova versão». Cada publicação cria uma versão nova com número seguinte; as versões anteriores não mudam, e cada reserva guarda a versão do contrato em vigor no momento em que é feita.
 
 ### Passos
 
