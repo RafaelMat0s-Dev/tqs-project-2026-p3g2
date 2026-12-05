@@ -81,6 +81,7 @@ public class ReservationController {
     @ExceptionHandler(ReservationNotFound.class)
     ProblemDetail notFound(ReservationNotFound exception, HttpServletRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setType(URI.create("urn:marazul:erro:nao-encontrado"));
         problem.setTitle("Reserva não encontrada");
         problem.setInstance(URI.create(request.getRequestURI()));
         return problem;
