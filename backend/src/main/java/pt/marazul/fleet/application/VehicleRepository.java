@@ -2,6 +2,7 @@ package pt.marazul.fleet.application;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import pt.marazul.fleet.domain.Vehicle;
@@ -15,6 +16,10 @@ public interface VehicleRepository {
     Optional<Vehicle> findByCode(String code);
 
     List<Vehicle> list(Optional<VehicleStatus> status, Optional<String> hub);
+
+    Map<VehicleStatus, Long> countByStatus();
+
+    long countBelowBattery(int minimum);
 
     boolean changeStatus(UUID id, VehicleStatus from, VehicleStatus to);
 
