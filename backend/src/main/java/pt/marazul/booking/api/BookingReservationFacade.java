@@ -19,7 +19,7 @@ public class BookingReservationFacade implements ReservationFacade {
 
     @Override
     public Optional<ReservationView> find(UUID reservationId) {
-        return service.find(reservationId).map(BookingReservationFacade::view);
+        return service.find(reservationId).filter(r -> r.status() != Reservation.Status.CANCELLED).map(BookingReservationFacade::view);
     }
 
     @Override
