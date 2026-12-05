@@ -120,6 +120,12 @@ function SearchResult({ state, hubId }: { state: SearchState; hubId: string }) {
           >
             Reservar
           </button>
+          <Link
+            to={`/hubs/${encodeURIComponent(hubId)}/bicicletas/${encodeURIComponent(vehicle.id)}/reservar-mais-tarde`}
+            className="button button-small"
+          >
+            Reservar para mais tarde
+          </Link>
         </li>
       ))}
     </ul>
