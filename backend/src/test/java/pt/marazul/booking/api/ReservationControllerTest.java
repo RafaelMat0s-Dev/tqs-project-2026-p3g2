@@ -303,6 +303,7 @@ class ReservationControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:nao-encontrado"))
                 .andExpect(jsonPath("$.detail").value("Reserva não encontrada."));
     }
 
@@ -369,8 +370,6 @@ class ReservationControllerTest {
                 .andExpect(jsonPath("$.id").doesNotExist())
                 .andExpect(jsonPath("$.depositCents").value(2500));
     }
-
-    // --- reserva para um período, /mine e cancelamento (US-E6-03) ---
 
     private String scheduledBody(Instant startsAt) {
         return "{\"vehicleId\":\"%s\",\"startsAt\":\"%s\"}".formatted(vehicleId, startsAt);

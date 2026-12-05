@@ -16,6 +16,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -135,16 +137,17 @@ class BookingApiIT {
         assertThat(request(null, null).delete("/api/bookings/" + UUID.randomUUID()).statusCode()).isEqualTo(401);
     }
 
-    @Test
-    void aCoordinatorGets403() {
+    @ParameterizedTest
+    @CsvSource({"POST, /api/bookings", "GET, /api/bookings/mine", "DELETE, /api/bookings/00000000-0000-0000-0000-000000000001"})
+    void aCoordinatorGets403OnEveryBookingEndpoint(String method, String path) {
         String email = "rui-" + System.nanoTime() + "@marazul.test";
         String password = "pw-" + UUID.randomUUID();
         accounts.create(email, "Rui Sampaio", password, StaffRole.COORDINATOR);
         Response login = request(null, "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}").post("/api/auth/login");
-        String cookie = login.getCookie(IdentityController.AUTH_COOKIE);
+        String body = "POST".equals(method) ? scheduledBody(bike(), tomorrow(), "tok_visa") : null;
 
-        Response response = request(null, scheduledBody(bike(), tomorrow(), "tok_visa"))
-                .cookie(IdentityController.AUTH_COOKIE, cookie).post("/api/bookings");
+        Response response = request(null, body).cookie(IdentityController.AUTH_COOKIE, login.getCookie(IdentityController.AUTH_COOKIE))
+                .request(method, path);
 
         assertThat(response.statusCode()).isEqualTo(403);
         assertThat(response.jsonPath().getString("type")).isEqualTo("urn:marazul:erro:acesso-negado");
@@ -241,6 +244,7 @@ class BookingApiIT {
         assertThat(other.statusCode()).isEqualTo(403);
         assertThat(other.jsonPath().getString("detail")).isEqualTo("Esta reserva pertence a outro hóspede.");
         assertThat(unknown.statusCode()).isEqualTo(404);
+        assertThat(unknown.jsonPath().getString("type")).isEqualTo("urn:marazul:erro:nao-encontrado");
         assertThat(unknown.jsonPath().getString("detail")).isEqualTo("Reserva não encontrada.");
         assertThat(request(marta, null).get("/api/bookings/mine").jsonPath().getList("id")).containsExactly(id);
     }
