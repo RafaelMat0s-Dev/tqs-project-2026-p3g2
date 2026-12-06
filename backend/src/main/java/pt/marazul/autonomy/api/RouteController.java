@@ -11,12 +11,18 @@ import java.math.BigDecimal;
 @RestController
 @RequestMapping("/api/hubs/{hubId}/percurso")
 public class RouteController {
+    private final AutonomyApi autonomy;
+
     public RouteController(AutonomyApi autonomy) {
+        this.autonomy = autonomy;
     }
 
     @GetMapping
     public RouteView route(@PathVariable String hubId, @RequestParam(name = "destino", required = false) String destination) {
-        throw new UnsupportedOperationException("skeleton");
+        return autonomy.route(hubId, destination)
+                .map(route -> new RouteView(hubId, destination, true,
+                        BigDecimal.valueOf(route.consumptionTenthsPp(), 1), route.requiredBatteryPercentage()))
+                .orElseGet(() -> new RouteView(hubId, destination, false, null, null));
     }
 
     public record RouteView(String origin, String destination, boolean known, BigDecimal consumptionPp,
