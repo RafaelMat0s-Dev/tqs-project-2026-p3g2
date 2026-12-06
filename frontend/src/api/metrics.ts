@@ -10,6 +10,5 @@ export interface TechnicalMetrics {
 }
 
 export function getTechnicalMetrics(): Promise<TechnicalMetrics> {
-  void apiFetch;
-  throw new Error("SCRUM-37");
+  return apiFetch<TechnicalMetrics>("/api/metrics/technical");
 }

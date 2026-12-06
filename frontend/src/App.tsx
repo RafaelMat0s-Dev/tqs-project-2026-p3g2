@@ -6,6 +6,7 @@ import "./App.css";
 import { TopBar } from "./components/TopBar";
 import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { ContractPage } from "./pages/ContractPage";
+import { MetricsPage } from "./pages/MetricsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -123,6 +124,14 @@ export function App() {
             element={
               <RequireStaff roles={["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"]}>
                 {() => <ContractPage />}
+              </RequireStaff>
+            }
+          />
+          <Route
+            path="/painel/metricas"
+            element={
+              <RequireStaff roles={["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"]}>
+                {() => <MetricsPage />}
               </RequireStaff>
             }
           />
