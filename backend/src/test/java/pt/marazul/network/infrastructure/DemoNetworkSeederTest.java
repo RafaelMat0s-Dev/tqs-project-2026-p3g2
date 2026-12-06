@@ -14,9 +14,9 @@ class DemoNetworkSeederTest {
             new SegmentService(repository, mock(ConsumptionRatesPort.class)));
 
     @Test
-    void seedingTwiceRegistersEachSegmentOnce() {
-        assertThat(seeder.seed()).isEqualTo(2);
+    void seedingTwiceRegistersTheSegmentOnce() {
+        assertThat(seeder.seed()).isEqualTo(1);
         assertThat(seeder.seed()).isZero();
-        assertThat(repository.findAll()).hasSize(2);
+        assertThat(repository.findAll()).hasSize(1);
     }
 }

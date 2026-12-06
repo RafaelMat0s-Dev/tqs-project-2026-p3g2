@@ -228,6 +228,20 @@ describe("SearchPage", () => {
       expect(screen.queryByText("Não há bicicletas disponíveis neste hub.")).not.toBeInTheDocument();
     });
 
+    it("com percurso conhecido e nenhuma bicicleta com carga explica porque a lista está vazia", async () => {
+      withDestination(ROUTE, []);
+      renderSearch();
+      await screen.findByText("B-17");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      expect(await screen.findByText(/Até Praia da Ribeira/)).toBeInTheDocument();
+      expect(
+        screen.getByText("Nenhuma bicicleta tem carga suficiente para este destino."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Não há bicicletas disponíveis neste hub.")).not.toBeInTheDocument();
+    });
+
     it("voltar a Sem destino remove o aviso e volta a pedir sem destino", async () => {
       const fetchMock = withDestination(ROUTE);
       renderSearch();

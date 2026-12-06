@@ -30,6 +30,11 @@ class AutonomyServiceTest {
         assertThat(service(150).route(HOTEL, PRAIA)).contains(new Route(141, 30));
     }
 
+    @Test
+    void theDestinationIsStrippedBeforeLookingUpTheRoute() {
+        assertThat(service(150).route(HOTEL, "  " + PRAIA + " ")).contains(new Route(141, 30));
+    }
+
     @ParameterizedTest(name = "consumo {0} e margem {1} (décimas de pp) exigem {2} %")
     @CsvSource({"141, 150, 30", "141, 0, 15", "140, 0, 14", "141, 9, 15", "141, 10, 16", "0, 0, 0", "0, 150, 15"})
     void theRequiredBatteryIsTheCeilingOfConsumptionPlusMargin(int consumptionTenths, int margin, int required) {
