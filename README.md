@@ -107,6 +107,8 @@ cd backend && ../mvnw -B verify
 | Análise estática | SonarQube com o quality gate «MarAzul» | `./scripts/quality.sh` |
 | Dependências | Trivy e Dependabot | job `dependencias` do CI |
 
+Os scripts de carga em `perf/` falham (código de saída 99) quando um limiar é ultrapassado: SLO1 `POST /api/bookings` com p95 < 500 ms, SLO2 pesquisa com p95 < 800 ms e SLO4 menos de 1 % de respostas 5xx (as 4xx não contam). A SLO1 e a SLO2 entram como hóspede e precisam de códigos de acesso em `GUEST_CODES`, por exemplo os do perfil demo: `k6 run -e BASE_URL=http://localhost:5173 -e GUEST_CODES=MARTA-2026,PEDRO-2026 perf/slo2-search.js`. No workflow `Performance`, os códigos vêm do secret `K6_GUEST_CODES`.
+
 O pipeline (`.github/workflows/ci.yml`) corre em cada push e PR: `backend`, `frontend`, `simulator`, `dependencias`, `compose` (sobe a aplicação com `docker compose up` e faz um teste de fumo) e `quality-gate` (SonarQube em contentor, bloqueia o merge se o gate falhar). Os workflows `E2E` e `Performance` correm à noite ou a pedido.
 
 As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instruções para agentes de IA em [AGENTS.md](AGENTS.md).
