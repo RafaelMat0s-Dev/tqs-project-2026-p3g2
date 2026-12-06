@@ -5,12 +5,11 @@ Funcionalidade: Métricas técnicas
   Quero ver a latência, a taxa de erros e o atraso da telemetria
   Para saber se o sistema cumpre os SLO
 
-  @wip
   Cenário: A gestora vê o p95 da latência, a percentagem de 5xx e o atraso da telemetria
     Dado as métricas do último dia com 200 respostas de "/api", das quais 1 com erro 5xx
     E latências das respostas com p95 de 300 milissegundos
     E um atraso de telemetria de 2 segundos
-    E estou autenticado como gestora do cliente
+    E tenho sessão como gestora do cliente
     Quando consulto "/api/metrics/technical"
     Então a resposta tem o estado 200
     E o campo "latencyP95Millis" da resposta é "300"
@@ -18,10 +17,9 @@ Funcionalidade: Métricas técnicas
     E o campo "serverErrorPercent" da resposta é "0.5"
     E o campo "telemetryDelayP95Seconds" da resposta é "2"
 
-  @wip
   Esquema do Cenário: O atraso da telemetria é assinalado só quando passa 5 segundos
     Dado um atraso de telemetria de <atraso> segundos
-    E estou autenticado como gestora do cliente
+    E tenho sessão como gestora do cliente
     Quando consulto "/api/metrics/technical"
     Então a resposta tem o estado 200
     E o campo "telemetryDelayAboveLimit" da resposta é "<assinalado>"
@@ -31,13 +29,11 @@ Funcionalidade: Métricas técnicas
       | 5      | false      |
       | 6      | true       |
 
-  @wip
   Cenário: Um técnico não vê as métricas técnicas
-    Dado estou autenticado como técnico
+    Dado tenho sessão como técnico
     Quando consulto "/api/metrics/technical"
     Então a resposta tem o estado 403
 
-  @wip
   Cenário: Sem sessão as métricas técnicas pedem autenticação
     Dado não estou autenticado
     Quando consulto "/api/metrics/technical"
