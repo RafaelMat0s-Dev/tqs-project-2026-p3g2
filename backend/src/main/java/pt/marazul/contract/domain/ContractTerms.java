@@ -40,6 +40,8 @@ public record ContractTerms(
         require(consumptionHundredthsPerKm >= 0, "BR2", "O consumo por km não pode ser negativo.");
         require(consumptionHundredthsPerClimbMeter >= 0, "BR2",
                 "O consumo por metro de subida não pode ser negativo.");
+        require(autonomyMarginTenthsPp >= 0 && autonomyMarginTenthsPp <= 1000, "BR3",
+                "A margem de autonomia tem de estar entre 0 e 100 pontos percentuais.");
     }
 
     public Duration pickupWindow() {
