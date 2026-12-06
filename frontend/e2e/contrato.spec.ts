@@ -44,6 +44,7 @@ const CONTRACT_V1 = {
   adultAge: 18,
   consumptionHundredthsPerKm: 150,
   consumptionHundredthsPerClimbMeter: 6,
+  autonomyMarginTenthsPp: 150,
 };
 
 interface Published {
@@ -124,6 +125,7 @@ test.describe("@US-E2-01 publicar uma nova versão do contrato", () => {
     expect(published.body).toMatchObject({
       perMinuteCents: 8,
       consumptionHundredthsPerKm: 150,
+      autonomyMarginTenthsPp: 150,
       depositCents: 2500,
       minimumAge: 16,
       adultAge: 18,
