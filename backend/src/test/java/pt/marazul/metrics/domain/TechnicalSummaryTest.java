@@ -37,9 +37,9 @@ class TechnicalSummaryTest {
             "100, 0, 0, false",
             "100, 1, 10, false",    // 1,0 % no limite não assinala
             "100, 2, 20, true",
-            "10000, 101, 10, false",  // 1,01 % mostra 1,0 % e não assinala: a regra usa o valor exato...
             "10000, 100, 10, false",
-            "10000, 102, 10, true"})  // ...serverErrors*100 > requests, logo 1,02 % assinala
+            "10000, 104, 10, false",  // 1,04 % mostra 1,0 %: o aviso segue o valor mostrado (décimas > 10)
+            "10000, 105, 11, true"})  // 1,05 % arredonda para 1,1 % e assinala
     @DisplayName("a percentagem de 5xx arredonda meio para cima e assinala só acima de 1 %")
     void serverErrorPercentAndFlag(long requests, long serverErrors, long tenths, boolean flagged) {
         TechnicalSummary s = errors(requests, serverErrors);
