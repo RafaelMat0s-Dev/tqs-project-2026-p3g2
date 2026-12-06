@@ -46,7 +46,7 @@ class VehicleSearchDestinationIT {
     private String[] hotelAndPraia() {
         String hotel = HubFixtures.uniqueHub("Hotel Alvina Mar");
         String praia = HubFixtures.uniqueHub("Praia da Ribeira");
-        segments.register(new Segment(hotel, praia, 7000, 60, 0));
+        segments.register(new Segment(hotel, praia, 7000, 60, 10));
         return new String[] {hotel, praia};
     }
 

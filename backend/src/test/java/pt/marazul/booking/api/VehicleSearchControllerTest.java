@@ -111,9 +111,9 @@ class VehicleSearchControllerTest {
     }
 
     @ParameterizedTest(name = "destino \"{0}\" conta como sem destino")
-    @ValueSource(strings = {"", "%20", "%20%20"})
+    @ValueSource(strings = {"", " ", "   "})
     void anEmptyOrBlankDestinationIsTreatedAsNoDestination(String raw) throws Exception {
-        mvc.perform(get("/api/hubs/{hub}/vehicles?destino=" + raw, HUB).header(AUTHORIZATION, MARTA))
+        mvc.perform(get("/api/hubs/{hub}/vehicles", HUB).header(AUTHORIZATION, MARTA).param("destino", raw))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
         verify(destinations, never()).requiredBatteryPercentage(any(), any());
