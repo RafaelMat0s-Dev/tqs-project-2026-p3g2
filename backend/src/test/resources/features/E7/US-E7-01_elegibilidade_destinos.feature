@@ -7,17 +7,16 @@ Funcionalidade: Elegibilidade das bicicletas para destinos com hub
 
   Contexto:
     Dado que o Duarte está autenticado como hóspede
-    E que o Hotel Alvina Mar e a Praia da Ribeira estão registados como locais
 
   Cenário: Com 14,1 pp até à Praia da Ribeira, 29 % não chega e 30 % chega
     Dado o troço do "Hotel Alvina Mar" para a "Praia da Ribeira" com 7000 m de distância, 60 m de subida e 10 m de descida
-    E o hub "Hotel Alvina Mar" com bicicletas Disponíveis de 29 % e de 30 %
+    E o hub "Hotel Alvina Mar" tem as bicicletas Disponíveis de 29 % e de 30 %
     Quando o Duarte pesquisa as bicicletas do hub "Hotel Alvina Mar" com destino "Praia da Ribeira"
     Então a resposta tem o estado 200
     E só vê a bicicleta de 30 %
 
   Cenário: Um destino sem troço dá uma lista vazia e indica que não há percurso conhecido
-    Dado o hub "Hotel Alvina Mar" com uma bicicleta Disponível com 100 % de bateria
+    Dado o hub "Hotel Alvina Mar" tem uma bicicleta Disponível de 100 %
     Quando o Duarte pesquisa as bicicletas do hub "Hotel Alvina Mar" com destino "São Brás"
     Então a resposta tem o estado 200
     E a lista tem 0 bicicletas

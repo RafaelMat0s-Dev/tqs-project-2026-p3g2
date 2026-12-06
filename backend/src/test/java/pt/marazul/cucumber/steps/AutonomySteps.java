@@ -5,7 +5,9 @@ import io.cucumber.java.pt.Então;
 import io.cucumber.java.pt.Quando;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.springframework.context.ApplicationEventPublisher;
 import pt.marazul.cucumber.MutableClock;
+import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.identity.application.CodeHasher;
 import pt.marazul.identity.application.GuestDirectory;
 import pt.marazul.identity.domain.Guest;
@@ -14,10 +16,10 @@ import pt.marazul.network.application.SegmentService;
 import pt.marazul.network.domain.Segment;
 import pt.marazul.support.HubFixtures;
 
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,20 +35,19 @@ public class AutonomySteps {
     private final GuestDirectory directory;
     private final CodeHasher hasher;
     private final SegmentService segments;
-    private final Map<String, String> locations;
+    private final FleetApi fleet;
+    private final ApplicationEventPublisher events;
+    private final Map<String, String> locations = new HashMap<>();
 
-    @SuppressWarnings("unchecked")
     public AutonomySteps(ApiSteps api, MutableClock clock, GuestDirectory directory, CodeHasher hasher,
-                         SegmentService segmentService, SearchSteps search, SegmentSteps segmentSteps) throws ReflectiveOperationException {
+                         SegmentService segmentService, FleetApi fleet, ApplicationEventPublisher events) {
         this.api = api;
         this.clock = clock;
         this.directory = directory;
         this.hasher = hasher;
         this.segments = segmentService;
-        // shortcut: SearchSteps and SegmentSteps keep private name->code maps; both are pointed at one map
-        // so a hub and a segment end share the same code, until those steps expose their codes.
-        this.locations = (Map<String, String>) field(SearchSteps.class, "hubs").get(search);
-        field(SegmentSteps.class, "locationCodes").set(segmentSteps, locations);
+        this.fleet = fleet;
+        this.events = events;
     }
 
     @Dado("que o Duarte está autenticado como hóspede")
@@ -65,6 +66,17 @@ public class AutonomySteps {
                 .body("{\"code\":\"" + code + "\"}").post("/api/auth/guest");
         assertThat(login.statusCode()).as(login.asPrettyString()).isEqualTo(200);
         api.autenticarComoHospede(login.jsonPath().getString("token"));
+    }
+
+    @Dado("o hub {string} tem as bicicletas Disponíveis de {int} % e de {int} %")
+    public void oHubTemDuasBicicletas(String hub, int first, int second) {
+        HubFixtures.availableBike(fleet, events, code(hub), "E_BIKE", first);
+        HubFixtures.availableBike(fleet, events, code(hub), "E_BIKE", second);
+    }
+
+    @Dado("o hub {string} tem uma bicicleta Disponível de {int} %")
+    public void oHubTemUmaBicicleta(String hub, int battery) {
+        HubFixtures.availableBike(fleet, events, code(hub), "E_BIKE", battery);
     }
 
     @Dado("o troço do {string} para a {string} com {int} m de distância, {int} m de subida e {int} m de descida")
@@ -90,11 +102,5 @@ public class AutonomySteps {
 
     private String code(String name) {
         return locations.computeIfAbsent(name, HubFixtures::uniqueHub);
-    }
-
-    private static Field field(Class<?> type, String name) throws NoSuchFieldException {
-        Field field = type.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
     }
 }
