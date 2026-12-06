@@ -58,6 +58,19 @@ test.describe("@smoke esqueleto da aplicação", () => {
     expect(results.violations).toEqual([]);
   });
 
+  test("o formulário de entrada do hóspede tem o estilo de cartão", async ({ page }) => {
+    await page.goto("/login");
+    const form = page.locator("form.card");
+    await expect(form).toBeVisible();
+
+    const style = await form.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return { shadow: computed.boxShadow, padding: parseFloat(computed.paddingLeft) };
+    });
+    expect(style.shadow).not.toBe("none");
+    expect(style.padding).toBeGreaterThan(0);
+  });
+
   test("a página de entrada não tem deslocamento horizontal", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
