@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,10 +19,9 @@ import pt.marazul.support.TestcontainersConfiguration;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class FleetMetricsIT {
-    private static final Pattern AVAILABLE = Pattern.compile("^marazul_fleet_vehicles\\{[^}]*status=\"AVAILABLE\"[^}]*} (\\S+)$",
-            Pattern.MULTILINE);
-    private static final Pattern LOW_BATTERY = Pattern.compile("^marazul_fleet_vehicles_low_battery(\\{[^}]*})? (\\S+)$",
-            Pattern.MULTILINE);
+    private static final String VEHICLES_SERIES = "marazul_fleet_vehicles{";
+    private static final String LOW_BATTERY_SERIES = "marazul_fleet_vehicles_low_battery";
+    private static final String AVAILABLE_LABEL = "status=\"AVAILABLE\"";
 
     @Autowired
     MockMvc mvc;
@@ -39,6 +37,14 @@ class FleetMetricsIT {
                 .andReturn().getResponse().getContentAsString();
     }
 
+    private static double gaugeValue(String body, String seriesPrefix, String requiredLabel) {
+        String line = body.lines()
+                .filter(candidate -> candidate.startsWith(seriesPrefix) && candidate.contains(requiredLabel))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Série em falta: " + seriesPrefix + requiredLabel));
+        return Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1));
+    }
+
     @Test
     void prometheusExposesFleetGaugesWithoutHubOrVehicleLabels() throws Exception {
         String hub = HubFixtures.uniqueHub("Hotel Alvina Mar");
@@ -46,12 +52,8 @@ class FleetMetricsIT {
 
         String body = scrape();
 
-        var available = AVAILABLE.matcher(body);
-        assertThat(available.find()).isTrue();
-        assertThat(Double.parseDouble(available.group(1))).isGreaterThanOrEqualTo(1.0);
-        var low = LOW_BATTERY.matcher(body);
-        assertThat(low.find()).isTrue();
-        assertThat(Double.parseDouble(low.group(2))).isGreaterThanOrEqualTo(1.0);
+        assertThat(gaugeValue(body, VEHICLES_SERIES, AVAILABLE_LABEL)).isGreaterThanOrEqualTo(1.0);
+        assertThat(gaugeValue(body, LOW_BATTERY_SERIES, "")).isGreaterThanOrEqualTo(1.0);
         assertThat(body).doesNotContain(hub).doesNotContainPattern("marazul_fleet_vehicles\\{[^}]*(hub|code)=");
     }
 }
