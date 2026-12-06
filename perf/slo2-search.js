@@ -4,8 +4,6 @@ import { check } from "k6";
 const BASE_URL = __ENV.BASE_URL || "http://localhost:5173";
 const HUB_ID = __ENV.HUB_ID || "hotel-alvina-mar";
 const DESTINATION_ID = __ENV.DESTINATION_ID || "praia-da-ribeira";
-// Códigos de acesso de hóspede (GUEST_CODES, separados por vírgulas; nunca no repositório): a pesquisa exige sessão de hóspede.
-const GUEST_CODES = (__ENV.GUEST_CODES || "").split(",").filter(Boolean);
 
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 499 }));
 
@@ -20,42 +18,8 @@ export const options = {
   },
 };
 
-export function setup() {
-  if (GUEST_CODES.length === 0) {
-    throw new Error("GUEST_CODES é obrigatório (códigos de acesso de hóspede separados por vírgulas).");
-  }
-}
-
-let csrf;
-
-function csrfHeaders() {
-  if (csrf === undefined) {
-    const response = http.get(`${BASE_URL}/api/auth/csrf`, { tags: { name: "GET /api/auth/csrf" } });
-    csrf = { [response.json("headerName")]: response.json("token") };
-  }
-  return csrf;
-}
-
-let token;
-
-function login() {
-  if (token === undefined) {
-    const code = GUEST_CODES[(__VU - 1) % GUEST_CODES.length];
-    const response = http.post(`${BASE_URL}/api/auth/guest`, JSON.stringify({ code }), {
-      headers: { "Content-Type": "application/json", ...csrfHeaders() },
-      tags: { name: "POST /api/auth/guest" },
-    });
-    token = response.json("token");
-    if (!token) {
-      throw new Error(`Login de hóspede falhou (${response.status}): confirma os GUEST_CODES.`);
-    }
-  }
-  return token;
-}
-
 export default function () {
   const response = http.get(`${BASE_URL}/api/hubs/${HUB_ID}/vehicles?destino=${DESTINATION_ID}`, {
-    headers: { Authorization: `Bearer ${login()}` },
     tags: { name: "GET /api/hubs/{id}/vehicles" },
   });
   check(response, { "search answers 200": (r) => r.status === 200 });
