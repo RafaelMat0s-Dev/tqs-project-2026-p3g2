@@ -37,7 +37,7 @@ Funcionalidade: Aviso de carga em viagem
     Então a viagem não tem aviso de carga
 
   @wip
-  Cenário: O Pedro não vê a viagem da Marta
+  Cenário: O Pedro não vê a viagem da Marta (404)
     Dado uma viagem da Marta do Hotel Alvina Mar para o Miradouro da Costa Norte
     E que o Pedro está autenticado como hóspede
     Quando o Pedro consulta a viagem da Marta
