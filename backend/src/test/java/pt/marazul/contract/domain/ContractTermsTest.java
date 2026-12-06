@@ -37,6 +37,7 @@ class ContractTermsTest {
         assertThat(terms.adultAge()).isEqualTo(18);
         assertThat(terms.consumptionHundredthsPerKm()).isEqualTo(150);
         assertThat(terms.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
+        assertThat(terms.autonomyMarginTenthsPp()).isEqualTo(150);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -69,7 +70,10 @@ class ContractTermsTest {
                 Arguments.of("idade adulta igual à mínima (16 e 16)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(16)),
                 Arguments.of("idade adulta um ano acima da mínima (16 e 17)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(17)),
                 Arguments.of("consumo por km 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerKm(0)),
-                Arguments.of("consumo por metro de subida 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(0)));
+                Arguments.of("consumo por metro de subida 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(0)),
+                Arguments.of("margem de autonomia 0", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(0)),
+                Arguments.of("margem de autonomia 150 (15 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(150)),
+                Arguments.of("margem de autonomia 1000 (100 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1000)));
     }
 
     @ParameterizedTest(name = "{0} viola {2}")
@@ -101,6 +105,8 @@ class ContractTermsTest {
                 Arguments.of("idade mínima -1 anos", (Consumer<Builder>) b -> b.minimumAge(-1).adultAge(18), "BR14"),
                 Arguments.of("idade adulta um ano abaixo da mínima (16 e 15)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(15), "BR14"),
                 Arguments.of("consumo por km -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerKm(-1), "BR2"),
-                Arguments.of("consumo por metro de subida -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(-1), "BR2"));
+                Arguments.of("consumo por metro de subida -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(-1), "BR2"),
+                Arguments.of("margem de autonomia -1", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(-1), "BR3"),
+                Arguments.of("margem de autonomia 1001", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1001), "BR3"));
     }
 }

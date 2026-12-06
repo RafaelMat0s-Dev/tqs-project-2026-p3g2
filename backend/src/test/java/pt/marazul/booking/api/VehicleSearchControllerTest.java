@@ -2,6 +2,8 @@ package pt.marazul.booking.api;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -9,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.marazul.booking.application.DestinationEligibilityPort;
 import pt.marazul.booking.application.HubVehicleCatalog;
 import pt.marazul.booking.application.MinimumBatteryPort;
 import pt.marazul.booking.application.VehicleSearchService;
@@ -25,6 +28,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -59,6 +66,9 @@ class VehicleSearchControllerTest {
 
     @MockitoBean
     MinimumBatteryPort minimumBattery;
+
+    @MockitoBean
+    DestinationEligibilityPort destinations;
 
     @MockitoBean
     JwtService jwt;
@@ -99,6 +109,32 @@ class VehicleSearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].code").value("B-30"));
+    }
+
+    @Test
+    void theDestinationIsPassedAsAQueryParameterAndFiltersByTheRouteMinimum() throws Exception {
+        when(destinations.requiredBatteryPercentage(HUB, "praia-da-ribeira")).thenReturn(Optional.of(30));
+
+        mvc.perform(get("/api/hubs/{hub}/vehicles", HUB).header(AUTHORIZATION, MARTA).param("destino", "praia-da-ribeira"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].code").value("B-30"));
+        verify(destinations).requiredBatteryPercentage(HUB, "praia-da-ribeira");
+    }
+
+    @ParameterizedTest(name = "destino \"{0}\" conta como sem destino")
+    @ValueSource(strings = {"", " ", "   "})
+    void anEmptyOrBlankDestinationIsTreatedAsNoDestination(String raw) throws Exception {
+        mvc.perform(get("/api/hubs/{hub}/vehicles", HUB).header(AUTHORIZATION, MARTA).param("destino", raw))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        verify(destinations, never()).requiredBatteryPercentage(any(), any());
+    }
+
+    @Test
+    void withoutADestinationThePortIsNotAsked() throws Exception {
+        mvc.perform(get("/api/hubs/{hub}/vehicles", HUB).header(AUTHORIZATION, MARTA)).andExpect(status().isOk());
+        verifyNoInteractions(destinations);
     }
 
     @Test

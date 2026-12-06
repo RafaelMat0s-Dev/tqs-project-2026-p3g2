@@ -46,7 +46,7 @@ public class SecurityConfiguration {
 
     static final String[] GUEST_BEARER_ENDPOINTS = {"/api/guests/**"};
 
-    static final String GUEST_SEARCH_ENDPOINT = "/api/hubs/*/vehicles";
+    static final String[] GUEST_SEARCH_ENDPOINTS = {"/api/hubs/*/vehicles", "/api/hubs/*/percurso"};
 
     static final String[] GUEST_BOOKING_ENDPOINTS = {"/api/bookings", "/api/bookings/**"};
     static final String GUEST_NETWORK_ENDPOINT = "/api/locations";
@@ -82,7 +82,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(GUEST_BOOKING_ENDPOINTS).hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
-                        .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINT).authenticated()
+                        .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINTS).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
@@ -103,7 +103,9 @@ public class SecurityConfiguration {
     private static RequestMatcher guestBearerRequests() {
         PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
         List<RequestMatcher> matchers = new ArrayList<>();
-        matchers.add(paths.matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT));
+        for (String pattern : GUEST_SEARCH_ENDPOINTS) {
+            matchers.add(paths.matcher(HttpMethod.GET, pattern));
+        }
         matchers.add(paths.matcher(HttpMethod.GET, GUEST_NETWORK_ENDPOINT));
         for (String pattern : GUEST_BOOKING_ENDPOINTS) {
             matchers.add(paths.matcher(pattern));

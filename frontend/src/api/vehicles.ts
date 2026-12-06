@@ -7,8 +7,19 @@ export interface AvailableVehicle {
   batteryPercentage: number;
 }
 
-export function searchHubVehicles(hubId: string, type?: string): Promise<AvailableVehicle[]> {
-  const query = type ? `?${new URLSearchParams({ type }).toString()}` : "";
+export function searchHubVehicles(
+  hubId: string,
+  type?: string,
+  destination?: string,
+): Promise<AvailableVehicle[]> {
+  const params = new URLSearchParams();
+  if (type) {
+    params.set("type", type);
+  }
+  if (destination) {
+    params.set("destino", destination);
+  }
+  const query = params.size > 0 ? `?${params.toString()}` : "";
   return apiFetch<AvailableVehicle[]>(`/api/hubs/${encodeURIComponent(hubId)}/vehicles${query}`);
 }
 

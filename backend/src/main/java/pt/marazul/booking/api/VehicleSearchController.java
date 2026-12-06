@@ -22,8 +22,9 @@ public class VehicleSearchController {
     }
 
     @GetMapping("/{hubId}/vehicles")
-    public List<AvailableVehicleView> search(@PathVariable String hubId, @RequestParam(required = false) String type) {
-        return search.search(hubId, Optional.ofNullable(type)).stream().map(AvailableVehicleView::from).toList();
+    public List<AvailableVehicleView> search(@PathVariable String hubId, @RequestParam(required = false) String type,
+                                              @RequestParam(required = false) String destino) {
+        return search.search(hubId, Optional.ofNullable(type), Optional.ofNullable(destino)).stream().map(AvailableVehicleView::from).toList();
     }
 
     public record AvailableVehicleView(UUID id, String code, String type, int batteryPercentage) {
