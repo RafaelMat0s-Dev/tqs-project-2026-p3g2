@@ -19,7 +19,8 @@ public record ContractTerms(
         int minimumAge,
         int adultAge,
         int consumptionHundredthsPerKm,
-        int consumptionHundredthsPerClimbMeter) {
+        int consumptionHundredthsPerClimbMeter,
+        int autonomyMarginTenthsPp) {
 
     public ContractTerms {
         require(unlockFeeCents >= 0, "BR10", "O preço de desbloqueio não pode ser negativo.");

@@ -75,7 +75,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("minimum_age"),
                         rs.getInt("adult_age"),
                         rs.getInt("consumption_hundredths_per_km"),
-                        rs.getInt("consumption_hundredths_per_climb_meter")));
+                        rs.getInt("consumption_hundredths_per_climb_meter"),
+                        150)); // skeleton: sem coluna até à V12
     }
 
     @Override
