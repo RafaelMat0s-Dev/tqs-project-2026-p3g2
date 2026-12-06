@@ -12,7 +12,7 @@ export interface Trip {
   vehicleCode: string;
   startedAt: string;
   originHubCode: string;
-  destinationCode: string;
+  destinationCode: string | null;
   returnRequiredPercentage: number | null;
   returnWarning: ReturnWarning | null;
 }
