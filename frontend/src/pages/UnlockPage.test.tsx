@@ -36,7 +36,7 @@ function stubUnlock(unlockReply = json(TRIP_TO_MIRADOURO, 201)) {
   });
 }
 
-async function chooseAndUnlock(destination = MIRADOURO.name) {
+async function chooseAndUnlock(destination = MIRADOURO.code) {
   await userEvent.selectOptions(await screen.findByLabelText("Para onde vai?"), destination);
   await userEvent.click(screen.getByRole("button", { name: "Desbloquear bicicleta" }));
 }
