@@ -1,6 +1,18 @@
-# Hóspede · cancelar e reservar para mais tarde
+# Hóspede · reservar agora, reservar para mais tarde e cancelar
 
-Esta secção descreve como o hóspede reserva uma bicicleta para um dia e uma hora futuros e como vê e cancela as suas reservas. É preciso ter a sessão de hóspede iniciada (código pessoal do check-in); sem sessão, o MarAzul leva à página «Entrar».
+Esta secção descreve como o hóspede reserva uma bicicleta para levantar já ou para um dia e uma hora futuros, e como vê e cancela as suas reservas. É preciso ter a sessão de hóspede iniciada (código pessoal do check-in); sem sessão, o MarAzul leva à página «Entrar».
+
+## Reservar agora
+
+Serve para levantar a bicicleta logo a seguir (reserva imediata).
+
+1. Entre com o código pessoal e escolha o hub na página inicial. Abre a lista «Bicicletas disponíveis».
+2. Na bicicleta que quer, escolha «Reservar». Abre a página «Reservar a B-17», com o tipo da bicicleta e o hub.
+3. A página mostra a caução e o prazo para levantar a bicicleta, por exemplo «A caução de 25,00 € é pré-autorizada e libertada se não levantar a bicicleta em 15 minutos.» Os valores são os do contrato em vigor.
+4. Escolha «Confirmar reserva». Se mudar de ideias, escolha «Voltar» para regressar à lista.
+5. Se correr bem, abre a página «B-17 reservada», com «Levante a bicicleta até 14:45» e «Caução de 25,00 € pré-autorizada». Escolha «Desbloquear agora» para levantar a bicicleta.
+
+Se não levantar a bicicleta dentro do prazo, a reserva expira e a caução é libertada.
 
 ## Reservar para mais tarde
 
@@ -45,6 +57,13 @@ Se não tiver reservas, a página diz «Ainda não tem reservas.»
 | «Já tem uma reserva ativa. Cancele-a antes de fazer outra.» | Já tem uma reserva (BR8) | Cancele-a em «As minhas reservas» |
 | «A pré-autorização da caução foi recusada.» | O pagamento da caução não passou (BR9) | Tente novamente; se persistir, fale com a receção |
 | «Esta bicicleta deixou de estar disponível para reserva.» | A bicicleta já não cumpre as condições (BR1) | Volte à lista e escolha outra |
+| «Esta bicicleta já não está disponível para reservar (BR1).» | Na reserva imediata, a bicicleta deixou de cumprir as condições | Volte à lista com «Voltar» e escolha outra |
+| «Outra pessoa acabou de reservar esta bicicleta (BR7).» | Na reserva imediata, alguém reservou a bicicleta antes | Volte à lista e escolha outra |
+| «Já tem uma reserva ou viagem ativa (BR8).» | Na reserva imediata, já tem uma reserva ou uma viagem em curso | Cancele a reserva ou termine a viagem |
+| «O cartão recusou a pré-autorização da caução (BR9).» | Na reserva imediata, o pagamento da caução não passou | Tente novamente; se persistir, fale com a receção |
+| «Não foi possível carregar as condições da reserva.» | A página não conseguiu obter a caução e o prazo | Volte à lista e tente de novo |
+| «Não foi possível reservar. Tente novamente.» | Falha temporária na reserva imediata | Tente de novo daí a pouco |
+| «Não foi possível carregar a reserva. Tente novamente dentro de momentos.» | Falha temporária ao abrir a página da reserva | Atualize a página |
 | «Escolha um dia e uma hora no futuro.» | Falta o dia ou a hora, ou a hora já passou | Preencha «Dia» e «Hora» com um momento futuro |
 | Mensagem do servidor sobre o código ou a estadia (BR13, BR14) | O código não vale nesse momento ou a reserva não cabe na estadia | Escolha outro momento, dentro da estadia, ou fale com a receção |
 | «Não foi possível reservar. Tente novamente dentro de momentos.» | Falha temporária | Tente de novo daí a pouco |
