@@ -110,6 +110,17 @@ describe("TripPage", () => {
     );
   });
 
+  it("não mostra o destino numa viagem sem destino", async () => {
+    stubTrip(json({ ...TRIP_TO_MIRADOURO, destinationCode: null, returnRequiredPercentage: null }));
+    renderTrip();
+
+    await tick(0);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Destino:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("usa o código quando a localização é desconhecida", async () => {
     stubRoutes({ [TRIP_ROUTE]: [json(TRIP_TO_MIRADOURO)], "GET /api/locations": [json([])] });
     renderTrip();
