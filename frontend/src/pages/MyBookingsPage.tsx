@@ -14,9 +14,7 @@ function hasStarted(booking: Booking, now: number): boolean {
 }
 
 function pickupOpen(booking: Booking, now: number): boolean {
-  return (
-    booking.status === "RESERVED" && hasStarted(booking, now) && Date.parse(booking.expiresAt) > now
-  );
+  return booking.status === "RESERVED" && hasStarted(booking, now) && Date.parse(booking.expiresAt) > now;
 }
 
 function statusLabel(booking: Booking): string {
