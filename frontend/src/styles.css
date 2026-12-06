@@ -869,20 +869,24 @@ label {
   font-size: 1.3em;
   line-height: 1;
 }
-.panel {
+.panel,
+.card {
   padding: 1.75rem 1.5rem;
   border-radius: var(--radius-l);
   background: var(--paper);
   box-shadow: var(--shadow);
 }
-.panel + .panel {
+.panel + .panel,
+.card + .card {
   margin-top: 1.5rem;
 }
-.panel h2 {
+.panel h2,
+.card h2 {
   margin: 0 0 1.25rem;
   font-size: 1.4rem;
 }
-.panel h3 {
+.panel h3,
+.card h3 {
   margin: 0 0 0.75rem;
   font-size: 1.15rem;
 }
