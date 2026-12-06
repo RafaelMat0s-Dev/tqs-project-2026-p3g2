@@ -25,7 +25,7 @@ public class MicrometerSnapshotSource implements CumulativeSnapshotSource {
         Histogram latency = Histogram.empty();
         for (Timer timer : registry.find("http.server.requests").timers()) {
             String uri = timer.getId().getTag("uri");
-            if (uri == null || !uri.startsWith("/api")) {
+            if (uri == null || !uri.startsWith("/api/")) {
                 continue;
             }
             requests += timer.count();
@@ -41,11 +41,16 @@ public class MicrometerSnapshotSource implements CumulativeSnapshotSource {
         return new CumulativeSnapshot(requests, serverErrors, latency, delay);
     }
 
+    // count e baldes não se leem de forma atómica: sob carga um balde pode passar a contagem lida antes
+    static long consistentCount(long count, Map<Double, Long> buckets) {
+        return Math.max(count, buckets.values().stream().mapToLong(Long::longValue).max().orElse(0));
+    }
+
     private static Histogram histogramOf(Timer timer) {
         Map<Double, Long> buckets = new TreeMap<>();
         for (CountAtBucket bucket : timer.takeSnapshot().histogramCounts()) {
             buckets.put(bucket.bucket(TimeUnit.SECONDS), (long) bucket.count());
         }
-        return Histogram.of(buckets, timer.count());
+        return Histogram.of(buckets, consistentCount(timer.count(), buckets));
     }
 }

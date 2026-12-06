@@ -10,6 +10,12 @@ interface Shortcut {
   to?: string;
 }
 
+const METRICS_SHORTCUT: Shortcut = {
+  title: "Métricas técnicas",
+  description: "Latência, erros 5xx e atraso da telemetria.",
+  to: "/painel/metricas",
+};
+
 const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ADMINISTRATOR: [
     {
@@ -23,30 +29,18 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       to: "/painel/contrato",
     },
     { title: "Importar estadias", description: "Chega com a US-E1-02." },
-    {
-      title: "Métricas técnicas",
-      description: "Latência, erros 5xx e atraso da telemetria.",
-      to: "/painel/metricas",
-    },
+    METRICS_SHORTCUT,
   ],
   COORDINATOR: [
     { title: "Contrato", description: "Valores em vigor para encargos e prazos.", to: "/painel/contrato" },
     { title: "Bilhetes de manutenção", description: "Chega com a US-E10-01." },
-    {
-      title: "Métricas técnicas",
-      description: "Latência, erros 5xx e atraso da telemetria.",
-      to: "/painel/metricas",
-    },
+    METRICS_SHORTCUT,
   ],
   TECHNICIAN: [{ title: "Os meus bilhetes", description: "Chega com a US-E10-02." }],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },
     { title: "Indicadores", description: "Chega com a US-E11-01." },
-    {
-      title: "Métricas técnicas",
-      description: "Latência, erros 5xx e atraso da telemetria.",
-      to: "/painel/metricas",
-    },
+    METRICS_SHORTCUT,
   ],
 };
 

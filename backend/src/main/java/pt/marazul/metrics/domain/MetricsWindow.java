@@ -30,7 +30,7 @@ public class MetricsWindow {
                 : OptionalLong.of(Math.floorDiv(errors * 2000 + requests, requests * 2));
         var delayP95 = delay.p95Millis();
         return new TechnicalSummary(requests, latency.p95Millis(), tenths, delayP95,
-                tenths.isPresent() && tenths.getAsLong() > 10 * SloLimits.SERVER_ERROR_PERCENT,
+                errors * 100 > requests * SloLimits.SERVER_ERROR_PERCENT,
                 delayP95.isPresent() && delayP95.getAsLong() > SloLimits.TELEMETRY_DELAY_MILLIS);
     }
 
