@@ -85,7 +85,9 @@ describe("App", () => {
 
     renderAt("/");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
   });
 });
