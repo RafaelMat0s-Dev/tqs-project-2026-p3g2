@@ -1,3 +1,5 @@
+import { apiFetch } from "./client";
+
 export interface HubRoute {
   origin: string;
   destination: string;
@@ -7,5 +9,7 @@ export interface HubRoute {
 }
 
 export function getRoute(hubId: string, destination: string): Promise<HubRoute> {
-  return Promise.reject(new Error(`not implemented: ${hubId} ${destination}`));
+  return apiFetch<HubRoute>(
+    `/api/hubs/${encodeURIComponent(hubId)}/percurso?destino=${encodeURIComponent(destination)}`,
+  );
 }

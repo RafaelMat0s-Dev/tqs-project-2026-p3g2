@@ -12,7 +12,13 @@ export function searchHubVehicles(
   type?: string,
   destination?: string,
 ): Promise<AvailableVehicle[]> {
-  void destination; // skeleton: ignored until F6
-  const query = type ? `?${new URLSearchParams({ type }).toString()}` : "";
+  const params = new URLSearchParams();
+  if (type) {
+    params.set("type", type);
+  }
+  if (destination) {
+    params.set("destino", destination);
+  }
+  const query = params.size > 0 ? `?${params.toString()}` : "";
   return apiFetch<AvailableVehicle[]>(`/api/hubs/${encodeURIComponent(hubId)}/vehicles${query}`);
 }
