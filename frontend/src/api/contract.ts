@@ -93,8 +93,14 @@ export function getContract(): Promise<Contract> {
 
 const NON_TERM_FIELDS = ["version", "effectiveFrom"];
 
-export function publishContract(current: Contract, terms: ContractTerms, effectiveFrom: string): Promise<Contract> {
-  const inherited = Object.fromEntries(Object.entries(current).filter(([key]) => !NON_TERM_FIELDS.includes(key)));
+export function publishContract(
+  current: Contract,
+  terms: ContractTerms,
+  effectiveFrom: string,
+): Promise<Contract> {
+  const inherited = Object.fromEntries(
+    Object.entries(current).filter(([key]) => !NON_TERM_FIELDS.includes(key)),
+  );
   return apiFetch<Contract>("/api/contract", {
     method: "PUT",
     body: JSON.stringify({ ...inherited, ...terms, effectiveFrom }),

@@ -276,7 +276,11 @@ describe("publicar uma nova versão do contrato", () => {
 
   it.each([
     [400, undefined, "Os dados enviados não são válidos. Verifique os campos e tente de novo."],
-    [403, undefined, "Sem permissão para publicar. Só a administradora pode publicar uma nova versão do contrato."],
+    [
+      403,
+      undefined,
+      "Sem permissão para publicar. Só a administradora pode publicar uma nova versão do contrato.",
+    ],
     [
       409,
       "BR10",
