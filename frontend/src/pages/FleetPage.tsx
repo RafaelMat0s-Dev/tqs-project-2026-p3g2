@@ -227,7 +227,7 @@ function FleetOverview({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimu
 
 function FleetTable({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimum: number }) {
   return (
-    <div className="table-wrap" role="region" aria-label="Tabela das bicicletas" tabIndex={0}>
+    <div className="table-wrap" role="region" aria-label="Tabela das bicicletas">
       <table className="fleet-table" aria-labelledby="tabela-frota">
         <thead>
           <tr>

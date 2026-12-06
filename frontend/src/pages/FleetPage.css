@@ -88,7 +88,21 @@
 .fleet-no-reading {
   color: var(--ink-soft);
 }
-.table-wrap:focus-visible {
-  outline: 2px solid var(--action);
-  outline-offset: 2px;
+@media (max-width: 640px) {
+  .fleet-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .fleet-table th,
+  .fleet-table td {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+  .fleet-battery {
+    white-space: normal;
+  }
+  .fleet-battery-bar {
+    display: none;
+  }
 }
