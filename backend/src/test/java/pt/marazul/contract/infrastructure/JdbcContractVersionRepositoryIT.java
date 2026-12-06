@@ -24,6 +24,7 @@ import pt.marazul.support.TestcontainersConfiguration;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -65,8 +66,8 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.surchargeToleranceMinutes()).isEqualTo(5);
             assertThat(view.surchargeCapCents()).isEqualTo(2500);
             assertThat(view.slaCriticalHours()).isEqualTo(4);
-            assertThat(view.slaHighHours()).isEqualTo(24);
-            assertThat(view.slaNormalHours()).isEqualTo(72);
+            assertThat(view.slaNormalHours()).isEqualTo(24);
+            assertThat(view.slaPlannedHours()).isEqualTo(72);
             assertThat(view.minimumBatteryPercentage()).isEqualTo(25);
             assertThat(view.pickupWindowMinutes()).isEqualTo(15);
             assertThat(view.minimumAge()).isEqualTo(16);
@@ -75,6 +76,46 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
         });
         assertThat(facade.ageRules()).isEqualTo(new AgeRules(16, 18));
+    }
+
+    @Test
+    void theSlaColumnsUseTheBr15SeverityNames() {
+        assertThat(columnNames()).contains("sla_critical_hours", "sla_normal_hours", "sla_planned_hours")
+                .doesNotContain("sla_high_hours");
+    }
+
+    @Test
+    void version1KeepsTheAgreedSlaHoursUnderTheNewColumns() {
+        assertThat(jdbc.queryForMap("SELECT sla_critical_hours, sla_normal_hours, sla_planned_hours"
+                + " FROM contract_version WHERE version = 1"))
+                .containsEntry("sla_critical_hours", 4)
+                .containsEntry("sla_normal_hours", 24)
+                .containsEntry("sla_planned_hours", 72);
+    }
+
+    @Test
+    void noConstraintKeepsAnOldSlaName() {
+        assertThat(jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'contract_version'::regclass",
+                String.class)).noneMatch(name -> name.contains("sla_high_hours"))
+                .contains("contract_version_sla_critical_hours_check", "contract_version_sla_normal_hours_check",
+                        "contract_version_sla_planned_hours_check");
+        assertThat(jdbc.queryForList("SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                + " WHERE conname = 'contract_version_sla_planned_hours_check'", String.class))
+                .singleElement().asString().contains("sla_planned_hours");
+        assertThat(jdbc.queryForList("SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                + " WHERE conname = 'contract_version_sla_normal_hours_check'", String.class))
+                .singleElement().asString().contains("sla_normal_hours");
+    }
+
+    @Test
+    void noIndexKeepsAnOldSlaName() {
+        assertThat(jdbc.queryForList("SELECT indexdef FROM pg_indexes WHERE tablename = 'contract_version'",
+                String.class)).noneMatch(definition -> definition.contains("sla_high_hours"));
+    }
+
+    private List<String> columnNames() {
+        return jdbc.queryForList("SELECT column_name FROM information_schema.columns"
+                + " WHERE table_name = 'contract_version'", String.class);
     }
 
     @Test

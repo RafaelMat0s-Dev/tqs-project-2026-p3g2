@@ -31,8 +31,8 @@ public final class ContractFixtures {
         private int surchargeToleranceMinutes = 5;
         private int surchargeCapCents = 2500;
         private int slaCriticalHours = 4;
-        private int slaHighHours = 24;
-        private int slaNormalHours = 72;
+        private int slaNormalHours = 24;
+        private int slaPlannedHours = 72;
         private int minimumBatteryPercentage = 25;
         private int pickupWindowMinutes = 15;
         private int minimumAge = 16;
@@ -75,13 +75,13 @@ public final class ContractFixtures {
             return this;
         }
 
-        public Builder slaHighHours(int value) {
-            slaHighHours = value;
+        public Builder slaNormalHours(int value) {
+            slaNormalHours = value;
             return this;
         }
 
-        public Builder slaNormalHours(int value) {
-            slaNormalHours = value;
+        public Builder slaPlannedHours(int value) {
+            slaPlannedHours = value;
             return this;
         }
 
@@ -117,7 +117,7 @@ public final class ContractFixtures {
 
         public ContractTerms build() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
-                    surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaHighHours, slaNormalHours,
+                    surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaNormalHours, slaPlannedHours,
                     minimumBatteryPercentage, pickupWindowMinutes, minimumAge, adultAge,
                     consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter);
         }
