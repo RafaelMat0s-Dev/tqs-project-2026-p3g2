@@ -6,11 +6,14 @@ import pt.marazul.metrics.application.TechnicalMetricsService;
 
 @Component
 public class MetricsSampler {
+    private final TechnicalMetricsService service;
+
     public MetricsSampler(TechnicalMetricsService service) {
+        this.service = service;
     }
 
     @Scheduled(fixedRate = 60_000)
     public void sample() {
-        throw new UnsupportedOperationException();
+        service.sample();
     }
 }

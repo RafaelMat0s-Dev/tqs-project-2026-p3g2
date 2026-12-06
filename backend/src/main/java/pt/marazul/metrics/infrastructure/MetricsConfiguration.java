@@ -3,13 +3,14 @@ package pt.marazul.metrics.infrastructure;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import pt.marazul.metrics.application.TechnicalMetricsService;
 import pt.marazul.metrics.domain.MetricsWindow;
 
 import java.time.Clock;
 
-// @EnableScheduling já está em trip.ReservationExpiryScheduler.
 @Configuration(proxyBeanMethods = false)
+@EnableScheduling
 public class MetricsConfiguration {
     @Bean
     MetricsWindow metricsWindow() {
