@@ -1,0 +1,103 @@
+package pt.marazul.trip.application;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import pt.marazul.trip.domain.ReturnWarning;
+import pt.marazul.trip.domain.Trip;
+import pt.marazul.trip.domain.TripFixtures;
+import pt.marazul.trip.infrastructure.InMemoryTripRepository;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ReturnWarningServiceTest {
+    private static final Instant NOW = Instant.parse("2026-12-01T15:20:03Z");
+    private static final Instant ORIGIN_AT = Instant.parse("2026-12-01T15:20:00Z");
+
+    private final InMemoryTripRepository trips = new InMemoryTripRepository();
+    private final List<Duration> latencies = new ArrayList<>();
+    private final ReturnWarningService service = new ReturnWarningService(trips,
+            new FakeAutonomyPort(null), latencies::add, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @ParameterizedTest(name = "leitura de {0} % com 24,3 % exigidos -> aviso: {1}")
+    @CsvSource({"24, true", "25, false", "0, true", "100, false"})
+    void onlyAReadingBelowTheRequirementWarns(int battery, boolean warns) {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+
+        service.onReading("B-17", battery, ORIGIN_AT);
+
+        assertThat(trips.findById(trip.id()).orElseThrow().hasReturnWarning()).isEqualTo(warns);
+        assertThat(latencies).hasSize(warns ? 1 : 0);
+    }
+
+    @Test
+    void theWarningRecordsTheClockInstantAndTheTriggeringReading() {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+
+        service.onReading("B-17", 24, ORIGIN_AT);
+
+        assertThat(trips.findById(trip.id()).orElseThrow().returnWarning()).isEqualTo(new ReturnWarning(NOW, 24));
+        assertThat(latencies).containsExactly(Duration.ofSeconds(3));
+    }
+
+    @Test
+    void laterReadingsBelowTheThresholdDoNotRepeatTheWarning() {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+        service.onReading("B-17", 24, ORIGIN_AT);
+
+        new ReturnWarningService(trips, new FakeAutonomyPort(null), latencies::add,
+                Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC)).onReading("B-17", 20, ORIGIN_AT.plusSeconds(60));
+        service.onReading("B-17", 18, ORIGIN_AT.plusSeconds(120));
+
+        assertThat(trips.findById(trip.id()).orElseThrow().returnWarning()).isEqualTo(new ReturnWarning(NOW, 24));
+        assertThat(latencies).hasSize(1);
+    }
+
+    @Test
+    void aReadingAheadOfTheClockRecordsAZeroLatency() {
+        trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+
+        service.onReading("B-17", 24, NOW.plusSeconds(30));
+
+        assertThat(latencies).containsExactly(Duration.ZERO);
+    }
+
+    @Test
+    void aBikeWithoutATripIsIgnored() {
+        service.onReading("B-99", 5, ORIGIN_AT);
+
+        assertThat(latencies).isEmpty();
+    }
+
+    @Test
+    void aTripWithoutARequirementNeverWarns() {
+        Trip trip = trips.save(TripFixtures.withoutDestination("B-17", "marta"));
+
+        service.onReading("B-17", 0, ORIGIN_AT);
+
+        assertThat(trips.findById(trip.id()).orElseThrow().hasReturnWarning()).isFalse();
+        assertThat(latencies).isEmpty();
+    }
+
+    @Test
+    void onlyTheLatestTripOfTheBikeIsWarned() {
+        Trip older = trips.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-17", "rui",
+                TripFixtures.STARTED_AT.minus(Duration.ofDays(1)), TripFixtures.HUB, TripFixtures.VIEWPOINT,
+                new BigDecimal("24.3"), null));
+        Trip latest = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+
+        service.onReading("B-17", 24, ORIGIN_AT);
+
+        assertThat(trips.findById(older.id()).orElseThrow().hasReturnWarning()).isFalse();
+        assertThat(trips.findById(latest.id()).orElseThrow().hasReturnWarning()).isTrue();
+    }
+}
