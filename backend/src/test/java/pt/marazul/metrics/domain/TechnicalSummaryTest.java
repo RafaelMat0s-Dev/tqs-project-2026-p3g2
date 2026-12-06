@@ -38,9 +38,10 @@ class TechnicalSummaryTest {
             "100, 1, 10, false",    // 1,0 % no limite não assinala
             "100, 2, 20, true",
             "10000, 100, 10, false",
-            "10000, 104, 10, false",  // 1,04 % mostra 1,0 %: o aviso segue o valor mostrado (décimas > 10)
-            "10000, 105, 11, true"})  // 1,05 % arredonda para 1,1 % e assinala
-    @DisplayName("a percentagem de 5xx arredonda meio para cima e assinala só acima de 1 %")
+            "10000, 101, 10, true",   // 1,01 % mostra 1,0 % mas já está acima do SLO de 1 %
+            "10000, 104, 10, true",
+            "10000, 105, 11, true"})
+    @DisplayName("a percentagem de 5xx arredonda meio para cima e assinala só acima de 1 % exato")
     void serverErrorPercentAndFlag(long requests, long serverErrors, long tenths, boolean flagged) {
         TechnicalSummary s = errors(requests, serverErrors);
         assertThat(s.serverErrorTenthsPercent()).hasValue(tenths);

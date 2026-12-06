@@ -99,4 +99,22 @@ class MicrometerSnapshotSourceTest {
         assertThat(s.telemetryDelay().p95Millis().getAsLong()).isBetween(2000L, 2500L);
         assertThat(s.requests()).isZero();
     }
+
+    @Test
+    void onlyUrisUnderApiSlashCount() {
+        Timer.builder("http.server.requests").tag("uri", "/apiary/x").tag("outcome", "SUCCESS")
+                .publishPercentileHistogram().register(registry).record(Duration.ofMillis(10));
+        Timer.builder("http.server.requests").tag("uri", "/api/hubs").tag("outcome", "SUCCESS")
+                .publishPercentileHistogram().register(registry).record(Duration.ofMillis(10));
+
+        assertThat(source.read().requests()).isEqualTo(1);
+    }
+
+    @Test
+    void bucketsNeverExceedTheCountReadAtTheSameTime() {
+        // a contagem e os baldes do Micrometer não se leem de forma atómica: sob carga um balde pode passar a contagem
+        assertThat(MicrometerSnapshotSource.consistentCount(5, java.util.Map.of(0.1, 3L, 0.5, 6L))).isEqualTo(6);
+        assertThat(MicrometerSnapshotSource.consistentCount(7, java.util.Map.of(0.1, 3L, 0.5, 6L))).isEqualTo(7);
+        assertThat(MicrometerSnapshotSource.consistentCount(0, java.util.Map.of())).isZero();
+    }
 }
