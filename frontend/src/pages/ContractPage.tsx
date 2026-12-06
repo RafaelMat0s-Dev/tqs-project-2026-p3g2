@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { type Contract, formatCents, getContract } from "../api/contract";
 
 const dateFormat = new Intl.DateTimeFormat("pt-PT", { dateStyle: "long", timeZone: "Europe/Lisbon" });
@@ -20,9 +21,18 @@ export function ContractPage() {
 
   return (
     <>
-      <p className="eyebrow">Contrato</p>
-      <h1>Contrato em vigor</h1>
-      {state.kind === "loading" && <p role="status">A carregar o contrato…</p>}
+      <Link to="/painel" className="back">
+        Voltar ao painel
+      </Link>
+      <div className="page-head">
+        <p className="eyebrow">Contrato</p>
+        <h1 className="page-title">Contrato em vigor</h1>
+      </div>
+      {state.kind === "loading" && (
+        <p role="status" className="loading">
+          A carregar o contrato…
+        </p>
+      )}
       {state.kind === "failed" && (
         <p role="alert" className="form-error">
           Não foi possível carregar o contrato.
@@ -70,13 +80,13 @@ function ContractDetails({ contract }: { contract: Contract }) {
   ];
   return (
     <>
-      <p className="lead">
+      <p className="lead contract-version">
         Versão {contract.version}
         {since.getUTCFullYear() > 1970 && <>, em vigor desde {dateFormat.format(since)}</>}.
       </p>
-      <div className="tiles">
+      <div className="facts-groups">
         {groups.map((group, index) => (
-          <section key={group.title} className="card tile" aria-labelledby={`grupo-${index}`}>
+          <section key={group.title} className="panel" aria-labelledby={`grupo-${index}`}>
             <h2 id={`grupo-${index}`}>{group.title}</h2>
             <dl className="facts">
               {group.rows.map(([label, value]) => (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
-import { type AvailableVehicle, searchHubVehicles } from "../api/vehicles";
+import { Link, useNavigate, useParams } from "react-router";
+import { type AvailableVehicle, searchHubVehicles, typeLabel } from "../api/vehicles";
 import { hubName } from "../data/hubs";
 import "./SearchPage.css";
 
@@ -50,17 +50,23 @@ function HubSearch({ hubId }: { hubId: string }) {
 
   return (
     <>
-      <h1>Bicicletas disponíveis</h1>
-      <p>
-        Hub <strong>{hubName(hubId)}</strong>. Só aparecem bicicletas com bateria suficiente para reservar.
-      </p>
-      <div className="card search-filter">
+      <Link to="/#hubs" className="back">
+        Voltar aos hubs
+      </Link>
+      <div className="page-head">
+        <p className="eyebrow">Encontrar bicicleta</p>
+        <h1 className="page-title">Bicicletas disponíveis</h1>
+        <p className="lead">
+          Hub <strong>{hubName(hubId)}</strong>. Só aparecem bicicletas com bateria suficiente para reservar.
+        </p>
+      </div>
+      <div className="search-filter">
         <label htmlFor="vehicle-type">Tipo de bicicleta</label>
         <select id="vehicle-type" value={type} onChange={(event) => chooseType(event.target.value)}>
           <option value={ALL_TYPES}>Todos os tipos</option>
           {types.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {typeLabel(option)}
             </option>
           ))}
         </select>
@@ -73,25 +79,36 @@ function HubSearch({ hubId }: { hubId: string }) {
 function SearchResult({ state, hubId }: { state: SearchState; hubId: string }) {
   const navigate = useNavigate();
   if (state.kind === "loading") {
-    return <p role="status">A procurar bicicletas…</p>;
+    return (
+      <p role="status" className="loading">
+        A procurar bicicletas…
+      </p>
+    );
   }
   if (state.kind === "failed") {
     return (
-      <p role="alert" className="search-error">
+      <p role="alert" className="notice form-error">
         Não foi possível carregar as bicicletas. Tente novamente dentro de momentos.
       </p>
     );
   }
   if (state.vehicles.length === 0) {
-    return <p role="status">Não há bicicletas disponíveis neste hub.</p>;
+    return (
+      <p role="status" className="notice">
+        Não há bicicletas disponíveis neste hub.
+      </p>
+    );
   }
   return (
     <ul className="search-list" aria-label="Bicicletas disponíveis">
       {state.vehicles.map((vehicle) => (
-        <li key={vehicle.id} className="card search-item">
+        <li key={vehicle.id} className="search-item">
           <span className="search-code">{vehicle.code}</span>
-          <span>{vehicle.type}</span>
-          <span>Bateria {vehicle.batteryPercentage} %</span>
+          <span className="search-type">{typeLabel(vehicle.type)}</span>
+          <span className="battery" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, Math.max(0, vehicle.batteryPercentage))}%` }} />
+          </span>
+          <span className="search-charge">Bateria {vehicle.batteryPercentage} %</span>
           <button
             type="button"
             aria-label={`Reservar a ${vehicle.code}`}
