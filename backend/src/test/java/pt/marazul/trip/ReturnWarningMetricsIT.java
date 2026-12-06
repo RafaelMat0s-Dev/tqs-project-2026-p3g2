@@ -96,8 +96,13 @@ class ReturnWarningMetricsIT {
         assertThat(registry.get("marazul.trips.return.warnings").counter().count()).isEqualTo(warningsBefore + 1);
     }
 
-    private void publishAfter(CountDownLatch start, VehicleView bike, int battery) throws InterruptedException {
-        start.await();
+    private void publishAfter(CountDownLatch start, VehicleView bike, int battery) {
+        try {
+            start.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
         events.publishEvent(new TelemetryReadingReceived(bike.code(), clock.instant(), battery, false, null, false));
     }
 }
