@@ -8,9 +8,9 @@ import pt.marazul.network.domain.Segment;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 
 public class DemoNetworkSeeder implements ApplicationRunner {
+    // São Brás fica sem troço de propósito: é o exemplo de «não há percurso conhecido».
     static final List<Segment> PLAN = List.of(
-            new Segment("hotel-alvina-mar", "praia-da-ribeira", 7000, 60, 10),
-            new Segment("hotel-alvina-mar", "sao-bras", 3000, 30, 5));
+            new Segment("hotel-alvina-mar", "praia-da-ribeira", 7000, 60, 10));
 
     private final SegmentService segments;
 

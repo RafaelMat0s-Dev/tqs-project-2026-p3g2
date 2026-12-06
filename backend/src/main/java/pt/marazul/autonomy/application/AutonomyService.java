@@ -14,11 +14,12 @@ public class AutonomyService {
     }
 
     public Optional<Route> route(String from, String to) {
-        if (to == null || to.isBlank() || to.equals(from)) {
+        String destination = to == null ? "" : to.strip();
+        if (destination.isEmpty() || destination.equals(from)) {
             return Optional.empty();
         }
         int marginTenthsPp = margin.marginTenthsPp();
-        return consumption.consumptionTenthsPp(from, to).map(tenths ->
+        return consumption.consumptionTenthsPp(from, destination).map(tenths ->
                 new Route(tenths, EligibilityCalculator.requiredBatteryPercentage(tenths, marginTenthsPp)));
     }
 }

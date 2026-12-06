@@ -46,6 +46,9 @@ function login() {
       tags: { name: "POST /api/auth/guest" },
     });
     token = response.json("token");
+    if (!token) {
+      throw new Error(`Login de hóspede falhou (${response.status}): confirma os GUEST_CODES.`);
+    }
   }
   return token;
 }

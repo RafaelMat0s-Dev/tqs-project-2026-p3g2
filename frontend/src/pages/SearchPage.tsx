@@ -43,6 +43,7 @@ function HubSearch({ hubId }: { hubId: string }) {
         return;
       }
       setState({ kind: "loaded", vehicles, route });
+      // Os tipos do seletor saem sempre da lista sem filtros, para não encolherem quando há tipo ou destino.
       if (type === ALL_TYPES && !destination) {
         setTypes(
           [...new Set(vehicles.map((vehicle) => vehicle.type))].sort((a, b) => a.localeCompare(b, "pt")),
@@ -122,6 +123,9 @@ function SearchResult({ state }: { state: SearchState }) {
   return (
     <>
       {notice}
+      {route?.known && state.vehicles.length === 0 && (
+        <p role="status">Nenhuma bicicleta tem carga suficiente para este destino.</p>
+      )}
       {state.vehicles.length > 0 && (
         <ul className="search-list" aria-label="Bicicletas disponíveis">
           {state.vehicles.map((vehicle) => (
