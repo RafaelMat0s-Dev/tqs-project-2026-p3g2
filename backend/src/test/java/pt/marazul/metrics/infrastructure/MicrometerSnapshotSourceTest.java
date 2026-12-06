@@ -2,7 +2,8 @@ package pt.marazul.metrics.infrastructure;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.prometheusmetrics.PrometheusConfig;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import pt.marazul.metrics.application.CumulativeSnapshot;
@@ -17,7 +18,8 @@ class MicrometerSnapshotSourceTest {
 
     @BeforeEach
     void setUp() {
-        registry = new SimpleMeterRegistry();
+        // o registo de produção é o do Prometheus; o Simple não gera os baldes dos percentis
+        registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
         source = new MicrometerSnapshotSource(registry);
     }
 
