@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-22 @US-E3-01 @E3 @BR12 @wip
+@REQ_SCRUM-22 @US-E3-01 @E3 @BR12
 Funcionalidade: Hubs e pontos de interesse
   Como operador
   Quero registar hubs e pontos de interesse com a sua localização

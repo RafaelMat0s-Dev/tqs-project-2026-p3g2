@@ -18,8 +18,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import pt.marazul.identity.application.GuestLoginService;
@@ -49,6 +49,7 @@ public class SecurityConfiguration {
     static final String GUEST_SEARCH_ENDPOINT = "/api/hubs/*/vehicles";
 
     static final String[] GUEST_BOOKING_ENDPOINTS = {"/api/bookings", "/api/bookings/**"};
+    static final String GUEST_NETWORK_ENDPOINT = "/api/locations";
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
             "/api/trips", "/api/trips/**", "/api/telemetry/**"
@@ -103,6 +104,7 @@ public class SecurityConfiguration {
         PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
         List<RequestMatcher> matchers = new ArrayList<>();
         matchers.add(paths.matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT));
+        matchers.add(paths.matcher(HttpMethod.GET, GUEST_NETWORK_ENDPOINT));
         for (String pattern : GUEST_BOOKING_ENDPOINTS) {
             matchers.add(paths.matcher(pattern));
         }
