@@ -1228,3 +1228,9 @@ p a:not(.button) {
     padding-right: 0.75rem;
   }
 }
+
+@media (max-width: 420px) {
+  .brand-name {
+    display: none;
+  }
+}

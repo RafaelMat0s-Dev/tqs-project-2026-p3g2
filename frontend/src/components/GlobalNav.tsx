@@ -38,7 +38,7 @@ export function GlobalNav() {
       <div className="globalnav-bar">
         <Link to="/" className="brand" aria-label="MarAzul, início">
           <BrandMark />
-          MarAzul
+          <span className="brand-name">MarAzul</span>
         </Link>
         <button
           type="button"

@@ -165,7 +165,9 @@ describe("regresso à página pedida", () => {
 
       await submitCode("MARTA-2026");
 
-      expect(await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
+      ).toBeInTheDocument();
     },
   );
 
@@ -175,7 +177,9 @@ describe("regresso à página pedida", () => {
 
     await submitCode("MARTA-2026");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
+    ).toBeInTheDocument();
   });
 
   it("uma sessão expirada em /reservas/... volta aí depois de entrar", async () => {
