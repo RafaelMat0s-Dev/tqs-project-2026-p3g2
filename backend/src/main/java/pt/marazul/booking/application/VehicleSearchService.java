@@ -11,13 +11,16 @@ import java.util.Optional;
 public class VehicleSearchService {
     private final HubVehicleCatalog catalog;
     private final MinimumBatteryPort minimumBattery;
+    private final DestinationEligibilityPort destinations;
 
-    public VehicleSearchService(HubVehicleCatalog catalog, MinimumBatteryPort minimumBattery) {
+    public VehicleSearchService(HubVehicleCatalog catalog, MinimumBatteryPort minimumBattery,
+                               DestinationEligibilityPort destinations) {
         this.catalog = catalog;
         this.minimumBattery = minimumBattery;
+        this.destinations = destinations;
     }
 
-    public List<HubVehicle> search(String hubId, Optional<String> type) {
+    public List<HubVehicle> search(String hubId, Optional<String> type, Optional<String> destination) {
         return VehicleSearch.reservable(catalog.availableAt(hubId), type, minimumBattery.minimumBatteryPercentage());
     }
 }
