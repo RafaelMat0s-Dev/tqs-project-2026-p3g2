@@ -33,7 +33,7 @@ describe("MetricsPage", () => {
     fakeApi({ "GET /api/metrics/technical": () => new Promise<Response>(() => {}) }, RUI);
     renderAt("/painel/metricas");
 
-    expect(await screen.findByRole("status")).toHaveTextContent("A carregar as métricas…");
+    expect(await screen.findByText("A carregar as métricas…")).toHaveAttribute("role", "status");
   });
 
   it("avisa quando as métricas não carregam", async () => {
