@@ -15,7 +15,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +39,7 @@ class ReturnWarningServiceTest {
     void onlyAReadingBelowTheRequirementWarns(int battery, boolean warns) {
         Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
 
-        service.onReading("B-17", battery, ORIGIN_AT);
+        service.onReading("B-17", battery, false, ORIGIN_AT);
 
         assertThat(trips.findById(trip.id()).orElseThrow().hasReturnWarning()).isEqualTo(warns);
         assertThat(latencies).hasSize(warns ? 1 : 0);
@@ -43,7 +49,7 @@ class ReturnWarningServiceTest {
     void theWarningRecordsTheClockInstantAndTheTriggeringReading() {
         Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
 
-        service.onReading("B-17", 24, ORIGIN_AT);
+        service.onReading("B-17", 24, false, ORIGIN_AT);
 
         assertThat(trips.findById(trip.id()).orElseThrow().returnWarning()).isEqualTo(new ReturnWarning(NOW, 24));
         assertThat(latencies).containsExactly(Duration.ofSeconds(3));
@@ -52,11 +58,11 @@ class ReturnWarningServiceTest {
     @Test
     void laterReadingsBelowTheThresholdDoNotRepeatTheWarning() {
         Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
-        service.onReading("B-17", 24, ORIGIN_AT);
+        service.onReading("B-17", 24, false, ORIGIN_AT);
 
         new ReturnWarningService(trips, new FakeAutonomyPort(null), latencies::add,
-                Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC)).onReading("B-17", 20, ORIGIN_AT.plusSeconds(60));
-        service.onReading("B-17", 18, ORIGIN_AT.plusSeconds(120));
+                Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC)).onReading("B-17", 20, false, ORIGIN_AT.plusSeconds(60));
+        service.onReading("B-17", 18, false, ORIGIN_AT.plusSeconds(120));
 
         assertThat(trips.findById(trip.id()).orElseThrow().returnWarning()).isEqualTo(new ReturnWarning(NOW, 24));
         assertThat(latencies).hasSize(1);
@@ -66,14 +72,14 @@ class ReturnWarningServiceTest {
     void aReadingAheadOfTheClockRecordsAZeroLatency() {
         trips.save(TripFixtures.toViewpoint("B-17", "marta"));
 
-        service.onReading("B-17", 24, NOW.plusSeconds(30));
+        service.onReading("B-17", 24, false, NOW.plusSeconds(30));
 
         assertThat(latencies).containsExactly(Duration.ZERO);
     }
 
     @Test
     void aBikeWithoutATripIsIgnored() {
-        service.onReading("B-99", 5, ORIGIN_AT);
+        service.onReading("B-99", 5, false, ORIGIN_AT);
 
         assertThat(latencies).isEmpty();
     }
@@ -82,7 +88,7 @@ class ReturnWarningServiceTest {
     void aTripWithoutARequirementNeverWarns() {
         Trip trip = trips.save(TripFixtures.withoutDestination("B-17", "marta"));
 
-        service.onReading("B-17", 0, ORIGIN_AT);
+        service.onReading("B-17", 0, false, ORIGIN_AT);
 
         assertThat(trips.findById(trip.id()).orElseThrow().hasReturnWarning()).isFalse();
         assertThat(latencies).isEmpty();
@@ -95,9 +101,66 @@ class ReturnWarningServiceTest {
                 new BigDecimal("24.3"), null));
         Trip latest = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
 
-        service.onReading("B-17", 24, ORIGIN_AT);
+        service.onReading("B-17", 24, false, ORIGIN_AT);
 
         assertThat(trips.findById(older.id()).orElseThrow().hasReturnWarning()).isFalse();
         assertThat(trips.findById(latest.id()).orElseThrow().hasReturnWarning()).isTrue();
+    }
+
+    @ParameterizedTest(name = "leitura de 20 % com a bicicleta trancada = {0} -> aviso: {1}")
+    @CsvSource({"true, false", "false, true"})
+    void aLockedBikeNeverWarnsBecauseItIsParkedAndNotOnTheTrip(boolean locked, boolean warns) {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+
+        service.onReading("B-17", 20, locked, ORIGIN_AT);
+
+        assertThat(trips.findById(trip.id()).orElseThrow().hasReturnWarning()).isEqualTo(warns);
+        assertThat(latencies).hasSize(warns ? 1 : 0);
+    }
+
+    @Test
+    void aLockedReadingDoesNotConsumeTheWarningOfALaterUnlockedReading() {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+
+        service.onReading("B-17", 10, true, ORIGIN_AT);
+        service.onReading("B-17", 24, false, ORIGIN_AT);
+
+        assertThat(trips.findById(trip.id()).orElseThrow().returnWarning()).isEqualTo(new ReturnWarning(NOW, 24));
+    }
+
+    @Test
+    void twoSimultaneousReadingsBelowTheThresholdIssueASingleWarning() throws Exception {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", "marta"));
+        CyclicBarrier bothHaveRead = new CyclicBarrier(2);
+        InMemoryTripRepository racing = new InMemoryTripRepository(trips) {
+            @Override
+            public Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode) {
+                Optional<Trip> found = super.findLatestAwaitingReturnWarning(vehicleCode);
+                awaitTheOtherReading(bothHaveRead);
+                return found;
+            }
+        };
+        ReturnWarningService racingService = new ReturnWarningService(racing, new FakeAutonomyPort(null),
+                latencies::add, Clock.fixed(NOW, ZoneOffset.UTC));
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+
+        List<Future<?>> readings = List.of(
+                pool.submit(() -> racingService.onReading("B-17", 24, false, ORIGIN_AT)),
+                pool.submit(() -> racingService.onReading("B-17", 23, false, ORIGIN_AT)));
+        for (Future<?> reading : readings) {
+            reading.get(5, TimeUnit.SECONDS);
+        }
+        pool.shutdown();
+
+        assertThat(latencies).hasSize(1);
+        assertThat(trips.findById(trip.id()).orElseThrow().returnWarning().batteryPercentage()).isIn(24, 23);
+    }
+
+    private static void awaitTheOtherReading(CyclicBarrier barrier) {
+        try {
+            barrier.await(5, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

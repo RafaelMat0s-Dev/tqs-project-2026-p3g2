@@ -16,6 +16,12 @@ import pt.marazul.support.TripJourneys.GuestAccess;
 import pt.marazul.telemetry.api.TelemetryReadingReceived;
 
 import java.time.Clock;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,5 +72,32 @@ class ReturnWarningMetricsIT {
 
         assertThat(registry.get("marazul.trips.return.warnings").counter().count()).isEqualTo(warningsBefore + 1);
         assertThat(registry.get("marazul.trips.return.warning.latency").timer().count()).isEqualTo(latenciesBefore + 1);
+    }
+
+    @Test
+    void twoSimultaneousReadingsBelowTheThresholdIncrementTheCounterOnce() throws Exception {
+        var network = journeys.registerNetwork();
+        GuestAccess marta = journeys.guest("Marta");
+        VehicleView bike = journeys.bikeAt(network.hub());
+        journeys.unlock(marta.token(), journeys.reservationOf(marta, bike), network.viewpoint());
+        double warningsBefore = registry.get("marazul.trips.return.warnings").counter().count();
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+
+        List<Future<?>> readings = List.of(
+                pool.submit(() -> publishAfter(start, bike, 24)),
+                pool.submit(() -> publishAfter(start, bike, 23)));
+        start.countDown();
+        for (Future<?> reading : readings) {
+            reading.get(10, TimeUnit.SECONDS);
+        }
+        pool.shutdown();
+
+        assertThat(registry.get("marazul.trips.return.warnings").counter().count()).isEqualTo(warningsBefore + 1);
+    }
+
+    private void publishAfter(CountDownLatch start, VehicleView bike, int battery) throws InterruptedException {
+        start.await();
+        events.publishEvent(new TelemetryReadingReceived(bike.code(), clock.instant(), battery, false, null, false));
     }
 }
