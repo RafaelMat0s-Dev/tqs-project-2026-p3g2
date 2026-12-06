@@ -1,7 +1,9 @@
 package pt.marazul.network.api;
 
 import org.springframework.stereotype.Component;
+import pt.marazul.network.application.SegmentNotFound;
 import pt.marazul.network.application.SegmentService;
+import pt.marazul.network.domain.Segment;
 
 import java.util.Optional;
 
@@ -15,6 +17,11 @@ public class ServiceNetworkApi implements NetworkApi {
 
     @Override
     public Optional<Integer> consumptionTenthsPp(String fromCode, String toCode) {
-        throw new UnsupportedOperationException();
+        try {
+            Segment segment = segments.find(fromCode, toCode);
+            return Optional.of(segments.consumptionPp(segment).movePointRight(1).intValueExact());
+        } catch (SegmentNotFound notFound) {
+            return Optional.empty();
+        }
     }
 }
