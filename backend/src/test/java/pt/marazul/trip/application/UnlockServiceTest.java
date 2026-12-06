@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,7 +25,7 @@ class UnlockServiceTest {
     private static final String HUB = "hotel-alvina-mar";
     private static final String VIEWPOINT = "miradouro-costa-norte";
     private static final String BEACH = "praia-da-ribeira";
-    private static final FleetVehiclePort BIKE_B17 = vehicleId -> java.util.Optional.of(new FleetVehiclePort.TripVehicle("B-17", HUB));
+    private static final FleetVehiclePort BIKE_B17 = vehicleId -> Optional.of(new FleetVehiclePort.TripVehicle("B-17", HUB));
     private static final DestinationPort KNOWN = Set.of(VIEWPOINT, BEACH)::contains;
 
     private final FakeReservationPort reservations = new FakeReservationPort();
@@ -174,7 +175,7 @@ class UnlockServiceTest {
     void aReservationWhoseBikeIsMissingFromTheFleetIsNotUnlocked() {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
         UnlockService service = new UnlockService(reservations, () -> Duration.ofMinutes(15), trips,
-                vehicleId -> java.util.Optional.empty(), KNOWN, new FakeAutonomyPort(null),
+                vehicleId -> Optional.empty(), KNOWN, new FakeAutonomyPort(null),
                 Clock.fixed(Instant.parse("2026-12-01T15:05:00Z"), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> service.unlock(id, "marta", null)).isInstanceOf(IllegalStateException.class);
