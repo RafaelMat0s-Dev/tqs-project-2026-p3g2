@@ -1,10 +1,15 @@
 package pt.marazul.network.api;
 
 import org.junit.jupiter.api.Test;
+import pt.marazul.network.application.InMemoryLocations;
 import pt.marazul.network.application.InMemorySegments;
+import pt.marazul.network.application.LocationService;
 import pt.marazul.network.application.SegmentService;
 import pt.marazul.network.domain.ConsumptionRates;
+import pt.marazul.network.domain.Location;
 import pt.marazul.network.domain.Segment;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +19,9 @@ class NetworkApiTest {
     private static final String SAO_BRAS = "sao-bras";
 
     private final InMemorySegments segments = new InMemorySegments();
-    private final NetworkApi api = new ServiceNetworkApi(new SegmentService(segments, () -> new ConsumptionRates(150, 6)));
+    private final LocationService locations = new LocationService(new InMemoryLocations(), Map::of);
+    private final NetworkApi api = new ServiceNetworkApi(
+            new SegmentService(segments, () -> new ConsumptionRates(150, 6)), locations);
 
     @Test
     void directSegmentGivesItsConsumptionInTenthsOfPp() {
@@ -36,5 +43,25 @@ class NetworkApiTest {
 
         assertThat(api.consumptionTenthsPp(HOTEL, SAO_BRAS)).isEmpty();
         assertThat(api.consumptionTenthsPp(SAO_BRAS, HOTEL)).isEmpty();
+    }
+
+    @Test
+    void aHubIsReportedWithItsHub() {
+        locations.register(Location.hub(HOTEL, "Hotel Alvina Mar", 32.65, -16.91, 20));
+
+        assertThat(api.location(HOTEL)).contains(new NetworkLocation(HOTEL, "Hotel Alvina Mar", true));
+    }
+
+    @Test
+    void aPointOfInterestIsReportedWithoutHub() {
+        locations.register(Location.pointOfInterest("miradouro-costa-norte", "Miradouro da Costa Norte", 32.85, -17.02));
+
+        assertThat(api.location("miradouro-costa-norte"))
+                .contains(new NetworkLocation("miradouro-costa-norte", "Miradouro da Costa Norte", false));
+    }
+
+    @Test
+    void anUnknownLocationIsEmpty() {
+        assertThat(api.location("sitio-desconhecido")).isEmpty();
     }
 }
