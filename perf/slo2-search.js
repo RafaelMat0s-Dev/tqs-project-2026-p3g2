@@ -33,6 +33,9 @@ let csrf;
 function csrfHeaders() {
   if (csrf === undefined) {
     const response = http.get(`${BASE_URL}/api/auth/csrf`, { tags: { name: "GET /api/auth/csrf" } });
+    if (response.status !== 200) {
+      return {};
+    }
     csrf = { [response.json("headerName")]: response.json("token") };
   }
   return csrf;
@@ -47,7 +50,9 @@ function login() {
       headers: { "Content-Type": "application/json", ...csrfHeaders() },
       tags: { name: "POST /api/auth/guest" },
     });
-    token = response.json("token");
+    // Entra uma só vez por VU: repetir a entrada em cada iteração dispararia o limite de tentativas (429).
+    // Se falhar, a pesquisa segue sem sessão e o check e os limiares mostram a falha.
+    token = response.status === 200 ? response.json("token") : "";
   }
   return token;
 }
