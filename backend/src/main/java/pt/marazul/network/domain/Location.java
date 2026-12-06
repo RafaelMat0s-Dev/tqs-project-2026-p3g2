@@ -9,12 +9,12 @@ public record Location(String code, String name, LocationKind kind, double latit
     public static final int MIN_DOCKS = 4;
     public static final int MAX_DOCKS = 40;
 
-    private static final Pattern CODE = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    private static final Pattern CODE_PATTERN = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
     private static final int MAX_CODE_LENGTH = 64;
     private static final int MAX_NAME_LENGTH = 120;
 
     public Location {
-        require(code != null && code.length() <= MAX_CODE_LENGTH && CODE.matcher(code).matches(),
+        require(code != null && code.length() <= MAX_CODE_LENGTH && CODE_PATTERN.matcher(code).matches(),
                 "O código do local só pode ter letras minúsculas, algarismos e hífenes, até 64 caracteres.");
         require(name != null && !name.isBlank() && name.length() <= MAX_NAME_LENGTH,
                 "O nome do local é obrigatório e tem no máximo 120 caracteres.");

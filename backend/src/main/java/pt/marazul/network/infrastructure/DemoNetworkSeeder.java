@@ -21,11 +21,11 @@ public class DemoNetworkSeeder implements ApplicationRunner {
             new Segment("hotel-alvina-mar", "praia-da-ribeira", 7000, 60, 10),
             new Segment("hotel-alvina-mar", "miradouro-costa-norte", 6200, 410, 0));
 
-    private final LocationService locations;
+    private final LocationService locationService;
     private final SegmentService segments;
 
-    public DemoNetworkSeeder(LocationService locations, SegmentService segments) {
-        this.locations = locations;
+    public DemoNetworkSeeder(LocationService locationService, SegmentService segments) {
+        this.locationService = locationService;
         this.segments = segments;
     }
 
@@ -35,7 +35,7 @@ public class DemoNetworkSeeder implements ApplicationRunner {
     }
 
     public int seed() {
-        return registerAll(LOCATIONS, locations::register) + registerAll(PLAN, segments::register);
+        return registerAll(LOCATIONS, locationService::register) + registerAll(PLAN, segments::register);
     }
 
     private static <T> int registerAll(List<T> items, Consumer<T> register) {
