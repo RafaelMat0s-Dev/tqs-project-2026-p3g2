@@ -51,9 +51,9 @@ public class SecurityConfiguration {
     static final String[] GUEST_BOOKING_ENDPOINTS = {"/api/bookings", "/api/bookings/**"};
     static final String GUEST_NETWORK_ENDPOINT = "/api/locations";
 
-    static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
-            "/api/trips", "/api/trips/**", "/api/telemetry/**"
-    };
+    static final String[] GUEST_TRIP_ENDPOINTS = {"/api/trips", "/api/trips/**"};
+
+    static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {"/api/telemetry/**"};
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -81,6 +81,7 @@ public class SecurityConfiguration {
                         .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(GUEST_BOOKING_ENDPOINTS).hasRole("GUEST")
+                        .requestMatchers(GUEST_TRIP_ENDPOINTS).hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINTS).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
@@ -108,6 +109,9 @@ public class SecurityConfiguration {
         }
         matchers.add(paths.matcher(HttpMethod.GET, GUEST_NETWORK_ENDPOINT));
         for (String pattern : GUEST_BOOKING_ENDPOINTS) {
+            matchers.add(paths.matcher(pattern));
+        }
+        for (String pattern : GUEST_TRIP_ENDPOINTS) {
             matchers.add(paths.matcher(pattern));
         }
         return new OrRequestMatcher(matchers);
