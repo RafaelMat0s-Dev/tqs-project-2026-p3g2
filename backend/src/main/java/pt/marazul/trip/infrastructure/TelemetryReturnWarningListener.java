@@ -20,9 +20,12 @@ public class TelemetryReturnWarningListener {
     @EventListener
     public void on(TelemetryReadingReceived event) {
         try {
-            warnings.onReading(event.vehicleCode(), event.batteryPercentage(), event.originAt());
+            warnings.onReading(event.vehicleCode(), event.batteryPercentage(), event.locked(), event.originAt());
         } catch (RuntimeException e) {
-            log.warn("Falha ao verificar o aviso de carga vehicleCode={}", event.vehicleCode(), e);
+            log.atWarn()
+                    .addKeyValue("vehicleCode", event.vehicleCode())
+                    .setCause(e)
+                    .log("Falha ao verificar o aviso de carga");
         }
     }
 }

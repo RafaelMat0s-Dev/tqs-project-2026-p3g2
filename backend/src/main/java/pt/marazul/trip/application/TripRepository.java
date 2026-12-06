@@ -1,5 +1,6 @@
 package pt.marazul.trip.application;
 
+import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
 
 import java.util.Optional;
@@ -10,5 +11,8 @@ public interface TripRepository {
 
     Optional<Trip> findById(UUID id);
 
-    Optional<Trip> findLatestByVehicleCode(String vehicleCode);
+    Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode);
+
+    /** Grava o aviso só se a viagem ainda não tiver um; devolve se foi esta chamada que o gravou. */
+    boolean recordReturnWarning(UUID tripId, ReturnWarning warning);
 }

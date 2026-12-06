@@ -14,4 +14,5 @@ CREATE TABLE trip_trip (
         CHECK ((return_warning_at IS NULL) = (return_warning_battery IS NULL))
 );
 
-CREATE INDEX trip_trip_vehicle_code_started_at ON trip_trip (vehicle_code, started_at DESC);
+CREATE INDEX trip_trip_awaiting_return_warning ON trip_trip (vehicle_code, started_at DESC)
+    WHERE return_required_pp IS NOT NULL AND return_warning_at IS NULL;
