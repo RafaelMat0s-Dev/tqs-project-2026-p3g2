@@ -23,7 +23,7 @@ Funcionalidade: Elegibilidade das bicicletas para destinos com hub
     E a lista tem 0 bicicletas
     Quando o Duarte consulta o percurso do hub "Hotel Alvina Mar" para o destino "São Brás"
     Então a resposta tem o estado 200
-    E o campo "conhecido" da resposta é "false"
+    E o campo "known" da resposta é "false"
 
   Cenário: Um troço que consome 14,06 pp fica em 14,1 pp
     Dado o troço do "Hotel Alvina Mar" para a "Praia da Ribeira" com 7053 m de distância, 58 m de subida e 0 m de descida
