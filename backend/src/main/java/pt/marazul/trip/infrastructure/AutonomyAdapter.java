@@ -9,6 +9,8 @@ import java.util.Optional;
 
 @Component
 class AutonomyAdapter implements AutonomyPort {
+    private static final int TENTHS_SCALE = 1;
+
     private final AutonomyApi autonomy;
 
     AutonomyAdapter(AutonomyApi autonomy) {
@@ -17,11 +19,12 @@ class AutonomyAdapter implements AutonomyPort {
 
     @Override
     public Optional<BigDecimal> returnRequirement(String destinationCode, String originHubCode) {
-        return autonomy.returnRequirement(destinationCode, originHubCode);
+        return autonomy.returnRequirementTenthsPp(destinationCode, originHubCode)
+                .map(tenths -> BigDecimal.valueOf(tenths, TENTHS_SCALE));
     }
 
     @Override
     public boolean isBreached(BigDecimal requirement, int batteryPercentage) {
-        return autonomy.isBreached(requirement, batteryPercentage);
+        return autonomy.returnBreached(requirement.movePointRight(TENTHS_SCALE).intValueExact(), batteryPercentage);
     }
 }

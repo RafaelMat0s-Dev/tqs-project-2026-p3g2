@@ -1,7 +1,5 @@
 package pt.marazul.trip.application;
 
-import pt.marazul.autonomy.domain.ReturnRequirement;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +21,6 @@ public class FakeAutonomyPort implements AutonomyPort {
 
     @Override
     public boolean isBreached(BigDecimal requirement, int batteryPercentage) {
-        return new ReturnRequirement(requirement).isBreachedBy(batteryPercentage);
+        return requirement.compareTo(BigDecimal.valueOf(batteryPercentage)) > 0;
     }
 }
