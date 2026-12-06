@@ -18,4 +18,9 @@ public class ServiceAutonomyApi implements AutonomyApi {
     public Optional<Route> route(String from, String to) {
         return service.route(from, to);
     }
+
+    @Override
+    public Optional<Integer> requiredBatteryPercentage(String from, String to) {
+        return service.route(from, to).map(Route::requiredBatteryPercentage);
+    }
 }

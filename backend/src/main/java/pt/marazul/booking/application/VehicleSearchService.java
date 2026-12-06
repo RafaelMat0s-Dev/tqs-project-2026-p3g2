@@ -21,6 +21,14 @@ public class VehicleSearchService {
     }
 
     public List<HubVehicle> search(String hubId, Optional<String> type, Optional<String> destination) {
-        return VehicleSearch.reservable(catalog.availableAt(hubId), type, minimumBattery.minimumBatteryPercentage());
+        int minimum = minimumBattery.minimumBatteryPercentage();
+        Optional<String> wanted = destination.map(String::strip).filter(d -> !d.isEmpty());
+        if (wanted.isEmpty()) {
+            return VehicleSearch.reservable(catalog.availableAt(hubId), type, minimum);
+        }
+        // BR1 and BR3 compose: the vehicle needs the higher of the two minimums; no known route means no result.
+        return destinations.requiredBatteryPercentage(hubId, wanted.get())
+                .map(required -> VehicleSearch.reservable(catalog.availableAt(hubId), type, Math.max(required, minimum)))
+                .orElse(List.of());
     }
 }
