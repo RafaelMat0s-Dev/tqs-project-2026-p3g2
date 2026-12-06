@@ -117,7 +117,7 @@ export function TripPage() {
     <div className="trip-page">
       <h1 className="page-title">Boa viagem!</h1>
       <p className="lead">A sua viagem começou às {timeFormat.format(new Date(trip.startedAt))}.</p>
-      <p>Destino: {nameOf(trip.destinationCode)}</p>
+      {trip.destinationCode !== null && <p>Destino: {nameOf(trip.destinationCode)}</p>}
       <ReturnWarning trip={trip} nameOf={nameOf} />
       {refreshFailed && <RefreshFailed />}
     </div>
