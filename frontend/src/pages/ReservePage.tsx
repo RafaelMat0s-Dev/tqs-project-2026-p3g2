@@ -93,7 +93,7 @@ function ReserveForm({
       <p>
         {vehicle.type} no hub <strong>{hubName}</strong>.
       </p>
-      <div className="card reserve-form" aria-busy={submitting}>
+      <div className="reserve-form" aria-busy={submitting}>
         {terms !== null && (
           <>
             <p>

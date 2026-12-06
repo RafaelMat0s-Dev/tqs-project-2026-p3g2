@@ -55,11 +55,11 @@ export function ReservationPage() {
   return (
     <>
       <h1>{booking.vehicleCode} reservada</h1>
-      <div className="card reserve-form">
+      <div className="reserve-form">
         <p>Levante a bicicleta até {timeFormat.format(new Date(booking.expiresAt))}</p>
         <p>Caução de {formatCents(booking.depositCents)} pré-autorizada</p>
         <div className="reserve-actions">
-          <Link className="button-link" to={`/reservas/${encodeURIComponent(booking.id)}/desbloquear`}>
+          <Link className="reserve-link" to={`/reservas/${encodeURIComponent(booking.id)}/desbloquear`}>
             Desbloquear agora
           </Link>
         </div>
