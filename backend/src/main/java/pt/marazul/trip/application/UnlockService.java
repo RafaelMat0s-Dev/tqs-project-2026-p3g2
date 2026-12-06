@@ -1,8 +1,10 @@
 package pt.marazul.trip.application;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pt.marazul.trip.domain.PickupWindow;
 import pt.marazul.trip.domain.Trip;
+import pt.marazul.trip.domain.TripRuleViolation;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -31,6 +33,7 @@ public class UnlockService {
         this.clock = clock;
     }
 
+    @Transactional(noRollbackFor = TripRuleViolation.class)
     public Trip unlock(UUID reservationId, String guestId, String destinationCode) {
         requireKnown(destinationCode);
         ReservationSnapshot reservation = reservations.find(reservationId)
