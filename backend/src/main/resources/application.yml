@@ -56,6 +56,11 @@ marazul:
     code-pepper: ${CODE_PEPPER:}
   trip:
     expiry-interval: 30s
+    returns:
+      # BR12: até onde se propõe um hub alternativo quando o hub escolhido está cheio
+      alternative-hub-radius-meters: ${ALTERNATIVE_HUB_RADIUS_METERS:1000}
+      # Contacto mostrado ao hóspede quando não há hub alternativo (confirmar o contacto real com o PO)
+      operator-contact: ${OPERATOR_CONTACT:operacoes@marazul.test}
   telemetry:
     broker-url: ${MQTT_URL:tcp://localhost:1883}
   demo:
