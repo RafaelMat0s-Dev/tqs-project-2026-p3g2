@@ -134,7 +134,7 @@ function BookingItem({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const noRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
-  const cancellable = booking.status === "RESERVED" && !hasStarted(booking, now);
+  const cancellable = booking.status === "RESERVED" && Date.parse(booking.expiresAt) > now;
 
   useEffect(() => {
     if (confirming) {

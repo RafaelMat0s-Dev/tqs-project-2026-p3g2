@@ -29,14 +29,14 @@ Com a sessão iniciada, a barra do topo mostra a ligação «As minhas reservas�
 | Estado | Significado | O que pode fazer |
 | :- | :- | :- |
 | Confirmada, ainda não começou | A bicicleta está guardada para si | «Cancelar reserva» |
-| Confirmada, janela de levantamento aberta | Já pode levantar a bicicleta | «Desbloquear» |
+| Confirmada, janela de levantamento aberta | Já pode levantar a bicicleta | «Desbloquear» ou «Cancelar reserva» |
 | Em curso | A viagem já começou | Nada a fazer aqui |
 
 Se não tiver reservas, a página diz «Ainda não tem reservas.»
 
 ### Cancelar uma reserva
 
-1. Numa reserva confirmada que ainda não começou, escolha «Cancelar reserva».
+1. Numa reserva confirmada que ainda não levantou, antes do início ou durante a janela de levantamento, escolha «Cancelar reserva». Vale também para as reservas imediatas.
 2. Aparece a pergunta «Cancelar a reserva da B-17?». Escolha «Sim, cancelar» para cancelar ou «Não» (ou a tecla Escape) para a manter.
 3. Depois de cancelar aparece «Reserva cancelada. A caução foi libertada.» e a reserva sai da lista.
 
@@ -69,5 +69,5 @@ Se não tiver reservas, a página diz «Ainda não tem reservas.»
 | «Não foi possível reservar. Tente novamente dentro de momentos.» | Falha temporária | Tente de novo daí a pouco |
 | «Esta reserva pertence a outro hóspede.» | Tentou cancelar uma reserva que não é sua | Abra «As minhas reservas» com o seu código |
 | «Não encontrámos esta reserva.» | A reserva já não existe | Atualize a página «As minhas reservas» |
-| «Esta reserva já começou ou já não está ativa e não pode ser cancelada.» | Só se cancela uma reserva confirmada que ainda não começou | Se a janela está aberta, use «Desbloquear» |
+| «Esta reserva já não pode ser cancelada: a viagem já começou ou o prazo terminou.» | Depois de desbloquear a bicicleta, ou passado o prazo de levantamento, já não há nada a cancelar | Atualize a página «As minhas reservas» |
 | «Não foi possível cancelar a reserva. Tente novamente dentro de momentos.» | Falha temporária | Tente de novo daí a pouco |

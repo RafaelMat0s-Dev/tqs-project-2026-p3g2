@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
@@ -19,9 +20,11 @@ public class JpaReservationRepository implements ReservationRepository {
     private static final String ONE_ACTIVE_PER_GUEST = "booking_reservation_one_active_per_guest";
 
     private final ReservationJpaRepository jpa;
+    private final EntityManager entityManager;
 
-    public JpaReservationRepository(ReservationJpaRepository jpa) {
+    public JpaReservationRepository(ReservationJpaRepository jpa, EntityManager entityManager) {
         this.jpa = jpa;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -60,6 +63,8 @@ public class JpaReservationRepository implements ReservationRepository {
     @Override
     public void lockVehicle(UUID vehicleId) {
         jpa.lockVehicle(vehicleId);
+        entityManager.flush();
+        entityManager.clear();
     }
 
     @Override

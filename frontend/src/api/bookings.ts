@@ -84,8 +84,8 @@ export function cancelErrorMessage(error: unknown): string {
     if (error.status === 404) {
       return "Não encontrámos esta reserva.";
     }
-    if (error.status === 422 && error.rule === "RESERVATION_LIFECYCLE") {
-      return "Esta reserva já começou ou já não está ativa e não pode ser cancelada.";
+    if (error.status === 409 && error.rule === "RESERVATION_LIFECYCLE") {
+      return "Esta reserva já não pode ser cancelada: a viagem já começou ou o prazo terminou.";
     }
   }
   return CANCEL_FAILED;

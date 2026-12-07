@@ -55,9 +55,9 @@ public record Reservation(UUID id, UUID vehicleId, String guestId, Instant start
         if (!guestId.equals(requesterId)) {
             throw new NotReservationOwner();
         }
-        if (status != Status.RESERVED || period().hasStartedAt(now)) {
-            throw new ReservationRuleViolation(LIFECYCLE_RULE,
-                    "Só é possível cancelar uma reserva confirmada que ainda não começou.");
+        if (status != Status.RESERVED || now.isAfter(expiresAt)) {
+            throw new ReservationLifecycleConflict(
+                    "Só é possível cancelar uma reserva que ainda não foi levantada e está dentro do prazo.");
         }
         return new Reservation(id, vehicleId, guestId, startsAt, expiresAt, endsAt, Status.CANCELLED, depositCents,
                 paymentAuthorizationId, contractVersion, now);

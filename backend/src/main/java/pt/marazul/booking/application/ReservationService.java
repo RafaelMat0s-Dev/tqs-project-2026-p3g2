@@ -8,6 +8,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.ReservationConflict;
+import pt.marazul.booking.domain.ReservationLifecycleConflict;
 import pt.marazul.booking.domain.ReservationPeriod;
 import pt.marazul.booking.domain.ReservationRuleViolation;
 import pt.marazul.booking.domain.ReservationStartNotInFuture;
@@ -67,14 +68,18 @@ public class ReservationService {
         Reservation seen = reservations.findById(reservationId).orElseThrow(ReservationNotFound::new);
         reservations.lockVehicle(seen.vehicleId());
         Reservation reservation = reservations.findById(reservationId).orElseThrow(ReservationNotFound::new);
+        Instant now = clock.instant();
         Reservation cancelled;
         try {
-            cancelled = reservation.cancelBy(guestId, clock.instant());
-        } catch (ReservationRuleViolation violation) {
-            metrics.rejected(BookingMetrics.Kind.SCHEDULED, violation.rule());
-            throw violation;
+            cancelled = reservation.cancelBy(guestId, now);
+        } catch (ReservationLifecycleConflict conflict) {
+            metrics.rejected(BookingMetrics.Kind.SCHEDULED, conflict.rule());
+            throw conflict;
         }
         reservations.update(cancelled);
+        if (reservation.holdsVehicleAt(now)) {
+            freeHeldVehicle(reservation.vehicleId());
+        }
         releaseAfterCommit(cancelled.paymentAuthorizationId());
         metrics.cancelled();
         log.atInfo().addKeyValue("reservationId", cancelled.id()).addKeyValue("vehicleId", cancelled.vehicleId())
@@ -100,7 +105,8 @@ public class ReservationService {
 
     @Transactional
     public void markUnlocked(UUID reservationId) {
-        Reservation reservation = lockedReserved(reservationId);
+        Reservation reservation = lockedReserved(reservationId,
+                () -> new ReservationLifecycleConflict("Esta reserva já não está ativa e não pode ser levantada."));
         activation.activate(reservation);
         assertVehicleHeldForPickup(reservation.vehicleId());
         reservations.update(reservation.withStatus(Reservation.Status.CONVERTED));
@@ -109,7 +115,8 @@ public class ReservationService {
 
     @Transactional
     public void expire(UUID reservationId) {
-        Reservation reservation = lockedReserved(reservationId);
+        Reservation reservation = lockedReserved(reservationId,
+                () -> new IllegalStateException("A reserva " + reservationId + " não está ativa."));
         reservations.update(reservation.withStatus(Reservation.Status.EXPIRED));
         changeVehicleStatus(reservation.vehicleId(), Vehicle.Status.AVAILABLE);
         releaseAfterCommit(reservation.paymentAuthorizationId());
@@ -228,22 +235,27 @@ public class ReservationService {
         });
     }
 
-    private Reservation lockedReserved(UUID reservationId) {
-        Reservation seen = reserved(reservationId);
+    private Reservation lockedReserved(UUID reservationId, Supplier<RuntimeException> inactive) {
+        Reservation seen = reserved(reservationId, inactive);
         reservations.lockVehicle(seen.vehicleId());
-        return reserved(reservationId);
+        return reserved(reservationId, inactive);
     }
 
-    private Reservation reserved(UUID reservationId) {
+    private Reservation reserved(UUID reservationId, Supplier<RuntimeException> inactive) {
         return reservations.findById(reservationId)
                 .filter(r -> r.status() == Reservation.Status.RESERVED)
-                .orElseThrow(() -> new IllegalStateException("A reserva " + reservationId + " não está ativa."));
+                .orElseThrow(inactive);
     }
 
     private void assertVehicleHeldForPickup(UUID vehicleId) {
         vehicles.findById(vehicleId).filter(vehicle -> vehicle.status() != Vehicle.Status.RESERVED).ifPresent(vehicle -> {
             throw new ReservationRuleViolation(VEHICLE_RULE, "A bicicleta ainda não está disponível para levantar.");
         });
+    }
+
+    private void freeHeldVehicle(UUID vehicleId) {
+        vehicles.findById(vehicleId).filter(vehicle -> vehicle.status() == Vehicle.Status.RESERVED)
+                .ifPresent(vehicle -> vehicles.save(vehicle.withStatus(Vehicle.Status.AVAILABLE)));
     }
 
     private void changeVehicleStatus(UUID vehicleId, Vehicle.Status status) {
