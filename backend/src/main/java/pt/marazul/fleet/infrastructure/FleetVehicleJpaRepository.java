@@ -25,7 +25,7 @@ public interface FleetVehicleJpaRepository extends JpaRepository<FleetVehicleEnt
     int updateBatteryIfNewer(@Param("code") String code, @Param("pct") int pct, @Param("at") Instant at);
 
     @Transactional
-    @Modifying
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "update fleet_vehicle set status = :to, version = version + 1 where id = :id and status = :from",
             nativeQuery = true)
     int changeStatus(@Param("id") UUID id, @Param("from") String from, @Param("to") String to);
