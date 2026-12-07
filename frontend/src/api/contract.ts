@@ -8,8 +8,8 @@ export interface ContractTerms {
   surchargeToleranceMinutes: number;
   surchargeCapCents: number;
   slaCriticalHours: number;
-  slaHighHours: number;
   slaNormalHours: number;
+  slaPlannedHours: number;
   minimumBatteryPercentage: number;
   pickupWindowMinutes: number;
   minimumAge: number;

@@ -51,8 +51,8 @@ public class ContractSteps {
                 + ",\"surchargePerMinuteCents\":" + base.surchargePerMinuteCents()
                 + ",\"surchargeToleranceMinutes\":" + base.surchargeToleranceMinutes()
                 + ",\"surchargeCapCents\":" + base.surchargeCapCents()
-                + ",\"slaCriticalHours\":" + base.slaCriticalHours() + ",\"slaHighHours\":" + base.slaHighHours()
-                + ",\"slaNormalHours\":" + base.slaNormalHours()
+                + ",\"slaCriticalHours\":" + base.slaCriticalHours() + ",\"slaNormalHours\":" + base.slaNormalHours()
+                + ",\"slaPlannedHours\":" + base.slaPlannedHours()
                 + ",\"minimumBatteryPercentage\":" + base.minimumBatteryPercentage()
                 + ",\"pickupWindowMinutes\":" + base.pickupWindowMinutes()
                 + ",\"minimumAge\":" + base.minimumAge() + ",\"adultAge\":" + base.adultAge()
@@ -75,8 +75,8 @@ public class ContractSteps {
                 "tolerância da sobretaxa", MINUTES.apply(json.getInt("surchargeToleranceMinutes")),
                 "limite da sobretaxa", EUROS.apply(json.getInt("surchargeCapCents")),
                 "prazo crítico", HOURS.apply(json.getInt("slaCriticalHours")),
-                "prazo alto", HOURS.apply(json.getInt("slaHighHours")),
-                "prazo normal", HOURS.apply(json.getInt("slaNormalHours")));
+                "prazo normal", HOURS.apply(json.getInt("slaNormalHours")),
+                "prazo planeado", HOURS.apply(json.getInt("slaPlannedHours")));
         assertThat(actual).containsAllEntriesOf(table.asMap(String.class, String.class));
     }
 

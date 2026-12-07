@@ -58,8 +58,8 @@ const FORM_GROUPS: { legend: string; fields: FieldSpec[] }[] = [
     legend: "Prazos de reparação",
     fields: [
       { key: "slaCriticalHours", label: "Prazo crítico (h de operação)", min: 1 },
-      { key: "slaHighHours", label: "Prazo alto (h de operação)", min: 1 },
       { key: "slaNormalHours", label: "Prazo normal (h de operação)", min: 1 },
+      { key: "slaPlannedHours", label: "Prazo planeado (h de operação)", min: 1 },
     ],
   },
   {
@@ -364,8 +364,8 @@ function ContractDetails({ contract }: { contract: Contract }) {
       title: "Prazos de reparação",
       rows: [
         ["Crítico", `${contract.slaCriticalHours} h de operação`],
-        ["Alto", `${contract.slaHighHours} h de operação`],
         ["Normal", `${contract.slaNormalHours} h de operação`],
+        ["Planeado", `${contract.slaPlannedHours} h de operação`],
       ],
     },
     {
