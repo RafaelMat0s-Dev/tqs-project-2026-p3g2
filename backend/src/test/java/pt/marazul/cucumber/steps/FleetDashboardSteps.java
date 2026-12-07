@@ -48,6 +48,11 @@ public class FleetDashboardSteps {
         }
     }
 
+    @Dado("que o contrato em vigor tem o mínimo de bateria de {int} %")
+    public void oContratoTemOMinimoDe(int minimum) {
+        assertThat(contract.current().minimumBatteryPercentage()).isEqualTo(minimum);
+    }
+
     @Dado("bicicletas com {int} % e {int} % de bateria")
     public void bicicletasCom(int first, int second) {
         String hub = HubFixtures.uniqueHub("Hotel Alvina Mar");
@@ -87,10 +92,9 @@ public class FleetDashboardSteps {
                         .isLessThan(contract.current().minimumBatteryPercentage()));
     }
 
-    @Então("o limiar de bateria baixa é o mínimo de bateria do contrato em vigor")
-    public void oLimiarEOMinimoDoContrato() {
-        assertThat(api.lastResponse().jsonPath().getInt("minimumBatteryPercentage"))
-                .isEqualTo(contract.current().minimumBatteryPercentage());
+    @Então("o limiar de bateria baixa é {int} %")
+    public void oLimiarE(int expected) {
+        assertThat(api.lastResponse().jsonPath().getInt("minimumBatteryPercentage")).isEqualTo(expected);
     }
 
     private Map<String, Map<String, Object>> listedById() {
