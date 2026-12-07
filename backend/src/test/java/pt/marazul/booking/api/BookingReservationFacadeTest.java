@@ -161,7 +161,8 @@ class BookingReservationFacadeTest {
         if (allowed) {
             assertThatCode(transition).doesNotThrowAnyException();
         } else {
-            assertThatThrownBy(transition).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(transition).isInstanceOf(action == Action.UNLOCK
+                    ? pt.marazul.shared.domain.BusinessRuleConflict.class : IllegalStateException.class);
         }
     }
 }

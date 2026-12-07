@@ -230,7 +230,7 @@ class BookingApiIT {
         assertThat(request(marta, null).get("/api/bookings/mine").jsonPath().getList("id")).isEmpty();
         assertThat(request(guestToken("Pedro"), scheduledBody(bike, startsAt, "tok_visa")).post("/api/bookings").statusCode())
                 .isEqualTo(201);
-        assertThat(request(marta, null).delete("/api/bookings/" + id).statusCode()).isEqualTo(422);
+        assertThat(request(marta, null).delete("/api/bookings/" + id).statusCode()).isEqualTo(409);
     }
 
     @Test

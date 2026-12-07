@@ -36,7 +36,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.ReservationService;
+import pt.marazul.booking.domain.Reservation;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
 import pt.marazul.identity.application.ImportStays;
@@ -96,6 +98,7 @@ class ReservationConcurrencyIT {
     }
 
     @Autowired ReservationService service;
+    @Autowired ReservationRepository reservations;
     @Autowired FleetApi fleet;
     @Autowired ApplicationEventPublisher events;
     @Autowired ImportStays importStays;
@@ -188,6 +191,20 @@ class ReservationConcurrencyIT {
         assertThat(gateway.preAuthorizations.get()).isEqualTo(1);
         assertThat(reservationRows()).isEqualTo(1);
         assertThat(vehicleStatus()).isEqualTo(VehicleView.Status.RESERVED);
+    }
+
+    @Test
+    void aScheduledReservationNotYetActivatedCanBeUnlockedAtItsStart() {
+        UUID marta = stay(adult("marta")).get(0);
+        UUID id = UUID.randomUUID();
+        reservations.insert(Reservation.scheduled(id, vehicleId, marta.toString(), NOW.minus(1, ChronoUnit.MINUTES),
+                Duration.ofMinutes(15), Duration.ofMinutes(240), 2500, 1));
+
+        service.markUnlocked(id);
+
+        assertThat(vehicleStatus()).isEqualTo(VehicleView.Status.IN_USE);
+        assertThat(jdbc.queryForObject("select status from booking_reservation where id = ?", String.class, id))
+                .isEqualTo("CONVERTED");
     }
 
     @Test
