@@ -184,8 +184,8 @@ describe("cancelErrorMessage", () => {
     [failure(403), "Esta reserva pertence a outro hóspede."],
     [failure(404), "Não encontrámos esta reserva."],
     [
-      failure(422, "RESERVATION_LIFECYCLE"),
-      "Esta reserva já começou ou já não está ativa e não pode ser cancelada.",
+      failure(409, "RESERVATION_LIFECYCLE"),
+      "Esta reserva já não pode ser cancelada: a viagem já começou ou o prazo terminou.",
     ],
     [failure(500), "Não foi possível cancelar a reserva. Tente novamente dentro de momentos."],
     [new Error("rede"), "Não foi possível cancelar a reserva. Tente novamente dentro de momentos."],

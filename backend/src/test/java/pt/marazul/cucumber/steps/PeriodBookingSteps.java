@@ -102,14 +102,24 @@ public class PeriodBookingSteps {
         martaReservationId = UUID.fromString(created.jsonPath().getString("id"));
     }
 
-    @Dado("que a Marta tem uma reserva da bicicleta {string} que já começou")
-    public void aMartaTemUmaReservaQueJaComecou(String alias) {
+    @Dado("que a Marta tem uma reserva da bicicleta {string} com a janela de levantamento aberta")
+    public void aMartaTemUmaReservaComAJanelaAberta(String alias) {
         ContractView terms = contract.current();
         martaReservationId = UUID.randomUUID();
-        String guestId = guestLogin.session(martaSession.token()).orElseThrow().guestId().toString();
-        reservations.insert(Reservation.scheduled(martaReservationId, bike(alias), guestId,
+        reservations.insert(Reservation.scheduled(martaReservationId, bike(alias), martaGuestId(),
                 clock.instant().minus(Duration.ofMinutes(1)), terms.pickupWindow(), terms.maxDuration(),
-                terms.depositCents(), terms.version()));
+                terms.depositCents(), terms.version()).withAuthorization("sim_janela_" + martaReservationId));
+    }
+
+    @Dado("que a Marta já desbloqueou a bicicleta")
+    public void aMartaJaDesbloqueou() {
+        String body = "{\"reservationId\":\"%s\",\"guestId\":\"%s\"}".formatted(martaReservationId, martaGuestId());
+        Response unlocked = authenticated(martaSession.token(), body).post("/api/trips");
+        assertThat(unlocked.statusCode()).as(unlocked.asPrettyString()).isEqualTo(201);
+    }
+
+    private String martaGuestId() {
+        return guestLogin.session(martaSession.token()).orElseThrow().guestId().toString();
     }
 
     @Dado("que o Pedro tem uma reserva confirmada da bicicleta {string}")

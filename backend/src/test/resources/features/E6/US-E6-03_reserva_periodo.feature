@@ -52,11 +52,20 @@ Funcionalidade: Reserva para um período e cancelamento
     E o campo "status" da resposta é "CANCELLED"
     E a caução da reserva fica libertada
 
-  Cenário: A Marta não pode cancelar uma reserva que já começou
+  Cenário: A Marta cancela dentro da janela de levantamento, antes de desbloquear
     Dado que a Marta está autenticada como hóspede
-    E que a Marta tem uma reserva da bicicleta "B-17" que já começou
+    E que a Marta tem uma reserva da bicicleta "B-17" com a janela de levantamento aberta
     Quando a Marta cancela a reserva
-    Então a resposta tem o estado 422
+    Então a resposta tem o estado 200
+    E o campo "status" da resposta é "CANCELLED"
+    E a caução da reserva fica libertada
+
+  Cenário: Depois de a viagem começar a Marta já não pode cancelar
+    Dado que a Marta está autenticada como hóspede
+    E que a Marta tem uma reserva da bicicleta "B-17" com a janela de levantamento aberta
+    E que a Marta já desbloqueou a bicicleta
+    Quando a Marta cancela a reserva
+    Então a resposta tem o estado 409
     E o campo "rule" da resposta é "RESERVATION_LIFECYCLE"
 
   Cenário: A Marta não pode cancelar a reserva do Pedro

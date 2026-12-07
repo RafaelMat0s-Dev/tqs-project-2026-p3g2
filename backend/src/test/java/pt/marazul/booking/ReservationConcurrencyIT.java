@@ -2,10 +2,12 @@ package pt.marazul.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -32,6 +34,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
@@ -97,6 +101,7 @@ class ReservationConcurrencyIT {
     @Autowired ImportStays importStays;
     @Autowired MinorAuthorizationService minorAuthorization;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PlatformTransactionManager transactions;
     @Autowired CountingGateway gateway;
     @MockitoSpyBean FleetApi fleetSpy;
 
@@ -183,6 +188,31 @@ class ReservationConcurrencyIT {
         assertThat(gateway.preAuthorizations.get()).isEqualTo(1);
         assertThat(reservationRows()).isEqualTo(1);
         assertThat(vehicleStatus()).isEqualTo(VehicleView.Status.RESERVED);
+    }
+
+    @Test
+    void aTripThatStartsWhileTheCancellationWaitsForTheLockIsNotCancelled() throws Exception {
+        UUID marta = stay(adult("marta")).get(0);
+        UUID id = service.reserveNow(vehicleId, marta.toString(), "tok_visa").id();
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> cancellation = new TransactionTemplate(transactions).execute(status -> {
+                jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(cast(? as text), 0))", vehicleId.toString());
+                Future<?> waiting = pool.submit(() -> service.cancel(id, marta.toString()));
+                await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.queryForObject(
+                        "select count(*) from pg_locks where locktype = 'advisory' and not granted", Integer.class) > 0);
+                jdbc.update("update booking_reservation set status = 'CONVERTED' where id = ?", id);
+                return waiting;
+            });
+            assertThatThrownBy(() -> cancellation.get(10, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(BusinessRuleConflict.class);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(jdbc.queryForObject("select status from booking_reservation where id = ?", String.class, id))
+                .isEqualTo("CONVERTED");
+        assertThat(gateway.released).isEmpty();
     }
 
     @Test

@@ -78,7 +78,7 @@ describe("MyBookingsPage", () => {
     expect(screen.queryByRole("link", { name: "Desbloquear" })).not.toBeInTheDocument();
   });
 
-  it("uma reserva com a janela aberta tem a ligação Desbloquear e não tem Cancelar", async () => {
+  it("uma reserva com a janela aberta tem Desbloquear e Cancelar", async () => {
     fakeApi({ "GET /api/bookings/mine": () => Response.json([OPEN_WINDOW_BOOKING]) });
     renderAt("/reservas");
 
@@ -86,6 +86,15 @@ describe("MyBookingsPage", () => {
       "href",
       "/reservas/b2/desbloquear",
     );
+    expect(screen.getByRole("button", { name: "Cancelar reserva" })).toBeInTheDocument();
+  });
+
+  it("uma reserva fora do prazo de levantamento não tem Cancelar", async () => {
+    const late = { ...MARTA_BOOKING, startsAt: "2000-01-01T10:00:00Z", expiresAt: "2000-01-01T10:15:00Z" };
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([late]) });
+    renderAt("/reservas");
+
+    await screen.findByText("B-17");
     expect(screen.queryByRole("button", { name: "Cancelar reserva" })).not.toBeInTheDocument();
   });
 
@@ -146,8 +155,8 @@ describe("MyBookingsPage", () => {
     [problem(403), "Esta reserva pertence a outro hóspede."],
     [problem(404), "Não encontrámos esta reserva."],
     [
-      lifecycle(422, "RESERVATION_LIFECYCLE"),
-      "Esta reserva já começou ou já não está ativa e não pode ser cancelada.",
+      lifecycle(409, "RESERVATION_LIFECYCLE"),
+      "Esta reserva já não pode ser cancelada: a viagem já começou ou o prazo terminou.",
     ],
     [problem(500), "Não foi possível cancelar a reserva. Tente novamente dentro de momentos."],
   ])("o erro do cancelamento %# é traduzido", async (response, message) => {

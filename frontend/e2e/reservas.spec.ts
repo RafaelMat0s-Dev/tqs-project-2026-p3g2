@@ -170,17 +170,17 @@ test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
     await expect(page.getByRole("button", { name: "Cancelar reserva" })).toBeFocused();
   });
 
-  test("um 422 no cancelamento explica que já não pode ser cancelada", async ({ page }) => {
+  test("um 409 no cancelamento explica que já não pode ser cancelada", async ({ page }) => {
     await signInAsGuest(page, "Marta");
     await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: [BOOKING] }));
-    await page.route("**/api/bookings/b1", (route) => problem(route, 422, { rule: "RESERVATION_LIFECYCLE" }));
+    await page.route("**/api/bookings/b1", (route) => problem(route, 409, { rule: "RESERVATION_LIFECYCLE" }));
 
     await page.goto("/reservas");
     await page.getByRole("button", { name: "Cancelar reserva" }).click();
     await page.getByRole("button", { name: "Sim, cancelar" }).click();
 
     await expect(page.getByRole("alert")).toHaveText(
-      "Esta reserva já começou ou já não está ativa e não pode ser cancelada.",
+      "Esta reserva já não pode ser cancelada: a viagem já começou ou o prazo terminou.",
     );
   });
 

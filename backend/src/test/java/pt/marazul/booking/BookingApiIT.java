@@ -250,7 +250,7 @@ class BookingApiIT {
     }
 
     @Test
-    void cancellingAnImmediateBookingThatAlreadyStartedIs422WithTheLifecycleRule() {
+    void cancellingAnImmediateBookingBeforeTheUnlockFreesTheVehicle() {
         String marta = guestToken("Marta");
         UUID bike = FleetFixtures.availableVehicle(fleet, events, 80);
         Response created = request(marta, "{\"vehicleId\":\"%s\",\"paymentMethod\":\"tok_visa\"}".formatted(bike)).post("/api/bookings");
@@ -258,9 +258,26 @@ class BookingApiIT {
 
         Response cancelled = request(marta, null).delete("/api/bookings/" + created.jsonPath().getString("id"));
 
-        assertThat(cancelled.statusCode()).isEqualTo(422);
+        assertThat(cancelled.statusCode()).as(cancelled.asPrettyString()).isEqualTo(200);
+        assertThat(cancelled.jsonPath().getString("status")).isEqualTo("CANCELLED");
+        assertThat(statusInFleet(bike)).isEqualTo(VehicleView.Status.AVAILABLE);
+    }
+
+    @Test
+    void cancellingAfterTheUnlockIs409AndTheTripGoesOn() {
+        String marta = guestToken("Marta");
+        UUID bike = FleetFixtures.availableVehicle(fleet, events, 80);
+        Response created = request(marta, "{\"vehicleId\":\"%s\",\"paymentMethod\":\"tok_visa\"}".formatted(bike)).post("/api/bookings");
+        String id = created.jsonPath().getString("id");
+        String guestId = request(marta, null).get("/api/auth/guest/session").jsonPath().getString("guestId");
+        Response unlocked = request(marta, "{\"reservationId\":\"%s\",\"guestId\":\"%s\"}".formatted(id, guestId)).post("/api/trips");
+        assertThat(unlocked.statusCode()).as(unlocked.asPrettyString()).isEqualTo(201);
+
+        Response cancelled = request(marta, null).delete("/api/bookings/" + id);
+
+        assertThat(cancelled.statusCode()).as(cancelled.asPrettyString()).isEqualTo(409);
         assertThat(cancelled.jsonPath().getString("rule")).isEqualTo("RESERVATION_LIFECYCLE");
-        assertThat(statusInFleet(bike)).isEqualTo(VehicleView.Status.RESERVED);
+        assertThat(statusInFleet(bike)).isEqualTo(VehicleView.Status.IN_USE);
     }
 
     @Test

@@ -473,26 +473,26 @@ class ReservationControllerTest {
     }
 
     @Test
-    void cancellingTwiceIs422WithTheLifecycleRuleAndReleasesTheDepositOnce() throws Exception {
+    void cancellingTwiceIs409WithTheLifecycleRuleAndReleasesTheDepositOnce() throws Exception {
         UUID id = bookedByMarta();
         mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN)).andExpect(status().isOk());
 
         mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN))
-                .andExpect(status().isUnprocessableContent())
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.rule").value("RESERVATION_LIFECYCLE"))
-                .andExpect(jsonPath("$.detail").value("Só é possível cancelar uma reserva confirmada que ainda não começou."));
+                .andExpect(jsonPath("$.detail").value("Só é possível cancelar uma reserva que ainda não foi levantada e está dentro do prazo."));
 
         verify(deposit, org.mockito.Mockito.times(1)).release("sim_1");
     }
 
     @Test
-    void cancellingAReservationThatAlreadyStartedIs422WithTheLifecycleRule() throws Exception {
+    void cancellingAnImmediateReservationBeforeTheUnlockIs200() throws Exception {
         bookVehicle(MARTA_TOKEN).andExpect(status().isCreated());
         UUID id = reservations.findForGuest(marta.toString()).getFirst().id();
 
         mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.rule").value("RESERVATION_LIFECYCLE"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
     }
 
     @Test

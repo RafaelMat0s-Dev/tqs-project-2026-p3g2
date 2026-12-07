@@ -354,7 +354,7 @@ class ReservationServiceTest {
     }
 
     @ParameterizedTest(name = "{0}: outra transação já mudou a reserva para {1} enquanto esperava o bloqueio")
-    @CsvSource({"EXPIRE, CONVERTED", "UNLOCK, EXPIRED"})
+    @CsvSource({"EXPIRE, CONVERTED", "UNLOCK, EXPIRED", "UNLOCK, CANCELLED"})
     void aReservationChangedWhileWaitingForTheLockFailsAndTouchesNothing(Transition transition, Reservation.Status other) {
         java.util.concurrent.atomic.AtomicBoolean armed = new java.util.concurrent.atomic.AtomicBoolean();
         InMemoryReservationRepository raced = new InMemoryReservationRepository() {
@@ -368,7 +368,8 @@ class ReservationServiceTest {
         UUID id = reserveThenUse(raced);
         armed.set(true);
 
-        assertThatThrownBy(() -> run(transition, id)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> run(transition, id)).isInstanceOf(transition == Transition.UNLOCK
+                ? pt.marazul.shared.domain.BusinessRuleConflict.class : IllegalStateException.class);
 
         verify(deposit, never()).release(any());
         assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.RESERVED);
@@ -573,9 +574,9 @@ class ReservationServiceTest {
         verify(metrics).cancelled();
     }
 
-    @ParameterizedTest(name = "início {0} s depois de agora: cancelável = {1}")
-    @CsvSource({"1, true", "0, false", "-1, false"})
-    void cancellingFollowsTheStartBoundary(long startOffsetSeconds, boolean allowed) {
+    @ParameterizedTest(name = "início {0} s depois de agora, janela de 15 min: cancelável = {1}")
+    @CsvSource({"1, true", "0, true", "-900, true", "-901, false"})
+    void cancellingFollowsThePickupWindowBoundary(long startOffsetSeconds, boolean allowed) {
         Reservation marta = confirmedFor("marta", NOW.plusSeconds(startOffsetSeconds));
 
         if (allowed) {
@@ -585,6 +586,50 @@ class ReservationServiceTest {
             verify(deposit, never()).release(any());
             verify(metrics).rejected(BookingMetrics.Kind.SCHEDULED, "RESERVATION_LIFECYCLE");
         }
+    }
+
+    @Test
+    void cancellingAnImmediateReservationBeforeTheUnlockFreesTheVehicleAndTheDeposit() {
+        when(deposit.preAuthorize("marta", 2500, "tok_visa")).thenReturn("sim_1");
+        UUID id = service.reserveNow(vehicleId, "marta", "tok_visa").id();
+
+        service.cancel(id, "marta");
+
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.AVAILABLE);
+        verify(deposit).release("sim_1");
+    }
+
+    @Test
+    void cancellingAFutureReservationDoesNotFreeAVehicleHeldBySomeoneElse() {
+        Reservation marta = confirmedFor("marta", TOMORROW_10H);
+        givenVehicle(80, Vehicle.Status.RESERVED);
+
+        service.cancel(marta.id(), "marta");
+
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.RESERVED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Vehicle.Status.class, names = {"IN_USE", "MAINTENANCE", "DISABLED", "RETIRED"})
+    void cancellingInsideTheWindowKeepsTheStatusOfAVehicleThatIsNotHeld(Vehicle.Status status) {
+        Reservation marta = confirmedFor("marta", NOW);
+        givenVehicle(80, status);
+
+        service.cancel(marta.id(), "marta");
+
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(status);
+    }
+
+    @Test
+    void cancellingAfterTheTripStartedIsAConflictAndKeepsTheDeposit() {
+        Reservation marta = confirmedFor("marta", NOW);
+        service.markUnlocked(marta.id());
+
+        assertThatThrownBy(() -> service.cancel(marta.id(), "marta"))
+                .isInstanceOfSatisfying(pt.marazul.shared.domain.BusinessRuleConflict.class,
+                        e -> assertThat(e.rule()).isEqualTo("RESERVATION_LIFECYCLE"));
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.IN_USE);
+        verify(deposit, never()).release(any());
     }
 
     @Test

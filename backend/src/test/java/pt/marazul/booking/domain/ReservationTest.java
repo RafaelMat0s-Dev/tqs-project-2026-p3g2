@@ -5,6 +5,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import pt.marazul.shared.domain.BusinessRuleConflict;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -96,10 +98,19 @@ class ReservationTest {
         assertThat(cancelled.paymentAuthorizationId()).isEqualTo("sim_1");
     }
 
+    @ParameterizedTest(name = "{0} s depois do início, com a janela de 900 s: cancela")
+    @CsvSource({"0", "899", "900"})
+    void theOwnerCancelsInsideThePickupWindow(long secondsAfterStart) {
+        Reservation cancelled = reservation(Reservation.Status.RESERVED)
+                .cancelBy(OWNER, STARTS_AT.plusSeconds(secondsAfterStart));
+
+        assertThat(cancelled.status()).isEqualTo(Reservation.Status.CANCELLED);
+    }
+
     @Test
-    void cancellingAtTheStartIsRefused() {
-        assertThatThrownBy(() -> reservation(Reservation.Status.RESERVED).cancelBy(OWNER, STARTS_AT))
-                .isInstanceOfSatisfying(ReservationRuleViolation.class,
+    void cancellingAfterThePickupWindowClosedIsAConflict() {
+        assertThatThrownBy(() -> reservation(Reservation.Status.RESERVED).cancelBy(OWNER, STARTS_AT.plusSeconds(901)))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
                         error -> assertThat(error.rule()).isEqualTo("RESERVATION_LIFECYCLE"));
     }
 
@@ -107,7 +118,7 @@ class ReservationTest {
     @EnumSource(value = Reservation.Status.class, names = {"CONVERTED", "EXPIRED", "CANCELLED"})
     void onlyAReservedReservationCanBeCancelled(Reservation.Status status) {
         assertThatThrownBy(() -> reservation(status).cancelBy(OWNER, STARTS_AT.minusSeconds(1)))
-                .isInstanceOfSatisfying(ReservationRuleViolation.class,
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
                         error -> assertThat(error.rule()).isEqualTo("RESERVATION_LIFECYCLE"));
     }
 
