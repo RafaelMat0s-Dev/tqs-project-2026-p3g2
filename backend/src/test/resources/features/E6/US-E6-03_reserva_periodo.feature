@@ -5,7 +5,7 @@ Funcionalidade: Reserva para um período e cancelamento
   Quero reservar uma bicicleta para mais tarde e poder cancelar
   Para organizar o dia com antecedência
 
-  @wip @BR7
+  @BR7
   Cenário: Uma reserva das 10h00 ocupa a B-17 até às 14h00 sem incluir as 14h00
     Dado que o Pedro está autenticado como hóspede
     E a bicicleta "B-17" com uma reserva da Marta para amanhã às 10h00 e duração máxima de 240 minutos
@@ -13,14 +13,14 @@ Funcionalidade: Reserva para um período e cancelamento
     Então a resposta tem o estado 409
     E o campo "rule" da resposta é "BR7"
 
-  @wip @BR7
+  @BR7
   Cenário: Outro hóspede reserva a B-17 para as 14h00 e a reserva é criada
     Dado que o Pedro está autenticado como hóspede
     E a bicicleta "B-17" com uma reserva da Marta para amanhã às 10h00 e duração máxima de 240 minutos
     Quando o Pedro reserva a bicicleta "B-17" para amanhã às 14h00
     Então a resposta tem o estado 201
 
-  @wip @BR13
+  @BR13
   Cenário: A reserva para depois da tolerância do check-out é recusada
     Dado que a Marta está autenticada como hóspede
     E que a estadia da Marta termina amanhã às 11h00
@@ -28,7 +28,22 @@ Funcionalidade: Reserva para um período e cancelamento
     Então a resposta tem o estado 422
     E o campo "rule" da resposta é "BR13"
 
-  @wip @BR9
+  @BR13
+  Cenário: No limite da tolerância do check-out a reserva é aceite
+    Dado que a Marta está autenticada como hóspede
+    E que a estadia da Marta termina amanhã às 11h00
+    Quando a Marta reserva a bicicleta "B-17" para amanhã às 13h00
+    Então a resposta tem o estado 201
+
+  @BR13
+  Cenário: Um minuto depois da tolerância do check-out a reserva é recusada
+    Dado que a Marta está autenticada como hóspede
+    E que a estadia da Marta termina amanhã às 11h00
+    Quando a Marta reserva a bicicleta "B-17" para amanhã às 13h01
+    Então a resposta tem o estado 422
+    E o campo "rule" da resposta é "BR13"
+
+  @BR9
   Cenário: A Marta cancela uma reserva confirmada que ainda não começou
     Dado que a Marta está autenticada como hóspede
     E que a Marta tem uma reserva confirmada da bicicleta "B-17" que ainda não começou
@@ -37,7 +52,13 @@ Funcionalidade: Reserva para um período e cancelamento
     E o campo "status" da resposta é "CANCELLED"
     E a caução da reserva fica libertada
 
-  @wip
+  Cenário: A Marta não pode cancelar uma reserva que já começou
+    Dado que a Marta está autenticada como hóspede
+    E que a Marta tem uma reserva da bicicleta "B-17" que já começou
+    Quando a Marta cancela a reserva
+    Então a resposta tem o estado 422
+    E o campo "rule" da resposta é "RESERVATION_LIFECYCLE"
+
   Cenário: A Marta não pode cancelar a reserva do Pedro
     Dado que a Marta está autenticada como hóspede
     E que o Pedro tem uma reserva confirmada da bicicleta "B-17"

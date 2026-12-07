@@ -102,6 +102,16 @@ public class PeriodBookingSteps {
         martaReservationId = UUID.fromString(created.jsonPath().getString("id"));
     }
 
+    @Dado("que a Marta tem uma reserva da bicicleta {string} que já começou")
+    public void aMartaTemUmaReservaQueJaComecou(String alias) {
+        ContractView terms = contract.current();
+        martaReservationId = UUID.randomUUID();
+        String guestId = guestLogin.session(martaSession.token()).orElseThrow().guestId().toString();
+        reservations.insert(Reservation.scheduled(martaReservationId, bike(alias), guestId,
+                clock.instant().minus(Duration.ofMinutes(1)), terms.pickupWindow(), terms.maxDuration(),
+                terms.depositCents(), terms.version()));
+    }
+
     @Dado("que o Pedro tem uma reserva confirmada da bicicleta {string}")
     public void oPedroTemUmaReservaConfirmada(String alias) {
         String token = newGuestToken("Pedro", LocalDate.of(1988, 7, 2));
