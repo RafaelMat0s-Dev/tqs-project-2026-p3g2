@@ -60,9 +60,18 @@ public class ReturnWarningSteps {
     @Dado("^uma viagem da Marta do Hotel Alvina Mar para (?:o|a) (.+)$")
     public void umaViagemDaMarta(String destination) {
         Map<String, String> codes = Map.of("Miradouro da Costa Norte", network.viewpoint(), "Praia da Ribeira", network.beach());
+        startTrip(codes.get(destination));
+    }
+
+    @Dado("uma viagem da Marta do Hotel Alvina Mar sem destino")
+    public void umaViagemDaMartaSemDestino() {
+        startTrip(null);
+    }
+
+    private void startTrip(String destinationCode) {
         TripJourneys.GuestAccess marta = new TripJourneys.GuestAccess(martaGuestId(), api.guestToken());
         VehicleView bike = journeys.bikeAt(network.hub());
-        Response created = journeys.unlock(marta.token(), journeys.reservationOf(marta, bike), codes.get(destination));
+        Response created = journeys.unlock(marta.token(), journeys.reservationOf(marta, bike), destinationCode);
         assertThat(created.statusCode()).as(created.asPrettyString()).isEqualTo(201);
         vehicleCode = bike.code();
         tripId = created.jsonPath().getString("id");
@@ -78,6 +87,11 @@ public class ReturnWarningSteps {
         if (firstWarningIssuedAt == null) {
             firstWarningIssuedAt = martaTrip().jsonPath().getString("returnWarning.issuedAt");
         }
+    }
+
+    @Quando("a bicicleta trancada envia uma leitura de {int} % de bateria")
+    public void aBicicletaTrancadaEnviaUmaLeitura(int battery) {
+        events.publishEvent(new TelemetryReadingReceived(vehicleCode, clock.instant(), battery, true, null, false));
     }
 
     @Quando("o Pedro consulta a viagem da Marta")
@@ -103,8 +117,8 @@ public class ReturnWarningSteps {
         assertThat(martaTrip().jsonPath().getMap("returnWarning")).isNull();
     }
 
-    @Então("o aviso de carga continua o da leitura de {int} %")
-    public void oAvisoContinuaODaLeitura(int battery) {
+    @Então("a viagem tem um só aviso de carga, o da leitura de {int} %")
+    public void aViagemTemUmSoAviso(int battery) {
         var warning = martaTrip().jsonPath();
         assertThat(warning.getInt("returnWarning.batteryPercentage")).isEqualTo(battery);
         assertThat(warning.getString("returnWarning.issuedAt")).isNotNull().isEqualTo(firstWarningIssuedAt);
