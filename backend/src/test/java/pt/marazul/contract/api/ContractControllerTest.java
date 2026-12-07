@@ -14,6 +14,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import pt.marazul.contract.application.ContractMetrics;
 import pt.marazul.contract.application.ContractService;
 import pt.marazul.contract.application.ContractVersionRepository;
 import pt.marazul.identity.application.GuestLoginService;
@@ -54,6 +55,9 @@ class ContractControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    ContractMetrics contractMetrics;
 
     @MockitoBean
     StaffAccountService staffAccounts;

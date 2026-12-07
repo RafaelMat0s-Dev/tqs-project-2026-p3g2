@@ -49,6 +49,11 @@ export const CONTRACT_V1 = {
   slaNormalHours: 72,
   minimumBatteryPercentage: 25,
   pickupWindowMinutes: 15,
+  minimumAge: 16,
+  adultAge: 18,
+  consumptionHundredthsPerKm: 150,
+  consumptionHundredthsPerClimbMeter: 6,
+  autonomyMarginTenthsPp: 150,
 };
 
 export function problem(status: number, detail?: string): Response {
