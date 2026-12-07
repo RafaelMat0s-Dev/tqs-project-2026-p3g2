@@ -21,7 +21,7 @@ Só a administradora (Sofia) vê o formulário «Publicar nova versão». Cada p
 | :- | :- |
 | Tarifário | «Desbloqueio (€)», «Preço por minuto (€)», «Caução (€)» |
 | Sobretaxa | «Sobretaxa por minuto (€)», «Tolerância da sobretaxa (min)», «Limite da sobretaxa (€)» |
-| Prazos de reparação | «Prazo crítico (h de operação)», «Prazo alto (h de operação)», «Prazo normal (h de operação)» |
+| Prazos de reparação | «Prazo crítico (h de operação)», «Prazo normal (h de operação)», «Prazo planeado (h de operação)» |
 | Regras de uso | «Bateria mínima para reservar (%)», «Janela de levantamento (min)», «Idade mínima para reservar (anos)», «Idade adulta (anos)» |
 | Entrada em vigor | «Entra em vigor (hora de Lisboa)» |
 

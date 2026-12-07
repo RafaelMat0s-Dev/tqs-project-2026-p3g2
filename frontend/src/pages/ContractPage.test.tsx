@@ -60,8 +60,8 @@ describe("ContractPage", () => {
     expect(fact("Tolerância")).toHaveTextContent("5 min");
     expect(fact("Limite")).toHaveTextContent("25,00 €");
     expect(fact("Crítico")).toHaveTextContent("4 h de operação");
-    expect(fact("Alto")).toHaveTextContent("24 h de operação");
-    expect(fact("Normal")).toHaveTextContent("72 h de operação");
+    expect(fact("Normal")).toHaveTextContent("24 h de operação");
+    expect(fact("Planeado")).toHaveTextContent("72 h de operação");
     expect(fact("Bateria mínima para reservar")).toHaveTextContent("25 %");
     expect(fact("Janela de levantamento")).toHaveTextContent("15 min");
     expect(fact("Idade mínima para reservar")).toHaveTextContent("16 anos");
@@ -199,8 +199,8 @@ describe("publicar uma nova versão do contrato", () => {
     expect(screen.getByLabelText("Tolerância da sobretaxa (min)")).toHaveValue("5");
     expect(screen.getByLabelText("Limite da sobretaxa (€)")).toHaveValue("25,00");
     expect(screen.getByLabelText("Prazo crítico (h de operação)")).toHaveValue("4");
-    expect(screen.getByLabelText("Prazo alto (h de operação)")).toHaveValue("24");
-    expect(screen.getByLabelText("Prazo normal (h de operação)")).toHaveValue("72");
+    expect(screen.getByLabelText("Prazo normal (h de operação)")).toHaveValue("24");
+    expect(screen.getByLabelText("Prazo planeado (h de operação)")).toHaveValue("72");
     expect(screen.getByLabelText("Bateria mínima para reservar (%)")).toHaveValue("25");
     expect(screen.getByLabelText("Janela de levantamento (min)")).toHaveValue("15");
     expect(screen.getByLabelText("Idade mínima para reservar (anos)")).toHaveValue("16");
@@ -326,8 +326,8 @@ describe("publicar uma nova versão do contrato", () => {
     ["Tolerância da sobretaxa (min)", "-1", false],
     ["Prazo crítico (h de operação)", "1", true],
     ["Prazo crítico (h de operação)", "0", false],
-    ["Prazo alto (h de operação)", "0", false],
     ["Prazo normal (h de operação)", "0", false],
+    ["Prazo planeado (h de operação)", "0", false],
     ["Bateria mínima para reservar (%)", "0", true],
     ["Bateria mínima para reservar (%)", "100", true],
     ["Bateria mínima para reservar (%)", "101", false],

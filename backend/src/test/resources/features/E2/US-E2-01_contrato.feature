@@ -18,8 +18,8 @@ Funcionalidade: Contrato base: tarifário, caução e metas de SLA
       | tolerância da sobretaxa | 5 min   |
       | limite da sobretaxa     | 25,00 € |
       | prazo crítico           | 4 h     |
-      | prazo alto              | 24 h    |
-      | prazo normal            | 72 h    |
+      | prazo normal            | 24 h    |
+      | prazo planeado          | 72 h    |
 
   @TEST_SCRUM-305
   Cenário: A versão 1 mantém-se igual depois de publicar a versão 2
