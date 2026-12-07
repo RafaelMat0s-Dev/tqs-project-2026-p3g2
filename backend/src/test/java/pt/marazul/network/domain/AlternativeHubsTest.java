@@ -52,7 +52,8 @@ class AlternativeHubsTest {
         Location candidate = hub("sao-bras", "São Brás", latitude);
 
         assertThat(praiaDaRibeira.distanceMetersTo(candidate)).isEqualTo(metres);
-        assertThat(AlternativeHubs.nearestWithFreeDocks(praiaDaRibeira, freeDocks(candidate, 1), RADIUS)).hasSize(proposed ? 1 : 0);
+        assertThat(AlternativeHubs.nearestWithFreeDocks(praiaDaRibeira, freeDocks(candidate, 1), RADIUS).isPresent())
+                .isEqualTo(proposed);
     }
 
     @Test
