@@ -10,10 +10,10 @@ public record Vehicle(UUID id, String code, String type, String baseHubCode, Veh
 
     public static final String RULE = "VEHICLE_LIFECYCLE";
 
-    private static final Pattern CODE = Pattern.compile("B-\\d{2,3}");
+    private static final Pattern CODE_PATTERN = Pattern.compile("B-\\d{2,3}");
 
     public static Vehicle register(UUID id, String code, String type, String baseHubCode) {
-        if (code == null || !CODE.matcher(code).matches()) {
+        if (code == null || !CODE_PATTERN.matcher(code).matches()) {
             throw new IllegalArgumentException("Código inválido: esperado B-NN ou B-NNN");
         }
         requireText(type, 32, "tipo");

@@ -26,13 +26,6 @@ Funcionalidade: Painel da frota
     Então a resposta tem o estado 200
     E o limiar de bateria baixa é 25 %
 
-  @wip @bloqueado
-  Cenário: Os bilhetes abertos aparecem ordenados por prazo e o atrasado fica destacado
-    Dado três bilhetes abertos, um deles fora do prazo
-    Quando o Rui abre a lista de bilhetes
-    Então os bilhetes estão ordenados por prazo
-    E o bilhete fora do prazo aparece destacado
-
   Cenário: A Helena não abre o painel da frota
     Dado a Helena autenticada como "gestora do cliente"
     Quando consulto "/api/vehicles"

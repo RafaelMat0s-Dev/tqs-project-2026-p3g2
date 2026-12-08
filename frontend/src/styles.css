@@ -347,7 +347,7 @@ input:focus,
 select:focus {
   border-color: var(--action);
   box-shadow: 0 0 0 4px rgb(0 113 227 / 20%);
-  outline: none;
+  outline: 2px solid transparent;
 }
 label {
   font-size: 0.9375rem;

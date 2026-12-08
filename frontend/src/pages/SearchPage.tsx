@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { getRoute, type HubRoute } from "../api/route";
 import { type AvailableVehicle, searchHubVehicles, typeLabel } from "../api/vehicles";
-import { hubName, useHubs } from "../data/hubs";
+import { type HubOption, hubName, useHubs } from "../data/hubs";
 import "./SearchPage.css";
 
 type SearchState =
-  { kind: "loading" } | { kind: "loaded"; vehicles: AvailableVehicle[] } | { kind: "failed" };
+  | { kind: "loading" }
+  | { kind: "loaded"; vehicles: AvailableVehicle[]; route?: HubRoute }
+  | { kind: "failed" };
 
 const ALL_TYPES = "";
+const NO_DESTINATION = "";
+const onePlace = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function SearchPage() {
   const { hubId = "" } = useParams();
@@ -17,6 +22,7 @@ export function SearchPage() {
 function HubSearch({ hubId }: { hubId: string }) {
   const [type, setType] = useState(ALL_TYPES);
   const [types, setTypes] = useState<string[]>([]);
+  const [destination, setDestination] = useState(NO_DESTINATION);
   const hubs = useHubs();
   const [state, setState] = useState<SearchState>({ kind: "loading" });
 
@@ -25,29 +31,38 @@ function HubSearch({ hubId }: { hubId: string }) {
     setType(chosen);
   }
 
+  function chooseDestination(chosen: string) {
+    setState({ kind: "loading" });
+    setDestination(chosen);
+  }
+
   useEffect(() => {
     let active = true;
-    searchHubVehicles(hubId, type || undefined)
-      .then((vehicles) => {
-        if (!active) {
-          return;
-        }
-        setState({ kind: "loaded", vehicles });
-        if (type === ALL_TYPES) {
-          setTypes(
-            [...new Set(vehicles.map((vehicle) => vehicle.type))].sort((a, b) => a.localeCompare(b, "pt")),
-          );
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setState({ kind: "failed" });
-        }
-      });
+    const search = searchHubVehicles(hubId, type || undefined, destination || undefined);
+    const show = (vehicles: AvailableVehicle[], route?: HubRoute) => {
+      if (!active) {
+        return;
+      }
+      setState({ kind: "loaded", vehicles, route });
+      // Os tipos do seletor saem sempre da lista sem filtros, para não encolherem quando há tipo ou destino.
+      if (type === ALL_TYPES && !destination) {
+        setTypes(
+          [...new Set(vehicles.map((vehicle) => vehicle.type))].sort((a, b) => a.localeCompare(b, "pt")),
+        );
+      }
+    };
+    (destination
+      ? Promise.all([getRoute(hubId, destination), search]).then(([route, vehicles]) => show(vehicles, route))
+      : search.then(show)
+    ).catch(() => {
+      if (active) {
+        setState({ kind: "failed" });
+      }
+    });
     return () => {
       active = false;
     };
-  }, [hubId, type]);
+  }, [hubId, type, destination]);
 
   return (
     <>
@@ -72,13 +87,28 @@ function HubSearch({ hubId }: { hubId: string }) {
             </option>
           ))}
         </select>
+        <label htmlFor="vehicle-destination">Destino</label>
+        <select
+          id="vehicle-destination"
+          value={destination}
+          onChange={(event) => chooseDestination(event.target.value)}
+        >
+          <option value={NO_DESTINATION}>Sem destino</option>
+          {hubs
+            .filter((hub) => hub.code !== hubId)
+            .map((hub) => (
+              <option key={hub.code} value={hub.code}>
+                {hub.name}
+              </option>
+            ))}
+        </select>
       </div>
-      <SearchResult state={state} />
+      <SearchResult state={state} hubs={hubs} />
     </>
   );
 }
 
-function SearchResult({ state }: { state: SearchState }) {
+function SearchResult({ state, hubs }: { state: SearchState; hubs: HubOption[] }) {
   if (state.kind === "loading") {
     return (
       <p role="status" className="loading">
@@ -93,7 +123,15 @@ function SearchResult({ state }: { state: SearchState }) {
       </p>
     );
   }
-  if (state.vehicles.length === 0) {
+  const route = state.route;
+  const notice = route && (
+    <p role="status" className="notice">
+      {route.known
+        ? `Até ${hubName(route.destination, hubs)} gasta ${onePlace.format(route.consumptionPp ?? 0)} pp; precisa de pelo menos ${route.requiredBatteryPercentage} % de carga.`
+        : "Não há percurso conhecido até este destino."}
+    </p>
+  );
+  if (state.vehicles.length === 0 && !route) {
     return (
       <p role="status" className="notice">
         Não há bicicletas disponíveis neste hub.
@@ -101,17 +139,27 @@ function SearchResult({ state }: { state: SearchState }) {
     );
   }
   return (
-    <ul className="search-list" aria-label="Bicicletas disponíveis">
-      {state.vehicles.map((vehicle) => (
-        <li key={vehicle.id} className="search-item">
-          <span className="search-code">{vehicle.code}</span>
-          <span className="search-type">{typeLabel(vehicle.type)}</span>
-          <span className="battery" aria-hidden="true">
-            <span style={{ width: `${Math.min(100, Math.max(0, vehicle.batteryPercentage))}%` }} />
-          </span>
-          <span className="search-charge">Bateria {vehicle.batteryPercentage} %</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      {notice}
+      {route?.known && state.vehicles.length === 0 && (
+        <p role="status" className="notice">
+          Nenhuma bicicleta tem carga suficiente para este destino.
+        </p>
+      )}
+      {state.vehicles.length > 0 && (
+        <ul className="search-list" aria-label="Bicicletas disponíveis">
+          {state.vehicles.map((vehicle) => (
+            <li key={vehicle.id} className="search-item">
+              <span className="search-code">{vehicle.code}</span>
+              <span className="search-type">{typeLabel(vehicle.type)}</span>
+              <span className="battery" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, Math.max(0, vehicle.batteryPercentage))}%` }} />
+              </span>
+              <span className="search-charge">Bateria {vehicle.batteryPercentage} %</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

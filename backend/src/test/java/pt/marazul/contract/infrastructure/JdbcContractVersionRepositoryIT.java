@@ -74,6 +74,7 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.adultAge()).isEqualTo(18);
             assertThat(view.consumptionHundredthsPerKm()).isEqualTo(150);
             assertThat(view.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
+            assertThat(view.autonomyMarginTenthsPp()).isEqualTo(150);
         });
         assertThat(facade.ageRules()).isEqualTo(new AgeRules(16, 18));
     }
@@ -166,7 +167,7 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesNegativeMoney() {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6)"""))
+                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6, 150)"""))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -175,8 +176,25 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesInconsistentAges(int minimumAge, int adultAge) {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?, 150, 6)""",
+                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?, 150, 6, 150)""",
                 minimumAge, adultAge))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void version1StoresTheAutonomyMarginInItsOwnColumn() {
+        assertThat(jdbc.queryForObject(
+                "SELECT autonomy_margin_tenths_pp FROM contract_version WHERE version = 1", Integer.class))
+                .isEqualTo(150);
+    }
+
+    @ParameterizedTest(name = "margem de autonomia {0} é recusada pela base de dados")
+    @CsvSource({"-1", "1001"})
+    void theDatabaseRefusesAnAutonomyMarginOutsideZeroToOneThousand(int margin) {
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO contract_version VALUES
+                (997, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6, ?)""",
+                margin))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
