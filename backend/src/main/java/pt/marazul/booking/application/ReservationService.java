@@ -39,8 +39,8 @@ public class ReservationService {
     public Reservation reserveNow(UUID vehicleId, String guestId, String paymentMethod) {
         reservations.lockVehicle(vehicleId);
         BookingTermsPort.BookingTerms current = terms.current();
-        Instant start = clock.instant();
-        if (!reservations.findOverlapping(vehicleId, start, start.plus(current.maxDuration())).isEmpty()) {
+        Instant now = clock.instant();
+        if (!reservations.findOverlapping(vehicleId, now, now.plus(current.maxDuration())).isEmpty()) {
             throw new ReservationConflict("A bicicleta já está reservada nesse período.");
         }
         Vehicle vehicle = vehicles.findById(vehicleId)
@@ -48,7 +48,6 @@ public class ReservationService {
         if (!VehicleSearch.isReservable(vehicle.status(), vehicle.batteryPercentage(), current.minimumBatteryPercentage())) {
             throw new ReservationRuleViolation("BR1", "O veículo não está disponível ou não tem bateria suficiente.");
         }
-        Instant now = clock.instant();
         guests.assertCanReserve(guestId, now);
         if (reservations.findActiveForGuest(guestId).isPresent()) {
             throw new ReservationRuleViolation("BR8", "O hóspede já tem uma reserva ativa.");
