@@ -13,7 +13,7 @@ on:
         default: false
 
 concurrency:
-  group: deploy-production
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) && 'deploy-production' || format('cd-skipped-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
@@ -28,8 +28,10 @@ jobs:
     name: publish
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_sha == github.sha
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -60,7 +62,11 @@ jobs:
   deploy:
     name: deploy
     needs: publish
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() &&
+      github.ref == 'refs/heads/main' &&
+      (needs.publish.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && needs.publish.result == 'skipped'))
     runs-on: [self-hosted, marazul-vm]
     environment:
       name: production
@@ -72,6 +78,7 @@ jobs:
       DEPLOY_DIR: /opt/marazul
     steps:
       - uses: actions/checkout@v7
+        if: github.event_name == 'workflow_run'
         with:
           ref: ${{ env.SHA }}
       - name: Check secrets and write .env
@@ -82,6 +89,7 @@ jobs:
           MARAZUL_SECURITY_JWT_SECRET: ${{ secrets.MARAZUL_SECURITY_JWT_SECRET }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD }}
+          EVENT: ${{ github.event_name }}
         run: |
           secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD"
           failed=0
@@ -104,11 +112,16 @@ jobs:
           done
           [ "$failed" -eq 0 ] || exit 1
 
-          mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
-          cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
-          rm -rf "$DEPLOY_DIR/infra/mosquitto"
-          cp -r infra/mosquitto "$DEPLOY_DIR/infra/"
-          cp scripts/smoke.sh scripts/deploy.sh "$DEPLOY_DIR/scripts/"
+          if [ "$EVENT" = "workflow_run" ]; then
+            mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
+            cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
+            rm -rf "$DEPLOY_DIR/infra/mosquitto"
+            cp -r infra/mosquitto "$DEPLOY_DIR/infra/"
+            cp scripts/smoke.sh scripts/deploy.sh "$DEPLOY_DIR/scripts/"
+          elif [ ! -x "$DEPLOY_DIR/scripts/deploy.sh" ]; then
+            echo "::error::Ainda não há nenhuma versão instalada na VM; o primeiro deploy vem de um merge na main"
+            exit 1
+          fi
 
           umask 077
           {
@@ -125,10 +138,13 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Deploy
         env:
+          EVENT: ${{ github.event_name }}
           RESET: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_demo }}
         run: |
-          if [ "$RESET" = "true" ]; then
-            scripts/deploy.sh "$SHA" --reset
-          else
+          if [ "$EVENT" = "workflow_run" ]; then
             scripts/deploy.sh "$SHA"
+          elif [ "$RESET" = "true" ]; then
+            "$DEPLOY_DIR/scripts/deploy.sh" --current --reset
+          else
+            "$DEPLOY_DIR/scripts/deploy.sh" --current
           fi

@@ -2,13 +2,26 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 <tag> [--reset]" >&2
+  echo "usage: $0 <tag|--current> [--reset]" >&2
   exit 2
 }
+
+DEPLOY_DIR="${DEPLOY_DIR:-/opt/marazul}"
+SMOKE_URL="${SMOKE_URL:-http://localhost}"
+SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
+REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2"
+STATE="$DEPLOY_DIR/deployed-sha"
 
 [ $# -ge 1 ] || usage
 TAG="$1"
 shift
+if [ "$TAG" = "--current" ]; then
+  if [ ! -f "$STATE" ]; then
+    echo "deploy: sem versão instalada ($STATE não existe)" >&2
+    exit 1
+  fi
+  TAG="$(cat "$STATE")"
+fi
 case "$TAG" in "" | -*) usage ;; esac
 
 RESET=false
@@ -18,12 +31,6 @@ for arg in "$@"; do
     *) usage ;;
   esac
 done
-
-DEPLOY_DIR="${DEPLOY_DIR:-/opt/marazul}"
-SMOKE_URL="${SMOKE_URL:-http://localhost}"
-SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
-REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2"
-STATE="$DEPLOY_DIR/deployed-sha"
 
 compose() {
   local tag="$1"
@@ -62,8 +69,10 @@ fi
 echo "deploy: $TAG failed" >&2
 compose "$TAG" logs --no-color --tail 200 || true
 
-if [ -z "$PREVIOUS" ] || [ "$PREVIOUS" = "$TAG" ]; then
+if [ -z "$PREVIOUS" ]; then
   echo "deploy: sem versão anterior para rollback" >&2
+elif [ "$PREVIOUS" = "$TAG" ]; then
+  echo "deploy: a versão que falhou é a que estava instalada; sem rollback" >&2
 elif start "$PREVIOUS"; then
   echo "deploy: rollback para $PREVIOUS" >&2
 else
