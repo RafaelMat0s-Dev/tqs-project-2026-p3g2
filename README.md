@@ -1,5 +1,7 @@
 # MarAzul
 
+[![CI](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/ci.yml) [![CD](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/cd.yml/badge.svg)](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/cd.yml)
+
 Plataforma de gestão de bicicletas elétricas partilhadas, entregue como serviço pela MarAzul Mobility ao Grupo Costa Alvina (três hotéis fictícios na Ilha de Santa Clara). Os hóspedes entram com um código pessoal recebido no check-in, sem criar conta. O diferenciador é o **motor de autonomia**: só propõe bicicletas com carga para chegar ao destino e, se o destino não tiver hub, também para voltar.
 
 Projeto da unidade curricular Teste e Qualidade de Software (45426), Universidade de Aveiro.
@@ -50,7 +52,7 @@ MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD='12-char-password' \
 docker compose up --build
 ```
 
-As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `HttpOnly`, `Secure` e `SameSite=Strict` (`POST /api/auth/login`). Defina `MARAZUL_SECURITY_JWT_SECRET` para as sessões sobreviverem a um reinício.
+As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `HttpOnly`, `Secure` e `SameSite=Strict` (`POST /api/auth/login`). Na VM, que é HTTP, o `Secure` é desligado com `MARAZUL_SECURITY_COOKIE_SECURE=false` (ver [docs/deploy.md](docs/deploy.md)). Defina `MARAZUL_SECURITY_JWT_SECRET` para as sessões sobreviverem a um reinício.
 
 Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um JWT próprio, assinado com `JWT_SECRET`. Sem esse valor, o backend gera um segredo aleatório no arranque e as sessões de hóspede caem ao reiniciar; em produção tem de vir do ambiente (`openssl rand -base64 32`).
 
@@ -125,7 +127,8 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | Arquitetura | [docs/architecture.md](docs/architecture.md) |
 | Manual de Qualidade | [PDF](docs/MarAzul_Manual_Qualidade_TQS.pdf) |
 | Pipeline | [GitHub Actions](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions) |
-| Documentação da API | http://localhost:5173/swagger-ui.html com a aplicação a correr |
+| Documentação da API | http://deti-tqs-14.ua.pt/swagger-ui.html (na VM) ou http://localhost:5173/swagger-ui.html com a aplicação a correr |
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |
 | Observabilidade | a acrescentar (Prometheus e Grafana, SCRUM-237) |
-| Aplicação implantada | a acrescentar (entrega contínua na VM, SCRUM-232) |
+| Aplicação implantada | http://deti-tqs-14.ua.pt (rede da UA ou [VPN da UA](docs/vpn-ua.md)) |
+| Entrega contínua | [docs/deploy.md](docs/deploy.md): como funciona o deploy na VM, repor os dados da demo, logs e o que fazer se falhar |
