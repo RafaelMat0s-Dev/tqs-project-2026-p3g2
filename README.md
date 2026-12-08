@@ -50,7 +50,7 @@ MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD='12-char-password' \
 docker compose up --build
 ```
 
-As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `HttpOnly`, `Secure` e `SameSite=Strict` (`POST /api/auth/login`). Defina `MARAZUL_SECURITY_JWT_SECRET` para as sessões sobreviverem a um reinício. As contas ficam em memória até existir o adaptador de persistência de identidades.
+As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `HttpOnly`, `Secure` e `SameSite=Strict` (`POST /api/auth/login`). Defina `MARAZUL_SECURITY_JWT_SECRET` para as sessões sobreviverem a um reinício.
 
 Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um JWT próprio, assinado com `JWT_SECRET`. Sem esse valor, o backend gera um segredo aleatório no arranque e as sessões de hóspede caem ao reiniciar; em produção tem de vir do ambiente (`openssl rand -base64 32`).
 
@@ -81,12 +81,12 @@ Com o perfil `demo` (o do `docker compose up`), o backend regista e ativa as bic
 
 | Pasta | Conteúdo |
 | :- | :- |
-| `backend/` | API Spring Boot 4.1 (Java 21), monólito modular com portos e adaptadores: um pacote por épico (`identity`, `contract`, `network`, `fleet`, `telemetry`, `booking`, `autonomy`, `trip`, `payment`, `maintenance`, `metrics`, `gbfs`) mais `shared` |
+| `backend/` | API Spring Boot 4.2 (Java 21), monólito modular com portos e adaptadores: um pacote por épico (`identity`, `contract`, `network`, `fleet`, `telemetry`, `booking`, `autonomy`, `trip`, `payment`, `maintenance`, `metrics`, `gbfs`) mais `shared` |
 | `frontend/` | Interface web React 19 + TypeScript (Vite), servida por nginx |
 | `simulator/` | Simulador da telemetria da frota (contentor próprio, MQTT) |
 | `perf/` | Testes de carga k6 com os limiares dos SLO |
 | `infra/` | Configuração do Mosquitto e do SonarQube |
-| `docs/` | Especificação do produto, Manual de Qualidade e apresentação |
+| `docs/` | Manual de utilização, arquitetura, Manual de Qualidade e ligações aos documentos |
 
 ## Testes e qualidade
 
@@ -120,7 +120,12 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | O quê | Onde |
 | :- | :- |
 | Backlog Jira | https://ua-team-aqweupa3.atlassian.net/jira/software/projects/SCRUM/boards/1 |
-| Documentação da API | `/swagger-ui.html` no ambiente implantado |
+| Especificação do produto | [Documento partilhado](https://docs.google.com/document/d/1pC8YgKH0SG7CYHzdabAbQR6741JDRjwCg8zh6FbEooU/edit) |
+| Manual de utilização (o que cada papel já pode fazer) | [docs/manual](docs/manual/README.md) |
+| Arquitetura | [docs/architecture.md](docs/architecture.md) |
+| Manual de Qualidade | [PDF](docs/MarAzul_Manual_Qualidade_TQS.pdf) |
+| Pipeline | [GitHub Actions](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions) |
+| Documentação da API | http://localhost:5173/swagger-ui.html com a aplicação a correr |
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |
 | Observabilidade | a acrescentar (Prometheus e Grafana, SCRUM-237) |
 | Aplicação implantada | a acrescentar (entrega contínua na VM, SCRUM-232) |

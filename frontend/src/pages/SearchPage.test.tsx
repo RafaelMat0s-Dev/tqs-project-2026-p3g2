@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -122,6 +122,191 @@ describe("SearchPage", () => {
       "/api/hubs/s%C3%A3o%20br%C3%A1s/vehicles?type=E+BIKE",
       expect.anything(),
     );
+  });
+  describe("destino", () => {
+    const ROUTE = {
+      origin: HUB,
+      destination: "praia-da-ribeira",
+      known: true,
+      consumptionPp: 14.1,
+      requiredBatteryPercentage: 30,
+    };
+    const UNKNOWN = {
+      origin: HUB,
+      destination: "sao-bras",
+      known: false,
+      consumptionPp: null,
+      requiredBatteryPercentage: null,
+    };
+
+    function withDestination(route: object, eligible: object[] = [B30]) {
+      return answering((url) => {
+        if (url.includes("/percurso")) {
+          return Response.json(route);
+        }
+        return Response.json(url.includes("destino=") ? eligible : [B30, B17]);
+      });
+    }
+
+    it("oferece Sem destino por omissão e os outros hubs, sem o hub atual", async () => {
+      answering(() => Response.json([B30]));
+      renderSearch();
+      await screen.findByText("B-30");
+
+      const select = screen.getByLabelText("Destino");
+      expect(select).toHaveValue("");
+      expect(
+        within(select)
+          .getAllByRole("option")
+          .map((option) => option.textContent),
+      ).toEqual(["Sem destino", "Praia da Ribeira", "São Brás"]);
+    });
+
+    it("sem destino não pede o percurso nem envia destino", async () => {
+      const fetchMock = answering(() => Response.json([B30]));
+      renderSearch();
+      await screen.findByText("B-30");
+
+      expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/percurso"), expect.anything());
+      expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("destino"), expect.anything());
+    });
+
+    it("ao escolher um destino pede o percurso e as bicicletas com o código do destino", async () => {
+      const fetchMock = withDestination(ROUTE);
+      renderSearch();
+      await screen.findByText("B-17");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      await screen.findByText("Até Praia da Ribeira gasta 14,1 pp; precisa de pelo menos 30 % de carga.");
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/hubs/${HUB}/percurso?destino=praia-da-ribeira`,
+        expect.anything(),
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/hubs/${HUB}/vehicles?destino=praia-da-ribeira`,
+        expect.anything(),
+      );
+    });
+
+    it("mostra o aviso do percurso anunciado como estado, com o consumo e a carga mínima", async () => {
+      withDestination(ROUTE);
+      renderSearch();
+      await screen.findByText("B-17");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      const notice = await screen.findByText(
+        "Até Praia da Ribeira gasta 14,1 pp; precisa de pelo menos 30 % de carga.",
+      );
+      expect(notice).toHaveAttribute("role", "status");
+      expect(screen.queryByText(/praia-da-ribeira/)).not.toBeInTheDocument();
+    });
+
+    it("mostra só as bicicletas que a API devolve para o destino", async () => {
+      withDestination(ROUTE, [B30]);
+      renderSearch();
+      await screen.findByText("B-17");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      await screen.findByText(/Até Praia da Ribeira/);
+      await waitFor(() => expect(screen.queryByText("B-17")).not.toBeInTheDocument());
+      expect(screen.getByText("B-30")).toBeInTheDocument();
+    });
+
+    it("sem percurso conhecido avisa e mostra a lista vazia sem a mensagem genérica", async () => {
+      withDestination(UNKNOWN, []);
+      renderSearch();
+      await screen.findByText("B-17");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "São Brás");
+
+      const notice = await screen.findByText("Não há percurso conhecido até este destino.");
+      expect(notice).toHaveAttribute("role", "status");
+      expect(screen.queryByText("B-17")).not.toBeInTheDocument();
+      expect(screen.queryByText("Não há bicicletas disponíveis neste hub.")).not.toBeInTheDocument();
+    });
+
+    it("com percurso conhecido e nenhuma bicicleta com carga explica porque a lista está vazia", async () => {
+      withDestination(ROUTE, []);
+      renderSearch();
+      await screen.findByText("B-17");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      expect(await screen.findByText(/Até Praia da Ribeira/)).toBeInTheDocument();
+      expect(
+        screen.getByText("Nenhuma bicicleta tem carga suficiente para este destino."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Não há bicicletas disponíveis neste hub.")).not.toBeInTheDocument();
+    });
+
+    it("voltar a Sem destino remove o aviso e volta a pedir sem destino", async () => {
+      const fetchMock = withDestination(ROUTE);
+      renderSearch();
+      await screen.findByText("B-17");
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+      await screen.findByText(/Até Praia da Ribeira/);
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Sem destino");
+
+      expect(await screen.findByText("B-17")).toBeInTheDocument();
+      expect(screen.queryByText(/Até Praia da Ribeira/)).not.toBeInTheDocument();
+      expect(fetchMock).toHaveBeenLastCalledWith(`/api/hubs/${HUB}/vehicles`, expect.anything());
+    });
+
+    it("combina o tipo e o destino no mesmo pedido", async () => {
+      const fetchMock = withDestination(ROUTE);
+      renderSearch();
+      await screen.findByText("B-17");
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+      await screen.findByText(/Até Praia da Ribeira/);
+
+      await userEvent.selectOptions(screen.getByLabelText("Tipo de bicicleta"), "CARGO");
+
+      await waitFor(() => {
+        const urls = fetchMock.mock.calls.map(([url]) => String(url));
+        const last = urls.filter((url) => url.includes("/vehicles")).at(-1) ?? "";
+        const params = new URLSearchParams(last.split("?")[1]);
+        expect(params.get("type")).toBe("CARGO");
+        expect(params.get("destino")).toBe("praia-da-ribeira");
+      });
+    });
+
+    it("mostra o erro em português quando o percurso falha", async () => {
+      answering((url) =>
+        url.includes("/percurso")
+          ? new Response(JSON.stringify({ status: 500 }), { status: 500 })
+          : Response.json([B30]),
+      );
+      renderSearch();
+      await screen.findByText("B-30");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar as bicicletas. Tente novamente dentro de momentos.",
+      );
+    });
+
+    it("mostra o erro em português quando a pesquisa com destino falha", async () => {
+      answering((url) =>
+        url.includes("destino=") && !url.includes("/percurso")
+          ? new Response(JSON.stringify({ status: 500 }), { status: 500 })
+          : url.includes("/percurso")
+            ? Response.json(ROUTE)
+            : Response.json([B30]),
+      );
+      renderSearch();
+      await screen.findByText("B-30");
+
+      await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar as bicicletas. Tente novamente dentro de momentos.",
+      );
+    });
   });
 });
 

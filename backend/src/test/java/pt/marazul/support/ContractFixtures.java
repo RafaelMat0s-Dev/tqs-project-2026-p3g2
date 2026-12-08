@@ -40,6 +40,7 @@ public final class ContractFixtures {
         private int adultAge = 18;
         private int consumptionHundredthsPerKm = 150;
         private int consumptionHundredthsPerClimbMeter = 6;
+        private int autonomyMarginTenthsPp = 150;
 
         public Builder unlockFeeCents(int value) {
             unlockFeeCents = value;
@@ -121,11 +122,16 @@ public final class ContractFixtures {
             return this;
         }
 
+        public Builder autonomyMarginTenthsPp(int value) {
+            autonomyMarginTenthsPp = value;
+            return this;
+        }
+
         public ContractTerms build() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaHighHours, slaNormalHours,
                     minimumBatteryPercentage, pickupWindowMinutes, maxDurationMinutes, minimumAge, adultAge,
-                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter);
+                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp);
         }
     }
 }
