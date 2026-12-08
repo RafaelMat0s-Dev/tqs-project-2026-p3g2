@@ -13,6 +13,8 @@ import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MetricsPage } from "./pages/MetricsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ReservationPage } from "./pages/ReservationPage";
+import { ReservePage } from "./pages/ReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
@@ -64,6 +66,8 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/admin/estadias" element={<AdminStaysPage />} />
             <Route path="/hubs/:hubId/bicicletas" element={guestOnly(<SearchPage />)} />
+            <Route path="/hubs/:hubId/bicicletas/:vehicleId/reservar" element={guestOnly(<ReservePage />)} />
+            <Route path="/reservas/:reservationId" element={guestOnly(<ReservationPage />)} />
             <Route path="/reservas/:reservationId/desbloquear" element={guestOnly(<UnlockPage />)} />
             <Route
               path="/painel"

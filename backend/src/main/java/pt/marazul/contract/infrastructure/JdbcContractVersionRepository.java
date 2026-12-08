@@ -22,7 +22,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
             SELECT version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                    surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                    sla_critical_hours, sla_normal_hours, sla_planned_hours,
-                   minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age,
+                   minimum_battery_percentage, pickup_window_minutes, max_duration_minutes, minimum_age, adult_age,
                    consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp
             FROM contract_version
             """;
@@ -34,9 +34,9 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                 (version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                  surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                  sla_critical_hours, sla_normal_hours, sla_planned_hours,
-                 minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age,
+                 minimum_battery_percentage, pickup_window_minutes, max_duration_minutes, minimum_age, adult_age,
                  consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     private final JdbcTemplate jdbc;
@@ -72,6 +72,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("sla_planned_hours"),
                         rs.getInt("minimum_battery_percentage"),
                         rs.getInt("pickup_window_minutes"),
+                        rs.getInt("max_duration_minutes"),
                         rs.getInt("minimum_age"),
                         rs.getInt("adult_age"),
                         rs.getInt("consumption_hundredths_per_km"),
@@ -87,7 +88,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                     terms.unlockFeeCents(), terms.perMinuteCents(), terms.depositCents(),
                     terms.surchargePerMinuteCents(), terms.surchargeToleranceMinutes(), terms.surchargeCapCents(),
                     terms.slaCriticalHours(), terms.slaNormalHours(), terms.slaPlannedHours(),
-                    terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge(),
+                    terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                     terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(), terms.autonomyMarginTenthsPp());
         } catch (DuplicateKeyException exception) {
             throw new BusinessRuleConflict("BR10", "Outra versão do contrato foi publicada entretanto; volte a tentar.");

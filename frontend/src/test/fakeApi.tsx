@@ -49,6 +49,7 @@ export const CONTRACT_V1 = {
   slaPlannedHours: 72,
   minimumBatteryPercentage: 25,
   pickupWindowMinutes: 15,
+  maxDurationMinutes: 240,
   minimumAge: 16,
   adultAge: 18,
   consumptionHundredthsPerKm: 150,

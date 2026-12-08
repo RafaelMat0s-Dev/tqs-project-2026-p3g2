@@ -1,45 +1,55 @@
 package pt.marazul.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
+import pt.marazul.booking.application.ReservationService;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
+import pt.marazul.identity.application.CodeHasher;
+import pt.marazul.identity.application.GuestDirectory;
+import pt.marazul.identity.domain.Guest;
+import pt.marazul.identity.domain.Stay;
+import pt.marazul.shared.domain.BusinessRuleViolation;
 import pt.marazul.support.FleetFixtures;
 import pt.marazul.support.TestcontainersConfiguration;
 
+/** Liga o booking à frota real: a reserva imediata só muda o estado da bicicleta quando é aceite. */
 @SpringBootTest
-@AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class BookingOnFleetIT {
-    @Autowired MockMvc mvc;
+    @Autowired ReservationService reservations;
     @Autowired FleetApi fleet;
     @Autowired ApplicationEventPublisher events;
     @Autowired Clock clock;
+    @Autowired GuestDirectory directory;
+    @Autowired CodeHasher hasher;
 
-    private ResultActions book(UUID vehicleId) throws Exception {
-        Instant start = clock.instant().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
-        String body = "{\"vehicleId\":\"%s\",\"guestId\":\"marta-%s\",\"startsAt\":\"%s\",\"endsAt\":\"%s\"}"
-                .formatted(vehicleId, UUID.randomUUID(), start, start.plus(1, ChronoUnit.HOURS));
-        return mvc.perform(post("/api/bookings").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+    /** Hóspede adulta com estadia ativa à data do relógio. */
+    private String marta() {
+        Instant now = clock.instant();
+        Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(), now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(5)));
+        directory.save(stay);
+        UUID id = UUID.randomUUID();
+        directory.save(new Guest(id, stay.id(), "marta-" + id, "Marta", LocalDate.of(1990, 4, 12), hasher.hash("CODE-" + id), null, null));
+        return id.toString();
+    }
+
+    private void assertRefusedWithBr1(UUID vehicleId) {
+        assertThatThrownBy(() -> reservations.reserveNow(vehicleId, marta(), "tok_visa"))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, e -> assertThat(e.rule()).isEqualTo("BR1"));
     }
 
     private VehicleView.Status statusInFleet(UUID id) {
@@ -47,40 +57,40 @@ class BookingOnFleetIT {
     }
 
     @Test
-    void aVehicleInMaintenanceIsRefusedWithBr1() throws Exception {
+    void aVehicleInMaintenanceIsRefusedWithBr1() {
         UUID id = FleetFixtures.availableVehicle(fleet, events, 80);
         fleet.sendToMaintenance(id);
 
-        book(id).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.rule").value("BR1"));
+        assertRefusedWithBr1(id);
         assertThat(statusInFleet(id)).isEqualTo(VehicleView.Status.MAINTENANCE);
     }
 
     @Test
-    void anAvailableVehicleWithoutReadingsIsRefusedWithBr1() throws Exception {
+    void anAvailableVehicleWithoutReadingsIsRefusedWithBr1() {
         UUID id = FleetFixtures.activeVehicle(fleet).id();
 
-        book(id).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.rule").value("BR1"));
+        assertRefusedWithBr1(id);
         assertThat(statusInFleet(id)).isEqualTo(VehicleView.Status.AVAILABLE);
     }
 
     @ParameterizedTest
-    @CsvSource({"24,422", "25,201", "26,201"})
-    void batteryBoundaryOf25PercentDecidesTheBooking(int battery, int expectedStatus) throws Exception {
+    @CsvSource({"24,false", "25,true", "26,true"})
+    void batteryBoundaryOf25PercentDecidesTheReservation(int battery, boolean accepted) {
         UUID id = FleetFixtures.availableVehicle(fleet, events, battery);
 
-        ResultActions result = book(id).andExpect(status().is(expectedStatus));
-
-        if (expectedStatus == 422) {
-            result.andExpect(jsonPath("$.rule").value("BR1"));
+        if (accepted) {
+            assertThat(reservations.reserveNow(id, marta(), "tok_visa").vehicleId()).isEqualTo(id);
+        } else {
+            assertRefusedWithBr1(id);
             assertThat(statusInFleet(id)).isEqualTo(VehicleView.Status.AVAILABLE);
         }
     }
 
     @Test
-    void aSuccessfulBookingLeavesTheVehicleReservedInTheFleet() throws Exception {
+    void aSuccessfulReservationLeavesTheVehicleReservedInTheFleet() {
         UUID id = FleetFixtures.availableVehicle(fleet, events, 80);
 
-        book(id).andExpect(status().isCreated()).andExpect(jsonPath("$.vehicleId").value(id.toString()));
+        assertThat(reservations.reserveNow(id, marta(), "tok_visa").vehicleId()).isEqualTo(id);
 
         assertThat(statusInFleet(id)).isEqualTo(VehicleView.Status.RESERVED);
     }

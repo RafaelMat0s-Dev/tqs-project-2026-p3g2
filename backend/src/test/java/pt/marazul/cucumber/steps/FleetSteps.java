@@ -12,7 +12,6 @@ import pt.marazul.fleet.api.VehicleView;
 import pt.marazul.telemetry.api.TelemetryReadingReceived;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -21,7 +20,6 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class FleetSteps {
-    private static final Instant RESERVATION_START = Instant.parse("2030-01-01T10:00:00Z");
     private static final Instant READING_AT = Instant.parse("2026-11-20T14:31:07Z");
 
     private final Map<String, VehicleView> bikes = new HashMap<>();
@@ -91,11 +89,7 @@ public class FleetSteps {
 
     @Quando("a Marta tenta reservar a bicicleta {string}")
     public void reserve(String alias) {
-        Instant start = RESERVATION_START;
-        String body = "{\"vehicleId\":\"%s\",\"guestId\":\"Marta\",\"startsAt\":\"%s\",\"endsAt\":\"%s\"}"
-                .formatted(bikes.get(alias).id(), start, start.plus(2, ChronoUnit.HOURS));
-        api.respondWith(authenticated().header(auth.csrfHeaderName(), auth.csrfToken())
-                .contentType(ContentType.JSON).accept(ContentType.JSON).body(body).post("/api/bookings"));
+        api.envioOPedido("/api/bookings", "{\"vehicleId\":\"%s\"}".formatted(bikes.get(alias).id()));
     }
 
     @Então("a mensagem da resposta contém {string}")
