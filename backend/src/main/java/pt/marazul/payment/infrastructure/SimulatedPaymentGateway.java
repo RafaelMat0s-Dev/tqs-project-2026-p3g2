@@ -1,13 +1,13 @@
 package pt.marazul.payment.infrastructure;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import java.util.UUID;
 import pt.marazul.payment.application.PaymentDeclined;
 import pt.marazul.payment.application.PaymentGateway;
 
 @Component
-@Profile("!prod")
+@Conditional(SimulatedPaymentEnabled.class)
 public class SimulatedPaymentGateway implements PaymentGateway {
     private static final String DECLINED_TOKEN = "tok_chargeDeclined";
 

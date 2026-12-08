@@ -18,6 +18,7 @@ class SimulatedPaymentGatewayProfileTest {
             "demo,false,true",
             "prod,,false",
             "prod,false,false",
+            "prod,'',false",
             "prod,true,true"})
     void theSimulatedGatewayRunsInProductionOnlyWhenExplicitlyEnabled(String profile, String simulated, boolean registered) {
         try (var context = new AnnotationConfigApplicationContext()) {
