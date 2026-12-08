@@ -36,6 +36,8 @@ Funcionalidade: Reserva imediata
       | idade              | autorizacao                                   | estado | regra |
       | 15 anos e 364 dias | sem autorização de um adulto da mesma estadia | 422    | BR14  |
       | 16 anos            | com autorização de um adulto da mesma estadia | 201    |       |
+      | 16 anos            | sem autorização de um adulto da mesma estadia | 422    | BR14  |
+      | 18 anos            | sem autorização de um adulto da mesma estadia | 201    |       |
 
   @BR9
   Cenário: Um cartão que recusa a pré-autorização não deixa reserva
@@ -45,7 +47,7 @@ Funcionalidade: Reserva imediata
     Então a resposta tem o estado 422
     E o campo "rule" da resposta é "BR9"
     E a Marta não tem nenhuma reserva registada
-    E a bicicleta "B-17" passa a "Disponível"
+    E a bicicleta "B-17" continua "Disponível"
 
   @BR7 @SLO5
   Cenário: Vinte hóspedes reservam a B-17 ao mesmo tempo

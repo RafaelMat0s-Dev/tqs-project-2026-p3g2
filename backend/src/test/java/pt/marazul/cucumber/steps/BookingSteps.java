@@ -86,8 +86,9 @@ public class BookingSteps {
     public void guestWithAge(String age, String authorization) {
         clock.set(PAST);
         LocalDate today = PAST.atZone(ClockConfiguration.OPERATING_ZONE).toLocalDate();
-        LocalDate birth = age.startsWith("16")
-                ? today.minusYears(16) : today.minusYears(16).plusDays(1); // "15 anos e 364 dias"
+        LocalDate birth = "15 anos e 364 dias".equals(age)
+                ? today.minusYears(16).plusDays(1)
+                : today.minusYears(Integer.parseInt(age.substring(0, age.indexOf(' '))));
         Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(), PAST.minusSeconds(86400), PAST.plusSeconds(7 * 86400L));
         directory.save(stay);
         Guest adult = new Guest(UUID.randomUUID(), stay.id(), "duarte", "Duarte", LocalDate.of(1980, 1, 1), hasher.hash("x-" + UUID.randomUUID()), null, null);
@@ -176,6 +177,11 @@ public class BookingSteps {
         Duration window = Duration.between(Instant.parse(r.jsonPath().getString("startsAt")),
                 Instant.parse(r.jsonPath().getString("expiresAt")));
         assertThat(window).isEqualTo(contract.current().pickupWindow()).isEqualTo(Duration.ofMinutes(15));
+    }
+
+    @Então("a bicicleta {string} continua {string}")
+    public void bikeStays(String alias, String state) {
+        bikeBecomes(alias, state);
     }
 
     @Então("a bicicleta {string} passa a {string}")
