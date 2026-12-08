@@ -26,9 +26,9 @@ CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
 
 | Ficheiro | Papel |
 | :- | :- |
-| [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) | O workflow: corre quando o CI termina verde num push para a `main`, ou à mão |
+| [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) | O workflow: corre quando o CI termina verde num push para a `main` e esse commit ainda é o topo da `main`; à mão, reinstala a versão que está na VM |
 | [`docker-compose.prod.yml`](../docker-compose.prod.yml) | Sobrepõe-se ao `docker-compose.yml`: imagens do GHCR, só a porta 80, `restart`, logs e memória limitados |
-| [`scripts/deploy.sh`](../scripts/deploy.sh) | `deploy.sh <sha> [--reset]`: instala uma versão, corre o teste de fumo e faz rollback se falhar |
+| [`scripts/deploy.sh`](../scripts/deploy.sh) | `deploy.sh <sha|--current> [--reset]`: instala uma versão (ou volta a instalar a atual), corre o teste de fumo e faz rollback se falhar |
 | [`scripts/smoke.sh`](../scripts/smoke.sh) | Teste de fumo através do nginx; também corre no CI de cada PR |
 | [`scripts/check-prod-compose.sh`](../scripts/check-prod-compose.sh) | Falha o CI se a configuração de produção abrir outra porta ou perder o `restart`, os limites ou as variáveis da VM |
 
@@ -95,7 +95,7 @@ O runner deve aparecer «Idle» em Settings → Actions → Runners. Como servi�
 
 Actions → CD → Run workflow (na `main`) → marcar «Repor dados da demo (apaga a base de dados)».
 
-Apaga a base de dados da VM e volta a arrancar com os dados de demonstração acabados de carregar. É preciso:
+Apaga a base de dados da VM e volta a arrancar **a versão que já está instalada** (`deploy.sh --current --reset`), com os dados de demonstração acabados de carregar. Não constrói nem instala código novo: o código só chega à VM por um merge na `main` com o CI verde. Sem a opção marcada, o «Run workflow» só reinstala a versão atual (por exemplo, para aplicar Secrets novos). É preciso:
 
 - depois de um merge que mude os dados da demo (os carregadores não mexem em registos que já existem);
 - antes de uma demonstração ou de aceitações do PO, se não houve deploy nos últimos dias (os códigos dos hóspedes da demo expiram ao fim de ~5 dias);
@@ -113,13 +113,14 @@ docker compose -p marazul -f docker-compose.yml -f docker-compose.prod.yml ps
 docker compose -p marazul -f docker-compose.yml -f docker-compose.prod.yml logs -f --tail 200 backend
 ```
 
-O `.env` não tem o `IMAGE_TAG`, por isso o `export` é necessário antes de qualquer `docker compose`. Para voltar a instalar uma versão à mão: `scripts/deploy.sh <sha>`. É preferível voltar a correr o workflow no Actions, que faz o login no GHCR e fica registado.
+O `.env` não tem o `IMAGE_TAG`, por isso o `export` é necessário antes de qualquer `docker compose`. Para voltar a instalar a versão atual à mão: `scripts/deploy.sh --current`. Para instalar outra versão, é preferível voltar a correr («Re-run») a execução do CD dessa versão no Actions, que faz o login no GHCR (os pacotes são privados) e fica registado.
 
 ## 7. Se o deploy falhar
 
 1. Abrir o job `deploy` no Actions. O passo «Deploy» mostra os últimos 200 logs dos serviços e diz o que aconteceu:
    - «rollback para \<sha\>»: a versão anterior voltou e a aplicação continua de pé. Corrigir na `main`;
    - «sem versão anterior para rollback»: aconteceu no primeiro deploy; a stack ficou como o `up` a deixou;
+   - «a versão que falhou é a que estava instalada; sem rollback»: aconteceu ao repor os dados ou ao reinstalar a versão atual. Ver os logs e, se for preciso, fazer um merge com a correção;
    - «rollback falhou»: ver os logs na VM (secção 6).
 2. Se o passo «Check secrets and write .env» falhar, o erro diz o nome do Secret. A VM não foi tocada.
 3. **O rollback não desfaz migrações da base de dados.** Uma migração nova tem de deixar a versão anterior funcionar: acrescentar colunas e tabelas sim; apagar ou mudar o nome de colunas, não de uma vez. Nunca alterar uma migração que já está na `main`. Se uma migração partir os dados, «Repor dados da demo».
@@ -128,7 +129,7 @@ O `.env` não tem o `IMAGE_TAG`, por isso o `export` é necessário antes de qua
 
 A VM tem 3,7 GB de memória, 2 CPUs e disco partilhado (o professor pediu uso moderado).
 
-- **Imagens:** depois de cada deploy bem-sucedido o `deploy.sh` apaga as imagens antigas do MarAzul. Um rollback volta a descarregá-las do GHCR.
+- **Imagens:** depois de cada deploy bem-sucedido o `deploy.sh` apaga as imagens antigas do MarAzul. As da versão anterior só são apagadas depois de a nova passar no teste de fumo, por isso o rollback automático encontra-as sempre.
 - **Logs:** cada serviço guarda no máximo 3 ficheiros de 10 MB.
 - **Memória:** o backend tem `mem_limit: 1g`. Medido localmente com a stack de produção: o backend usa ~400 MB depois do arranque e com telemetria a correr; a stack inteira ~500 MB. Serviços novos na VM (por exemplo o Grafana, SCRUM-237) têm de caber no que sobra. Não se arranca mais nada na VM.
 
@@ -141,7 +142,7 @@ A VM tem 3,7 GB de memória, 2 CPUs e disco partilhado (o professor pediu uso mo
 
 ## 10. O que muda para a equipa
 
-1. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta à versão anterior e o CD fica vermelho. Quem faz o merge confirma o CD no Actions e não o cancela.
+1. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens da versão anterior (o `.env` e os ficheiros do compose ficam os novos) e o CD fica vermelho. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
 2. **Migrações:** compatíveis com a versão anterior (secção 7).
 3. **Configuração nova:** nos três sítios da secção 3.
 4. **Só o nginx está aberto.** Rotas novas do backend fora de `/api`, `/actuator`, `/v3/api-docs`, `/swagger-ui` e `/gbfs` têm de entrar no `frontend/nginx.conf`. Publicar uma porta nova faz o CI falhar.
