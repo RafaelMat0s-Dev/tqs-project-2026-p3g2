@@ -1,0 +1,85 @@
+# Para programadores
+
+Esta página é para quem arranca, testa ou estende o MarAzul. Os utilizadores finais não precisam dela.
+
+[Voltar ao índice do manual](README.md)
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Programadores e QA | Terminal, na raiz do repositório | Docker; para os testes locais, Java 21 e Node.js |
+
+Origem: SCRUM-107 (simulador) e SCRUM-338 (manual).
+
+## Arrancar a aplicação com dados de demonstração
+
+1. Na raiz do repositório, corra `docker compose up --build`.
+2. Abra http://localhost:5173. O backend arranca com o perfil `demo`, que carrega os hóspedes e a frota de demonstração (`B-01` a `B-60`).
+3. Entre como hóspede com um dos códigos públicos de demonstração:
+
+| Código | Hóspede |
+| :- | :- |
+| `MARTA-2026` | Adulta; vê e autoriza o Duarte, e vê a Inês |
+| `DUARTE-2026` | 16 anos; precisa de autorização |
+| `INES-2026` | 12 anos |
+| `PEDRO-2026` | Adulto de outra estadia |
+
+4. As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre.
+5. Para arrancar sem dados de demonstração, use `SPRING_PROFILES_ACTIVE= docker compose up --build`. Aí as estadias entram pela página `/admin/estadias` (ver [Administradora](administradora.md#importar-estadias)).
+6. As contas do staff não vêm com a demonstração. Para criar a primeira administradora, defina `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL` e `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` no ambiente ao arrancar, como explica o [README do repositório](../../README.md). Não escreva essas credenciais em ficheiros versionados.
+
+## Documentação da API (Swagger)
+
+| O quê | Endereço |
+| :- | :- |
+| Interface Swagger | http://localhost:5173/swagger-ui/index.html (também http://localhost:5173/swagger-ui.html) |
+| Definição OpenAPI | http://localhost:5173/v3/api-docs |
+| Estado do serviço | http://localhost:5173/actuator/health |
+
+1. Os pedidos do staff precisam de sessão (`POST /api/auth/login`) e, nos pedidos que alteram dados, do cabeçalho CSRF devolvido por `GET /api/auth/csrf`.
+2. Os pedidos do hóspede levam o token devolvido por `POST /api/auth/guest` no cabeçalho `Authorization: Bearer <token>`.
+3. Uma regra de negócio violada devolve 422 (ou 409) com o campo `rule` (`BR1` a `BR16`, ou um código como `VEHICLE_LIFECYCLE`).
+
+## Simulador de telemetria
+
+O simulador publica leituras da frota no Mosquitto por MQTT. O detalhe completo está em [simulator/README.md](../../simulator/README.md).
+
+| Variável | Por omissão | Para que serve |
+| :- | :- | :- |
+| `MQTT_URL` | `mqtt://localhost:1883` (no Compose, `mqtt://mosquitto:1883`) | URL do broker MQTT |
+| `PUBLISH_RATE` | `10` | Leituras por segundo (número maior que 0) |
+| `FLEET_SIZE` | `60` | Número de bicicletas (`B-01`, `B-02`, ...) |
+| `PORT` | `8090` | Porta HTTP do simulador (no Compose, publicada em `SIMULATOR_PORT`, por omissão `8090`) |
+
+1. O simulador arranca com o resto da aplicação em `docker compose up`. Confirme em http://localhost:8090/health.
+2. As leituras vão para o tópico `marazul/vehicles/{code}/telemetry`, com `vehicleId`, `originAt`, `batteryPercentage`, `locked`, `hubId` e `shock`.
+3. Para forçar um cenário, envie `POST http://localhost:8090/scenarios` com `vehicleId` e os campos a sobrepor. Exemplo, uma bicicleta com pouca bateria:
+
+```bash
+curl -X POST http://localhost:8090/scenarios \
+  -H 'content-type: application/json' \
+  -d '{"vehicleId":"B-17","batteryPercentage":15,"locked":false,"hubId":null}'
+```
+
+| Resposta | O que significa |
+| :- | :- |
+| 202 | Leitura publicada |
+| 400 | Corpo mal formado, `vehicleId` em falta ou desconhecido, ou bateria fora de 0 a 100 |
+| 502 | Falha ao publicar no broker |
+
+Uma bicicleta com a bateria abaixo do mínimo do contrato deixa de aparecer na pesquisa do hóspede (regra BR1) depois de a leitura ser processada.
+
+## Comandos de teste e qualidade
+
+```bash
+docker compose up --build                       # whole application on http://localhost:5173
+cd backend && ../mvnw -B verify                 # unit, integration, Cucumber, ArchUnit, JaCoCo gates
+cd frontend && npm ci && npm run lint && npm run typecheck && npm run test:coverage && npm run build
+cd simulator && npm ci && npm test
+./scripts/quality.sh                            # local SonarQube analysis with the quality gate
+```
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Um valor inválido termina o simulador com mensagem de erro | `PUBLISH_RATE`, `FLEET_SIZE` ou `PORT` não é válido | Corrija a variável e arranque de novo |
+| O simulador está de pé mas `mqttConnected` é falso em `/health` | O broker não está acessível | Confirme `MQTT_URL` e o serviço `mosquitto` |
+| Os códigos de hóspede importados deixam de funcionar após um reinício | Sem `CODE_PEPPER` fixo, o backend gera um novo a cada arranque | Defina `CODE_PEPPER` (ver o README do repositório) |

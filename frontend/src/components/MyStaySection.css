@@ -1,3 +1,8 @@
+.card.my-stay {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .my-stay-list {
   list-style: none;
   margin: 0;

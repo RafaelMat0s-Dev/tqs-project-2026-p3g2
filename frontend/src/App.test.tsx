@@ -33,7 +33,7 @@ describe("App", () => {
 
     renderAt("/");
 
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("chegam ao seu destino");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pedale sem pensar na bateria.");
     expect(await screen.findByText("API disponível")).toBeInTheDocument();
   });
 
@@ -79,12 +79,15 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "A minha estadia" })).toBeInTheDocument();
   });
 
-  it("sem sessão a página inicial redireciona para /login", () => {
+  it("sem sessão a página inicial é pública e oferece a entrada do hóspede", () => {
     sessionStorage.clear();
     stubHealth(new Promise(() => {}));
 
     renderAt("/");
 
-    expect(screen.getByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
   });
 });

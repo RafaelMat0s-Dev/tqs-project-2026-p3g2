@@ -3,7 +3,9 @@ package pt.marazul.fleet.infrastructure;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -60,6 +62,18 @@ public class JpaVehicleRepository implements VehicleRepository {
     public List<Vehicle> list(Optional<VehicleStatus> status, Optional<String> hub) {
         return jpa.search(status.orElse(null), hub.orElse(null)).stream()
                 .map(FleetVehicleEntity::toDomain).toList();
+    }
+
+    @Override
+    public Map<VehicleStatus, Long> countByStatus() {
+        Map<VehicleStatus, Long> counts = new EnumMap<>(VehicleStatus.class);
+        jpa.countGroupedByStatus().forEach(row -> counts.put(row.status(), row.total()));
+        return counts;
+    }
+
+    @Override
+    public long countBelowBattery(int minimum) {
+        return jpa.countBelowBattery(minimum);
     }
 
     @Override

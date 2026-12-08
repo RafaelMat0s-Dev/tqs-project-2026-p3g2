@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BASE_URL: ${{ inputs.base_url || 'http://localhost:5173' }}
+      # Códigos de hóspede para as SLO1 e SLO2 (secret do repositório; o smoke não precisa).
+      GUEST_CODES: ${{ secrets.K6_GUEST_CODES }}
     steps:
       - uses: actions/checkout@v7
       - name: docker compose up
@@ -33,7 +35,7 @@ jobs:
       - uses: grafana/setup-k6-action@v1
       - name: k6 run perf/${{ inputs.script }}.js
         run: >
-          k6 run -e BASE_URL="$BASE_URL" -e DURATION="${{ inputs.duration }}"
+          k6 run -e BASE_URL="$BASE_URL" -e DURATION="${{ inputs.duration }}" -e GUEST_CODES="$GUEST_CODES"
           --summary-export=k6-summary.json perf/${{ inputs.script }}.js
       - uses: actions/upload-artifact@v7
         if: always()

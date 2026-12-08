@@ -28,14 +28,15 @@ class ContractTermsTest {
         assertThat(terms.surchargeToleranceMinutes()).isEqualTo(5);
         assertThat(terms.surchargeCapCents()).isEqualTo(2500);
         assertThat(terms.slaCriticalHours()).isEqualTo(4);
-        assertThat(terms.slaHighHours()).isEqualTo(24);
-        assertThat(terms.slaNormalHours()).isEqualTo(72);
+        assertThat(terms.slaNormalHours()).isEqualTo(24);
+        assertThat(terms.slaPlannedHours()).isEqualTo(72);
         assertThat(terms.minimumBatteryPercentage()).isEqualTo(25);
         assertThat(terms.pickupWindow()).isEqualTo(Duration.ofMinutes(15));
         assertThat(terms.minimumAge()).isEqualTo(16);
         assertThat(terms.adultAge()).isEqualTo(18);
         assertThat(terms.consumptionHundredthsPerKm()).isEqualTo(150);
         assertThat(terms.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
+        assertThat(terms.autonomyMarginTenthsPp()).isEqualTo(150);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -56,8 +57,8 @@ class ContractTermsTest {
                 Arguments.of("tolerância 0 minutos", (Consumer<Builder>) b -> b.surchargeToleranceMinutes(0)),
                 Arguments.of("limite da sobretaxa 0 cêntimos", (Consumer<Builder>) b -> b.surchargeCapCents(0)),
                 Arguments.of("prazo crítico 1 hora", (Consumer<Builder>) b -> b.slaCriticalHours(1)),
-                Arguments.of("prazo alto 1 hora", (Consumer<Builder>) b -> b.slaHighHours(1)),
                 Arguments.of("prazo normal 1 hora", (Consumer<Builder>) b -> b.slaNormalHours(1)),
+                Arguments.of("prazo planeado 1 hora", (Consumer<Builder>) b -> b.slaPlannedHours(1)),
                 Arguments.of("bateria mínima 0 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(0)),
                 Arguments.of("bateria mínima 100 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(100)),
                 Arguments.of("janela de levantamento 1 minuto", (Consumer<Builder>) b -> b.pickupWindowMinutes(1)),
@@ -65,7 +66,10 @@ class ContractTermsTest {
                 Arguments.of("idade adulta igual à mínima (16 e 16)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(16)),
                 Arguments.of("idade adulta um ano acima da mínima (16 e 17)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(17)),
                 Arguments.of("consumo por km 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerKm(0)),
-                Arguments.of("consumo por metro de subida 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(0)));
+                Arguments.of("consumo por metro de subida 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(0)),
+                Arguments.of("margem de autonomia 0", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(0)),
+                Arguments.of("margem de autonomia 150 (15 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(150)),
+                Arguments.of("margem de autonomia 1000 (100 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1000)));
     }
 
     @ParameterizedTest(name = "{0} viola {2}")
@@ -87,14 +91,16 @@ class ContractTermsTest {
                 Arguments.of("tolerância -1 minuto", (Consumer<Builder>) b -> b.surchargeToleranceMinutes(-1), "BR11"),
                 Arguments.of("limite da sobretaxa -1 cêntimo", (Consumer<Builder>) b -> b.surchargeCapCents(-1), "BR11"),
                 Arguments.of("prazo crítico 0 horas", (Consumer<Builder>) b -> b.slaCriticalHours(0), "BR15"),
-                Arguments.of("prazo alto 0 horas", (Consumer<Builder>) b -> b.slaHighHours(0), "BR15"),
                 Arguments.of("prazo normal 0 horas", (Consumer<Builder>) b -> b.slaNormalHours(0), "BR15"),
+                Arguments.of("prazo planeado 0 horas", (Consumer<Builder>) b -> b.slaPlannedHours(0), "BR15"),
                 Arguments.of("bateria mínima -1 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(-1), "BR1"),
                 Arguments.of("bateria mínima 101 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(101), "BR1"),
                 Arguments.of("janela de levantamento 0 minutos", (Consumer<Builder>) b -> b.pickupWindowMinutes(0), "BR6"),
                 Arguments.of("idade mínima -1 anos", (Consumer<Builder>) b -> b.minimumAge(-1).adultAge(18), "BR14"),
                 Arguments.of("idade adulta um ano abaixo da mínima (16 e 15)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(15), "BR14"),
                 Arguments.of("consumo por km -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerKm(-1), "BR2"),
-                Arguments.of("consumo por metro de subida -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(-1), "BR2"));
+                Arguments.of("consumo por metro de subida -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(-1), "BR2"),
+                Arguments.of("margem de autonomia -1", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(-1), "BR3"),
+                Arguments.of("margem de autonomia 1001", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1001), "BR3"));
     }
 }

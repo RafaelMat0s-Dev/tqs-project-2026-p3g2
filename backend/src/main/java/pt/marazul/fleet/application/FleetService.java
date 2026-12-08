@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import pt.marazul.fleet.domain.Vehicle;
 import pt.marazul.fleet.domain.VehicleOperation;
@@ -12,10 +14,14 @@ import pt.marazul.shared.domain.BusinessRuleConflict;
 
 @Service
 public class FleetService {
-    private final VehicleRepository vehicles;
+    private static final Logger log = LoggerFactory.getLogger(FleetService.class);
 
-    public FleetService(VehicleRepository vehicles) {
+    private final VehicleRepository vehicles;
+    private final LowBatteryThresholdPort lowBatteryThreshold;
+
+    public FleetService(VehicleRepository vehicles, LowBatteryThresholdPort lowBatteryThreshold) {
         this.vehicles = vehicles;
+        this.lowBatteryThreshold = lowBatteryThreshold;
     }
 
     public Vehicle register(String code, String type, String baseHubCode) {
@@ -70,11 +76,33 @@ public class FleetService {
     }
 
     public List<Vehicle> list(Optional<VehicleStatus> status, Optional<String> hub) {
-        return vehicles.list(status, hub);
+        return list(status, hub, false);
+    }
+
+    public List<Vehicle> list(Optional<VehicleStatus> status, Optional<String> hub, boolean lowBattery) {
+        List<Vehicle> listed = vehicles.list(status, hub);
+        List<Vehicle> result = lowBattery ? onlyLowBattery(listed) : listed;
+        log.atDebug().addKeyValue("status", status.map(Enum::name).orElse("ALL"))
+                .addKeyValue("hub", hub.orElse("ALL")).addKeyValue("lowBattery", lowBattery)
+                .addKeyValue("rule", "BR1").addKeyValue("count", result.size()).log("Frota listada");
+        return result;
+    }
+
+    public FleetSnapshot snapshot() {
+        return new FleetSnapshot(vehicles.countByStatus(), vehicles.countBelowBattery(lowBatteryThreshold()));
+    }
+
+    public int lowBatteryThreshold() {
+        return lowBatteryThreshold.minimumBatteryPercentage();
     }
 
     public void applyReading(String code, int percentage, Instant readingAt) {
         vehicles.updateBatteryIfNewer(code, percentage, readingAt);
+    }
+
+    private List<Vehicle> onlyLowBattery(List<Vehicle> candidates) {
+        int minimum = lowBatteryThreshold();
+        return candidates.stream().filter(vehicle -> vehicle.hasLowBattery(minimum)).toList();
     }
 
     private Vehicle moveTo(UUID id, VehicleOperation operation) {

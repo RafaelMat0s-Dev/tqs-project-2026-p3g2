@@ -24,6 +24,7 @@ import pt.marazul.support.TestcontainersConfiguration;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -65,16 +66,57 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.surchargeToleranceMinutes()).isEqualTo(5);
             assertThat(view.surchargeCapCents()).isEqualTo(2500);
             assertThat(view.slaCriticalHours()).isEqualTo(4);
-            assertThat(view.slaHighHours()).isEqualTo(24);
-            assertThat(view.slaNormalHours()).isEqualTo(72);
+            assertThat(view.slaNormalHours()).isEqualTo(24);
+            assertThat(view.slaPlannedHours()).isEqualTo(72);
             assertThat(view.minimumBatteryPercentage()).isEqualTo(25);
             assertThat(view.pickupWindowMinutes()).isEqualTo(15);
             assertThat(view.minimumAge()).isEqualTo(16);
             assertThat(view.adultAge()).isEqualTo(18);
             assertThat(view.consumptionHundredthsPerKm()).isEqualTo(150);
             assertThat(view.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
+            assertThat(view.autonomyMarginTenthsPp()).isEqualTo(150);
         });
         assertThat(facade.ageRules()).isEqualTo(new AgeRules(16, 18));
+    }
+
+    @Test
+    void theSlaColumnsUseTheBr15SeverityNames() {
+        assertThat(columnNames()).contains("sla_critical_hours", "sla_normal_hours", "sla_planned_hours")
+                .doesNotContain("sla_high_hours");
+    }
+
+    @Test
+    void version1KeepsTheAgreedSlaHoursUnderTheNewColumns() {
+        assertThat(jdbc.queryForMap("SELECT sla_critical_hours, sla_normal_hours, sla_planned_hours"
+                + " FROM contract_version WHERE version = 1"))
+                .containsEntry("sla_critical_hours", 4)
+                .containsEntry("sla_normal_hours", 24)
+                .containsEntry("sla_planned_hours", 72);
+    }
+
+    @Test
+    void noConstraintKeepsAnOldSlaName() {
+        assertThat(jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'contract_version'::regclass",
+                String.class)).noneMatch(name -> name.contains("sla_high_hours"))
+                .contains("contract_version_sla_critical_hours_check", "contract_version_sla_normal_hours_check",
+                        "contract_version_sla_planned_hours_check");
+        assertThat(jdbc.queryForList("SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                + " WHERE conname = 'contract_version_sla_planned_hours_check'", String.class))
+                .singleElement().asString().contains("sla_planned_hours");
+        assertThat(jdbc.queryForList("SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                + " WHERE conname = 'contract_version_sla_normal_hours_check'", String.class))
+                .singleElement().asString().contains("sla_normal_hours");
+    }
+
+    @Test
+    void noIndexKeepsAnOldSlaName() {
+        assertThat(jdbc.queryForList("SELECT indexdef FROM pg_indexes WHERE tablename = 'contract_version'",
+                String.class)).noneMatch(definition -> definition.contains("sla_high_hours"));
+    }
+
+    private List<String> columnNames() {
+        return jdbc.queryForList("SELECT column_name FROM information_schema.columns"
+                + " WHERE table_name = 'contract_version'", String.class);
     }
 
     @Test
@@ -125,7 +167,7 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesNegativeMoney() {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6)"""))
+                (999, TIMESTAMPTZ '2040-01-01 00:00:00+00', -1, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6, 150)"""))
                 .isInstanceOf(DataAccessException.class);
     }
 
@@ -134,8 +176,25 @@ class JdbcContractVersionRepositoryIT {
     void theDatabaseRefusesInconsistentAges(int minimumAge, int adultAge) {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO contract_version VALUES
-                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?, 150, 6)""",
+                (998, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, ?, ?, 150, 6, 150)""",
                 minimumAge, adultAge))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void version1StoresTheAutonomyMarginInItsOwnColumn() {
+        assertThat(jdbc.queryForObject(
+                "SELECT autonomy_margin_tenths_pp FROM contract_version WHERE version = 1", Integer.class))
+                .isEqualTo(150);
+    }
+
+    @ParameterizedTest(name = "margem de autonomia {0} é recusada pela base de dados")
+    @CsvSource({"-1", "1001"})
+    void theDatabaseRefusesAnAutonomyMarginOutsideZeroToOneThousand(int margin) {
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO contract_version VALUES
+                (997, TIMESTAMPTZ '2040-01-01 00:00:00+00', 100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 16, 18, 150, 6, ?)""",
+                margin))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
