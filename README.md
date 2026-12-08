@@ -58,10 +58,10 @@ Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um 
 Os códigos pessoais guardam-se só como HMAC com o `CODE_PEPPER`. Sem esse valor, o backend gera um pepper aleatório no arranque e os códigos das estadias já importadas deixam de funcionar ao reiniciar; com o perfil `prod` o arranque falha se faltar (`openssl rand -base64 32`). A importação de estadias (`POST /api/stays`) exige uma sessão de staff com o papel `ADMINISTRATOR`.
 ### Entrar para testar
 
-Sem sessão de hóspede, a aplicação redireciona para `/login`. O `docker compose up` arranca o backend com o perfil `demo`, que carrega os hóspedes e a frota de demonstração:
+A página inicial (`/`) é pública. Para ver as bicicletas de um hub o hóspede entra primeiro em `/login`; o staff entra em `/entrar`. O `docker compose up` arranca o backend com o perfil `demo`, que carrega os hóspedes e a frota de demonstração:
 
 1. Arranque com `docker compose up --build`.
-2. Abra http://localhost:5173 (redireciona para `/login`) e escreva um dos códigos:
+2. Abra http://localhost:5173, escolha um hub (ou abra `/login`) e escreva um dos códigos:
 
 | Código | Hóspede |
 | :- | :- |
@@ -71,6 +71,8 @@ Sem sessão de hóspede, a aplicação redireciona para `/login`. O `docker comp
 | `PEDRO-2026` | Adulto de outra estadia |
 
 As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre. Para arrancar sem dados de demonstração, use `SPRING_PROFILES_ACTIVE= docker compose up --build` (ou essa linha vazia no `.env`): não há hóspedes nem frota, e as estadias são importadas por um administrador em `/admin/estadias`.
+
+**Pagamentos simulados.** Ainda não há um gateway de pagamentos real: a pré-autorização da caução é feita por um simulador (`tok_chargeDeclined` simula um cartão recusado). Nos perfis `demo` e `test` (e sem perfil) o simulador está sempre ligado. Com `SPRING_PROFILES_ACTIVE=prod` ele **não arranca** e a aplicação falha ao iniciar, para nunca aprovar cauções por esquecimento. Se a instalação de produção (por exemplo a VM da demonstração) vai usar pagamentos simulados, ligue-o de forma explícita com `MARAZUL_PAYMENT_SIMULATED=true`.
 
 ### Frota de demonstração
 

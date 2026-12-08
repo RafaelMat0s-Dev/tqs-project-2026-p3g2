@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CONTRACT_V1, fakeApi, HELENA, NIDIA, problem, renderAt, RUI, SOFIA } from "../test/fakeApi";
+import { fakeApi, HELENA, NIDIA, problem, renderAt, RUI, SOFIA } from "../test/fakeApi";
 
 function vehicle(code: string, status: string, battery: number | null) {
   return {
@@ -25,6 +25,12 @@ const FLEET = [
   vehicle("B-33", "DISABLED", 45),
 ];
 
+function stats() {
+  return within(screen.getByRole("list", { name: "Frota por estado" }))
+    .getAllByRole("listitem")
+    .map((stat) => stat.textContent);
+}
+
 function shortcuts() {
   return within(screen.getByRole("list", { name: "Atalhos" })).getAllByRole("listitem");
 }
@@ -39,13 +45,14 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "Contrato" })).toHaveAttribute("href", "/painel/contrato");
     expect(shortcuts()[2]).toHaveTextContent("Importar estadiasChega com a US-E1-02.Em breve");
     expect(screen.queryByRole("list", { name: "Frota por estado" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
   });
 
   it("o operador vê a frota por estado e as disponíveis abaixo do mínimo do contrato", async () => {
     fakeApi(
       {
         "GET /api/vehicles": () => Response.json(FLEET),
-        "GET /api/contract": () => Response.json(CONTRACT_V1),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
       },
       RUI,
     );
@@ -68,17 +75,18 @@ describe("DashboardPage", () => {
       "listitem",
     );
     expect(low.map((item) => item.textContent)).toEqual([
-      "B-05 24 % · hotel-alvina-mar",
-      "B-07 0 % · hotel-alvina-mar",
+      "B-05 24 % · Hotel Alvina Mar",
+      "B-07 0 % · Hotel Alvina Mar",
     ]);
     expect(screen.getByRole("link", { name: "Contrato" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
   });
 
   it("diz quando nenhuma disponível está abaixo do mínimo", async () => {
     fakeApi(
       {
         "GET /api/vehicles": () => Response.json([vehicle("B-03", "AVAILABLE", 80)]),
-        "GET /api/contract": () => Response.json(CONTRACT_V1),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
       },
       RUI,
     );
@@ -89,19 +97,22 @@ describe("DashboardPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("o técnico vê a frota e os bilhetes como próximos, sem o contrato", async () => {
+  it("o técnico vê a frota, o atalho da frota e os bilhetes como próximos, sem o contrato", async () => {
     fakeApi(
       {
         "GET /api/vehicles": () => Response.json(FLEET),
-        "GET /api/contract": () => Response.json(CONTRACT_V1),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/contract": () => problem(403),
       },
       NIDIA,
     );
     renderAt("/painel");
 
     expect(await screen.findByRole("list", { name: "Frota por estado" })).toBeInTheDocument();
-    expect(shortcuts()).toHaveLength(1);
-    expect(shortcuts()[0]).toHaveTextContent("Os meus bilhetes");
+    expect(stats()).toContain("4Disponíveis");
+    expect(shortcuts()).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
+    expect(shortcuts()[1]).toHaveTextContent("Os meus bilhetes");
     expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
   });
 
@@ -111,15 +122,65 @@ describe("DashboardPage", () => {
 
     expect(await screen.findByRole("link", { name: "Contrato" })).toBeInTheDocument();
     expect(shortcuts()[1]).toHaveTextContent("Indicadores");
+    expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
   });
 
   it("mostra um erro quando a frota não carrega", async () => {
     fakeApi(
-      { "GET /api/vehicles": () => problem(500), "GET /api/contract": () => Response.json(CONTRACT_V1) },
+      {
+        "GET /api/vehicles": () => problem(500),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+      },
       RUI,
     );
     renderAt("/painel");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar a frota.");
+  });
+
+  it.each([
+    ["administradora", SOFIA],
+    ["coordenador", RUI],
+    ["gestora do cliente", HELENA],
+  ])("mostra o atalho das métricas técnicas a: %s", async (_name, account) => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+      },
+      account,
+    );
+    renderAt("/painel");
+
+    expect(await screen.findByRole("link", { name: "Métricas técnicas" })).toHaveAttribute(
+      "href",
+      "/painel/metricas",
+    );
+  });
+
+  it("o técnico não tem o atalho das métricas técnicas", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/contract": () => problem(403),
+      },
+      NIDIA,
+    );
+    renderAt("/painel");
+
+    await screen.findByRole("list", { name: "Frota por estado" });
+    expect(screen.queryByText("Métricas técnicas")).not.toBeInTheDocument();
+  });
+
+  it("a gestora mantém os indicadores como próximos, sem ligação", async () => {
+    fakeApi({}, HELENA);
+    renderAt("/painel");
+
+    await screen.findByRole("link", { name: "Métricas técnicas" });
+    expect(shortcuts().find((item) => item.textContent?.includes("Indicadores"))).toHaveTextContent(
+      "IndicadoresChega com a US-E11-01.Em breve",
+    );
+    expect(screen.queryByRole("link", { name: "Indicadores" })).not.toBeInTheDocument();
   });
 });

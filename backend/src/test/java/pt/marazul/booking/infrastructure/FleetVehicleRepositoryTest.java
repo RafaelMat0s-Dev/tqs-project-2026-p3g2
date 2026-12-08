@@ -46,7 +46,14 @@ class FleetVehicleRepositoryTest {
         when(fleet.findById(ID)).thenReturn(Optional.of(view(VehicleView.Status.AVAILABLE, 47)));
 
         assertThat(repository.findById(ID))
-                .contains(new Vehicle(ID, "sao-bras", "E_BIKE", 47, Vehicle.Status.AVAILABLE));
+                .contains(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 47, Vehicle.Status.AVAILABLE));
+    }
+
+    @Test
+    void findByIdCarriesTheFleetVehicleCode() {
+        when(fleet.findById(ID)).thenReturn(Optional.of(view(VehicleView.Status.AVAILABLE, 47)));
+
+        assertThat(repository.findById(ID)).map(Vehicle::code).contains("B-17");
     }
 
     @Test
@@ -102,7 +109,7 @@ class FleetVehicleRepositoryTest {
     void saveCallsTheMatchingFleetOperation(Transition t) {
         when(fleet.findById(ID)).thenReturn(Optional.of(view(t.from(), 80)));
 
-        repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, t.to()));
+        repository.save(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 80, t.to()));
 
         t.expected().accept(verify(fleet), ID);
     }
@@ -112,7 +119,7 @@ class FleetVehicleRepositoryTest {
     void saveWithTheSameStateCallsNoOperation(VehicleView.Status status) {
         when(fleet.findById(ID)).thenReturn(Optional.of(view(status, 80)));
 
-        repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, Vehicle.Status.valueOf(status.name())));
+        repository.save(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 80, Vehicle.Status.valueOf(status.name())));
 
         verify(fleet, never()).markReserved(ID);
         verify(fleet, never()).release(ID);
@@ -126,7 +133,7 @@ class FleetVehicleRepositoryTest {
         when(fleet.findById(ID)).thenReturn(Optional.of(view(VehicleView.Status.RESERVED, 80)));
         when(fleet.markReserved(ID)).thenThrow(new BusinessRuleViolation("VEHICLE_LIFECYCLE", "Transição inválida"));
 
-        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, Vehicle.Status.RESERVED)))
+        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 80, Vehicle.Status.RESERVED)))
                 .isInstanceOf(BusinessRuleViolation.class);
         verify(fleet, times(1)).markReserved(ID);
     }
@@ -136,7 +143,7 @@ class FleetVehicleRepositoryTest {
     void saveOfAnyOtherPairThrowsIllegalStateAndChangesNothing(VehicleView.Status from, Vehicle.Status to) {
         when(fleet.findById(ID)).thenReturn(Optional.of(view(from, 80)));
 
-        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, to)))
+        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 80, to)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(from.name())
                 .hasMessageContaining(to.name());
@@ -166,7 +173,7 @@ class FleetVehicleRepositoryTest {
     void saveWhileTheFleetIsInMaintenanceThrowsBr16WithAPortugueseMessageAndChangesNothing(Vehicle.Status to) {
         when(fleet.findById(ID)).thenReturn(Optional.of(view(VehicleView.Status.MAINTENANCE, 80)));
 
-        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, to)))
+        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 80, to)))
                 .isInstanceOfSatisfying(ReservationRuleViolation.class, e -> {
                     assertThat(e.rule()).isEqualTo("BR16");
                     assertThat(e.getMessage()).contains("manutenção");
@@ -182,7 +189,7 @@ class FleetVehicleRepositoryTest {
     void saveOfAnUnknownVehicleThrowsIllegalStateWithoutCallingAnOperation() {
         when(fleet.findById(ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "sao-bras", "E_BIKE", 80, Vehicle.Status.RESERVED)))
+        assertThatThrownBy(() -> repository.save(new Vehicle(ID, "B-17", "sao-bras", "E_BIKE", 80, Vehicle.Status.RESERVED)))
                 .isInstanceOf(IllegalStateException.class);
         verify(fleet, never()).markReserved(ID);
     }

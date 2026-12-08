@@ -18,6 +18,8 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Os PRs entraram fora de ordem (V12 e V14 antes da V10 e V11): bases já migradas aplicam as que lhes faltam.
+    out-of-order: true
   jackson:
     time-zone: UTC
   mvc:

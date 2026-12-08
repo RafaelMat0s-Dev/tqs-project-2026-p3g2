@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../api/client";
+import { BrandMark } from "../components/Art";
 import { useStaffSession } from "../session/StaffSession";
 
 export function loginErrorMessage(error: unknown): string {
@@ -41,38 +42,48 @@ export function StaffLoginPage() {
   }
 
   return (
-    <>
-      <p className="eyebrow">Equipa MarAzul</p>
-      <h1>Entrar</h1>
-      <form className="card stack narrow" onSubmit={(event) => void handleSubmit(event)}>
-        <label htmlFor="email">Email profissional</label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="username"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <label htmlFor="password">Palavra-passe</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <button type="submit" disabled={submitting}>
-          {submitting ? "A entrar…" : "Entrar"}
-        </button>
-        {error && (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        )}
-        <p className="hint">Os hóspedes entram com o código do check-in (em breve).</p>
-      </form>
-    </>
+    <div className="signin">
+      <div className="signin-card">
+        <BrandMark />
+        <h1 className="page-title">Entrar</h1>
+        <p className="lead">Área reservada da equipa MarAzul e do Grupo Costa Alvina.</p>
+        <form className="stack" onSubmit={(event) => void handleSubmit(event)}>
+          <div className="field">
+            <label htmlFor="email">Email profissional</label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Palavra-passe</label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={submitting}>
+            {submitting ? "A entrar…" : "Entrar"}
+          </button>
+        </form>
+        <p className="signin-alt">
+          É hóspede? A entrada com o código do check-in chega em breve.{" "}
+          <Link to="/#hubs">Ver bicicletas</Link>
+        </p>
+      </div>
+    </div>
   );
 }

@@ -51,7 +51,7 @@ public class SecurityConfiguration {
     static final String GUEST_NETWORK_ENDPOINT = "/api/locations";
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
-            "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**"
+            "/api/trips", "/api/trips/**", "/api/telemetry/**"
     };
 
     @Bean
@@ -79,6 +79,8 @@ public class SecurityConfiguration {
                         .requestMatchers(GUEST_LOGIN_ENDPOINTS).permitAll()
                         .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("GUEST")
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/*").hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINTS).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
@@ -94,8 +96,12 @@ public class SecurityConfiguration {
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
                 .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin, new OrRequestMatcher(
-                        Stream.concat(Arrays.stream(GUEST_SEARCH_ENDPOINTS), Stream.of(GUEST_NETWORK_ENDPOINT))
-                                .map(path -> PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path))
+                        Stream.concat(
+                                Stream.concat(Arrays.stream(GUEST_SEARCH_ENDPOINTS), Stream.of(GUEST_NETWORK_ENDPOINT))
+                                        .map(path -> PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path)),
+                                Stream.of(
+                                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/bookings"),
+                                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/bookings/*")))
                                 .toArray(RequestMatcher[]::new))),
                         JwtAuthenticationFilter.class);
         return http.build();

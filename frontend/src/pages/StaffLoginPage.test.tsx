@@ -95,8 +95,8 @@ describe("StaffLoginPage", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
 
-    expect(await screen.findByRole("link", { name: "Entrar (staff)" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("chegam ao seu destino");
+    expect(await screen.findByRole("link", { name: "Área reservada" })).toHaveAttribute("href", "/entrar");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pedale sem pensar na bateria.");
     expect(callTo(fetchMock, "POST", "/api/auth/logout")).toBeDefined();
   });
 
@@ -106,6 +106,6 @@ describe("StaffLoginPage", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Sair" }));
 
-    expect(await screen.findByRole("link", { name: "Entrar (staff)" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Área reservada" })).toHaveAttribute("href", "/entrar");
   });
 });

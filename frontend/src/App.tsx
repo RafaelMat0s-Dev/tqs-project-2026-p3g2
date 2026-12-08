@@ -1,15 +1,20 @@
-import { useEffect, useState } from "react";
-import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
+import { type ReactNode, useEffect } from "react";
+import { Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
+import type { StaffAccount, StaffRole } from "./api/staff";
 import { RequireGuestSession } from "./auth/RequireGuestSession";
 import { clearSession, hasStoredSession, readSession } from "./auth/session";
-import "./App.css";
-import { TopBar } from "./components/TopBar";
+import { Footer } from "./components/Footer";
+import { GlobalNav } from "./components/GlobalNav";
 import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { ContractPage } from "./pages/ContractPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { HomePage } from "./pages/HomePage";
+import { FleetPage } from "./pages/FleetPage";
+import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MetricsPage } from "./pages/MetricsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { ReservationPage } from "./pages/ReservationPage";
+import { ReservePage } from "./pages/ReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
@@ -17,20 +22,25 @@ import { UnlockPage } from "./pages/UnlockPage";
 import { RequireStaff } from "./session/RequireStaff";
 import { StaffSessionProvider } from "./session/StaffSession";
 
+function PageLayout() {
+  return (
+    <div className="page">
+      <Outlet />
+    </div>
+  );
+}
+
+function staffOnly(page: (account: StaffAccount) => ReactNode, roles?: StaffRole[]) {
+  return <RequireStaff roles={roles}>{page}</RequireStaff>;
+}
+
+function guestOnly(page: ReactNode) {
+  return <RequireGuestSession>{page}</RequireGuestSession>;
+}
+
 export function App() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [, setVersion] = useState(0);
-  const session = readSession();
-  const staffLoggedOut =
-    typeof location.state === "object" &&
-    location.state !== null &&
-    "staffLoggedOut" in location.state &&
-    location.state.staffLoggedOut === true;
-  const isStaffPage =
-    location.pathname === "/entrar" ||
-    location.pathname.startsWith("/painel") ||
-    location.pathname === "/admin/estadias";
 
   useEffect(() => {
     if (readSession() === null && hasStoredSession()) {
@@ -42,93 +52,70 @@ export function App() {
     }
   }, [location.pathname, location.search, navigate]);
 
-  function handleLogout() {
-    clearSession();
-    setVersion((version) => version + 1);
-    void navigate("/");
-  }
-
   return (
     <StaffSessionProvider>
       <a className="skip-link" href="#conteudo">
         Saltar para o conteúdo
       </a>
-      {isStaffPage ? (
-        <TopBar />
-      ) : (
-        <header className="topbar">
-          <span className="brand">MarAzul</span>
-          <div className="topbar-session">
-            {session === null ? (
-              <Link to="/login">Entrar</Link>
-            ) : (
-              <>
-                <span>Olá, {session.name}</span>
-                <button type="button" onClick={handleLogout}>
-                  Sair
-                </button>
-              </>
-            )}
-            <Link to="/entrar">Entrar (staff)</Link>
-          </div>
-        </header>
-      )}
-      <main id="conteudo" className="shell">
+      <GlobalNav />
+      <main id="conteudo">
         <Routes>
-          <Route
-            path="/"
-            element={
-              staffLoggedOut ? (
-                <HomePage />
-              ) : (
-                <RequireGuestSession>
-                  <HomePage />
-                </RequireGuestSession>
-              )
-            }
-          />
-          <Route
-            path="/hubs/:hubId/bicicletas"
-            element={
-              <RequireGuestSession>
-                <SearchPage />
-              </RequireGuestSession>
-            }
-          />
-          <Route path="/admin/estadias" element={<AdminStaysPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/reservas/:reservationId/desbloquear"
-            element={
-              <RequireGuestSession>
-                <UnlockPage />
-              </RequireGuestSession>
-            }
-          />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/entrar" element={<StaffLoginPage />} />
-          <Route
-            path="/painel"
-            element={<RequireStaff>{(account) => <DashboardPage account={account} />}</RequireStaff>}
-          />
-          <Route
-            path="/painel/contas"
-            element={
-              <RequireStaff roles={["ADMINISTRATOR"]}>
-                {(account) => <StaffAccountsPage account={account} />}
-              </RequireStaff>
-            }
-          />
-          <Route
-            path="/painel/contrato"
-            element={
-              <RequireStaff roles={["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"]}>
-                {() => <ContractPage />}
-              </RequireStaff>
-            }
-          />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route element={<PageLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/admin/estadias" element={<AdminStaysPage />} />
+            <Route path="/hubs/:hubId/bicicletas" element={guestOnly(<SearchPage />)} />
+            <Route path="/hubs/:hubId/bicicletas/:vehicleId/reservar" element={guestOnly(<ReservePage />)} />
+            <Route path="/reservas/:reservationId" element={guestOnly(<ReservationPage />)} />
+            <Route path="/reservas/:reservationId/desbloquear" element={guestOnly(<UnlockPage />)} />
+            <Route
+              path="/painel"
+              element={staffOnly((account) => (
+                <DashboardPage account={account} />
+              ))}
+            />
+            <Route
+              path="/painel/contas"
+              element={staffOnly(
+                (account) => (
+                  <StaffAccountsPage account={account} />
+                ),
+                ["ADMINISTRATOR"],
+              )}
+            />
+            <Route
+              path="/painel/contrato"
+              element={staffOnly(
+                () => (
+                  <ContractPage />
+                ),
+                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
+              path="/painel/metricas"
+              element={staffOnly(
+                () => (
+                  <MetricsPage />
+                ),
+                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
+              path="/painel/frota"
+              element={staffOnly(
+                () => (
+                  <FleetPage />
+                ),
+                ["COORDINATOR", "TECHNICIAN"],
+              )}
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Routes>
       </main>
+      <Footer />
     </StaffSessionProvider>
   );
 }

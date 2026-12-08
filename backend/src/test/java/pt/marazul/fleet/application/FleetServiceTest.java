@@ -2,7 +2,12 @@ package pt.marazul.fleet.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -13,8 +18,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.LoggerFactory;
 import pt.marazul.fleet.domain.Vehicle;
 import pt.marazul.fleet.domain.VehicleStatus;
 import pt.marazul.shared.domain.BusinessRuleConflict;
@@ -22,6 +29,7 @@ import pt.marazul.shared.domain.BusinessRuleViolation;
 
 class FleetServiceTest {
     private static final Instant T = Instant.parse("2026-11-20T14:31:07Z");
+    private static final int MINIMUM_BATTERY = 25;
 
     private InMemoryVehicles vehicles;
     private FleetService service;
@@ -29,7 +37,7 @@ class FleetServiceTest {
     @BeforeEach
     void setUp() {
         vehicles = new InMemoryVehicles();
-        service = new FleetService(vehicles);
+        service = new FleetService(vehicles, () -> MINIMUM_BATTERY);
     }
 
     @Test
@@ -220,5 +228,94 @@ class FleetServiceTest {
 
         assertThat(service.list(Optional.of(status), Optional.empty()))
                 .extracting(Vehicle::status).containsOnly(status).hasSize(1);
+    }
+
+    @Test
+    void lowBatteryThresholdComesFromTheContractPort() {
+        assertThat(new FleetService(vehicles, () -> 30).lowBatteryThreshold()).isEqualTo(30);
+        assertThat(service.lowBatteryThreshold()).isEqualTo(MINIMUM_BATTERY);
+    }
+
+    @ParameterizedTest(name = "mínimo do contrato {0} %: baixas {1}")
+    @CsvSource({"25,'B-24'", "26,'B-24,B-25'", "24,''"})
+    void lowBatteryFilterKeepsOnlyVehiclesBelowTheContractMinimum(int minimum, String expected) {
+        Vehicle b24 = vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE);
+        Vehicle b25 = vehicles.seed("B-25", "sao-bras", VehicleStatus.MAINTENANCE);
+        vehicles.seed("B-99", "sao-bras", VehicleStatus.AVAILABLE);
+        FleetService withMinimum = new FleetService(vehicles, () -> minimum);
+        withMinimum.applyReading(b24.code(), 24, T);
+        withMinimum.applyReading(b25.code(), 25, T);
+
+        assertThat(withMinimum.list(Optional.empty(), Optional.empty(), true))
+                .extracting(Vehicle::code)
+                .containsExactly(expected.isEmpty() ? new String[0] : expected.split(","));
+    }
+
+    @Test
+    void lowBatteryFilterCombinesWithStatusAndHubAndIsOffByDefault() {
+        Vehicle b24 = vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE);
+        Vehicle b23 = vehicles.seed("B-23", "praia-da-ribeira", VehicleStatus.AVAILABLE);
+        Vehicle b22 = vehicles.seed("B-22", "sao-bras", VehicleStatus.MAINTENANCE);
+        service.applyReading(b24.code(), 24, T);
+        service.applyReading(b23.code(), 23, T);
+        service.applyReading(b22.code(), 22, T);
+
+        assertThat(service.list(Optional.of(VehicleStatus.AVAILABLE), Optional.of("sao-bras"), true))
+                .extracting(Vehicle::code).containsExactly("B-24");
+        assertThat(service.list(Optional.empty(), Optional.empty(), false)).hasSize(3);
+        assertThat(service.list(Optional.empty(), Optional.empty())).hasSize(3);
+    }
+
+    @ParameterizedTest
+    @EnumSource(VehicleStatus.class)
+    void snapshotCountsEachStatusAndZeroForStatusesWithoutVehicles(VehicleStatus status) {
+        vehicles.seed("B-10", "sao-bras", status);
+        vehicles.seed("B-99", "praia-da-ribeira", status);
+
+        FleetSnapshot snapshot = service.snapshot();
+
+        assertThat(snapshot.count(status)).isEqualTo(2);
+        for (VehicleStatus other : VehicleStatus.values()) {
+            if (other != status) {
+                assertThat(snapshot.count(other)).isZero();
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "mínimo do contrato {0} %: {1} baixas")
+    @CsvSource({"25,1", "26,2", "24,0"})
+    void snapshotLowBatteryUsesTheContractMinimum(int minimum, int expected) {
+        FleetService withMinimum = new FleetService(vehicles, () -> minimum);
+        withMinimum.applyReading(vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE).code(), 24, T);
+        withMinimum.applyReading(vehicles.seed("B-25", "sao-bras", VehicleStatus.AVAILABLE).code(), 25, T);
+
+        assertThat(withMinimum.snapshot().lowBattery()).isEqualTo(expected);
+    }
+
+    @Test
+    void listLogsFilterCountAndRuleWithoutPersonalData() {
+        Logger logger = (Logger) LoggerFactory.getLogger(FleetService.class);
+        Level previous = logger.getLevel();
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.setLevel(Level.DEBUG);
+        logger.addAppender(appender);
+        try {
+            vehicles.seed("B-24", "sao-bras", VehicleStatus.AVAILABLE);
+            service.applyReading("B-24", 24, T);
+
+            service.list(Optional.of(VehicleStatus.AVAILABLE), Optional.of("sao-bras"), true);
+
+            assertThat(appender.list).hasSize(1);
+            ILoggingEvent event = appender.list.get(0);
+            assertThat(event.getKeyValuePairs()).extracting(kv -> kv.key, kv -> String.valueOf(kv.value))
+                    .containsExactlyInAnyOrder(
+                            tuple("status", "AVAILABLE"), tuple("hub", "sao-bras"),
+                            tuple("lowBattery", "true"), tuple("rule", "BR1"), tuple("count", "1"));
+            assertThat(event.getFormattedMessage()).doesNotContain("B-24").doesNotContain("@");
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(previous);
+        }
     }
 }

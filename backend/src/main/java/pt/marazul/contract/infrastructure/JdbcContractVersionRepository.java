@@ -21,8 +21,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
     private static final String SELECT = """
             SELECT version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                    surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
-                   sla_critical_hours, sla_high_hours, sla_normal_hours,
-                   minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age,
+                   sla_critical_hours, sla_normal_hours, sla_planned_hours,
+                   minimum_battery_percentage, pickup_window_minutes, max_duration_minutes, minimum_age, adult_age,
                    consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp
             FROM contract_version
             """;
@@ -33,10 +33,10 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
             INSERT INTO contract_version
                 (version, effective_from, unlock_fee_cents, per_minute_cents, deposit_cents,
                  surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
-                 sla_critical_hours, sla_high_hours, sla_normal_hours,
-                 minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age,
+                 sla_critical_hours, sla_normal_hours, sla_planned_hours,
+                 minimum_battery_percentage, pickup_window_minutes, max_duration_minutes, minimum_age, adult_age,
                  consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     private final JdbcTemplate jdbc;
@@ -68,10 +68,11 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("surcharge_tolerance_minutes"),
                         rs.getInt("surcharge_cap_cents"),
                         rs.getInt("sla_critical_hours"),
-                        rs.getInt("sla_high_hours"),
                         rs.getInt("sla_normal_hours"),
+                        rs.getInt("sla_planned_hours"),
                         rs.getInt("minimum_battery_percentage"),
                         rs.getInt("pickup_window_minutes"),
+                        rs.getInt("max_duration_minutes"),
                         rs.getInt("minimum_age"),
                         rs.getInt("adult_age"),
                         rs.getInt("consumption_hundredths_per_km"),
@@ -86,8 +87,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
             jdbc.update(INSERT, version.number(), OffsetDateTime.ofInstant(version.effectiveFrom(), ZoneOffset.UTC),
                     terms.unlockFeeCents(), terms.perMinuteCents(), terms.depositCents(),
                     terms.surchargePerMinuteCents(), terms.surchargeToleranceMinutes(), terms.surchargeCapCents(),
-                    terms.slaCriticalHours(), terms.slaHighHours(), terms.slaNormalHours(),
-                    terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge(),
+                    terms.slaCriticalHours(), terms.slaNormalHours(), terms.slaPlannedHours(),
+                    terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                     terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(), terms.autonomyMarginTenthsPp());
         } catch (DuplicateKeyException exception) {
             throw new BusinessRuleConflict("BR10", "Outra versão do contrato foi publicada entretanto; volte a tentar.");
