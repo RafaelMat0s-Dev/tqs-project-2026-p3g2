@@ -165,6 +165,57 @@ class FleetServiceTest {
                 .isInstanceOf(VehicleNotFound.class);
     }
 
+    @ParameterizedTest(name = "tirar de serviço a partir de {0}")
+    @EnumSource(value = VehicleStatus.class, names = {"AVAILABLE", "RESERVED", "DISABLED"})
+    void takeOutOfServiceSendsTheBikeToMaintenance(VehicleStatus from) {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", from);
+
+        Vehicle result = service.takeOutOfService(v.id());
+
+        assertThat(result.status()).isEqualTo(VehicleStatus.MAINTENANCE);
+    }
+
+    @Test
+    void takeOutOfServiceFlagsABikeInUse() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.IN_USE);
+
+        Vehicle result = service.takeOutOfService(v.id());
+
+        assertThat(result.status()).isEqualTo(VehicleStatus.IN_USE);
+        assertThat(service.endTrip(v.id()).status()).isEqualTo(VehicleStatus.MAINTENANCE);
+    }
+
+    @Test
+    void takeOutOfServiceOnABikeThatLeftInUseMeanwhileIsConflict() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.IN_USE);
+        vehicles.changeStatusConflicts = true;
+
+        assertThatThrownBy(() -> service.takeOutOfService(v.id()))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
+                        e -> assertThat(e.rule()).isEqualTo("VEHICLE_STATE_CHANGED"));
+    }
+
+    @Test
+    void takeOutOfServiceLeavesAMaintenanceBikeAsItIs() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.MAINTENANCE);
+
+        assertThat(service.takeOutOfService(v.id())).isEqualTo(v);
+        assertThat(vehicles.changes).isEmpty();
+    }
+
+    @Test
+    void takeOutOfServiceOnRetiredBikeIsRejected() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.RETIRED);
+
+        assertThatThrownBy(() -> service.takeOutOfService(v.id())).isInstanceOf(BusinessRuleViolation.class);
+    }
+
+    @Test
+    void takeOutOfServiceOnUnknownIdIsVehicleNotFound() {
+        assertThatThrownBy(() -> service.takeOutOfService(UUID.randomUUID()))
+                .isInstanceOf(VehicleNotFound.class);
+    }
+
     @Test
     void findByIdAndFindByCodeReturnRegisteredVehicle() {
         Vehicle v = service.register("B-17", "BICYCLE", "sao-bras");
