@@ -53,6 +53,8 @@ Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71.
 
 Os hubs que a interface lista hoje são «Hotel Alvina Mar», «Praia da Ribeira» e «São Brás».
 
+A rede completa, com os hubs e os pontos de interesse registados pelo operador, já está na API em `GET /api/locations`, com o mesmo token do código pessoal. Para cada hub mostra as docas livres (`freeDocks`), ou seja, quantas bicicletas ainda pode lá devolver. Os pontos de interesse, como o «Miradouro da Costa Norte», são destinos de passeio: não têm docas e não aceitam devoluções (`acceptsReturns` a `false`). Ainda não há ecrã para esta lista. Origem: US-E3-01 · SCRUM-22.
+
 ### Porque só aparecem algumas bicicletas
 
 | Condição | Explicação |
