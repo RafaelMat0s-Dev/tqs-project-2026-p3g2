@@ -14,6 +14,6 @@ public class VehicleAvailabilityApi {
     }
 
     public int reservableAt(String hubCode) {
-        return search.search(hubCode, Optional.empty()).size();
+        return search.search(hubCode, Optional.empty(), Optional.empty()).size();
     }
 }

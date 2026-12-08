@@ -30,7 +30,7 @@ class IdentitySecurityIT {
             + "\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,\"surchargeCapCents\":2500,"
             + "\"slaCriticalHours\":4,\"slaHighHours\":24,\"slaNormalHours\":72,"
             + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"minimumAge\":16,\"adultAge\":18,"
-            + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6}";
+            + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150}";
 
     @Autowired
     MockMvc mvc;

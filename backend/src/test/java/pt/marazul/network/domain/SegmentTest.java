@@ -47,6 +47,18 @@ class SegmentTest {
         assertThat(segment.consumptionPp(CONTRACT_V1)).isEqualByComparingTo(new BigDecimal(expected));
     }
 
+    @ParameterizedTest(name = "{0} m com {1} m de subida consomem {2} pp, arredondado a 0,1 pp")
+    @CsvSource({
+            "7000, 60, 14.1",
+            "7053, 58, 14.1",
+            "7000, 58, 14.0",
+            "7000, 10, 11.1"})
+    void consumptionIsRoundedToATenthWithContractRates(int distance, int climb, String expected) {
+        Segment segment = new Segment(HOTEL, BEACH, distance, climb, 0);
+
+        assertThat(segment.consumptionPp(CONTRACT_V1)).isEqualByComparingTo(new BigDecimal(expected));
+    }
+
     @Test
     void theRatesComeFromTheContract() {
         Segment segment = new Segment(HOTEL, BEACH, 7000, 60, 10);
