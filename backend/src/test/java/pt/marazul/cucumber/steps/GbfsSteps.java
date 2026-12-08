@@ -3,6 +3,7 @@ package pt.marazul.cucumber.steps;
 import io.cucumber.java.pt.Dado;
 import io.cucumber.java.pt.Então;
 import io.cucumber.java.pt.Quando;
+import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.network.application.LocationService;
@@ -13,6 +14,8 @@ import pt.marazul.support.HubFixtures;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class GbfsSteps {
     private static final List<String> FORBIDDEN = List.of(
             "guest", "hóspede", "Marta", "price", "cents", "pricing", "deposit", "unlock", "per_minute", "€");
+
+    private static final Set<String> NETWORK_FIELDS = Set.of(
+            "last_updated", "ttl", "version", "data", "feeds", "name", "url", "text", "language",
+            "system_id", "languages", "opening_hours", "feed_contact_email", "timezone",
+            "stations", "station_id", "lat", "lon", "capacity",
+            "num_vehicles_available", "num_docks_available", "is_installed", "is_renting", "is_returning",
+            "last_reported");
 
     private final ApiSteps api;
     private final LocationService locations;
@@ -75,5 +85,22 @@ public class GbfsSteps {
     public void nenhumFeedContemDadosDeHospedesNemPrecos() {
         assertThat(feeds).hasSize(4).allSatisfy((name, json) -> FORBIDDEN.forEach(word ->
                 assertThat(json).as(name).doesNotContainIgnoringCase(word)));
+    }
+
+    @Então("os feeds só têm os campos da rede")
+    public void osFeedsSoTemOsCamposDaRede() {
+        assertThat(feeds).hasSize(4).allSatisfy((name, json) ->
+                assertThat(fieldNames(JsonPath.from(json).get("$"))).as(name).isSubsetOf(NETWORK_FIELDS));
+    }
+
+    private static Stream<String> fieldNames(Object node) {
+        if (node instanceof Map<?, ?> object) {
+            return object.entrySet().stream().flatMap(entry ->
+                    Stream.concat(Stream.of(String.valueOf(entry.getKey())), fieldNames(entry.getValue())));
+        }
+        if (node instanceof List<?> array) {
+            return array.stream().flatMap(GbfsSteps::fieldNames);
+        }
+        return Stream.empty();
     }
 }

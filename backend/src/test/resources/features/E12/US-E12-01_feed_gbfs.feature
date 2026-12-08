@@ -26,3 +26,4 @@ Funcionalidade: Feed GBFS v3.0 público
     E um hub do feed com 12 docas e 9 bicicletas estacionadas
     Quando leio todos os feeds anunciados
     Então nenhum feed contém dados de hóspedes nem preços
+    E os feeds só têm os campos da rede
