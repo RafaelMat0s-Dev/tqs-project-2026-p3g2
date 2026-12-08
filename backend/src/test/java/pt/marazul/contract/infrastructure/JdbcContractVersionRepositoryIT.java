@@ -22,6 +22,7 @@ import pt.marazul.support.ContractFixtures;
 import pt.marazul.support.TestcontainersConfiguration;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -70,6 +71,8 @@ class JdbcContractVersionRepositoryIT {
             assertThat(view.slaPlannedHours()).isEqualTo(72);
             assertThat(view.minimumBatteryPercentage()).isEqualTo(25);
             assertThat(view.pickupWindowMinutes()).isEqualTo(15);
+            assertThat(view.maxDurationMinutes()).isEqualTo(240);
+            assertThat(view.maxDuration()).isEqualTo(Duration.ofMinutes(240));
             assertThat(view.minimumAge()).isEqualTo(16);
             assertThat(view.adultAge()).isEqualTo(18);
             assertThat(view.consumptionHundredthsPerKm()).isEqualTo(150);

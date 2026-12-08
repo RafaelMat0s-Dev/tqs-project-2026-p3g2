@@ -71,6 +71,8 @@ A página inicial (`/`) é pública. Para ver as bicicletas de um hub o hóspede
 
 As estadias de demonstração são recalculadas em cada arranque (check-in ontem, check-out daqui a 5 dias), por isso os códigos funcionam sempre. Para arrancar sem dados de demonstração, use `SPRING_PROFILES_ACTIVE= docker compose up --build` (ou essa linha vazia no `.env`): não há hóspedes nem frota, e as estadias são importadas por um administrador em `/admin/estadias`.
 
+**Pagamentos simulados.** Ainda não há um gateway de pagamentos real: a pré-autorização da caução é feita por um simulador (`tok_chargeDeclined` simula um cartão recusado). Nos perfis `demo` e `test` (e sem perfil) o simulador está sempre ligado. Com `SPRING_PROFILES_ACTIVE=prod` ele **não arranca** e a aplicação falha ao iniciar, para nunca aprovar cauções por esquecimento. Se a instalação de produção (por exemplo a VM da demonstração) vai usar pagamentos simulados, ligue-o de forma explícita com `MARAZUL_PAYMENT_SIMULATED=true`.
+
 ### Frota de demonstração
 
 Com o perfil `demo` (o do `docker compose up`), o backend regista e ativa as bicicletas `B-01` a `B-60` (o mesmo `FLEET_SIZE` do simulador), cada uma no hub que o simulador lhe atribui, com uma CARGO por hub. Um novo arranque não duplica veículos. O perfil liga `marazul.demo.enabled` em `application-demo.yml`; fora do Docker e nos testes está desligado por omissão.

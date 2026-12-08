@@ -35,6 +35,7 @@ public final class ContractFixtures {
         private int slaPlannedHours = 72;
         private int minimumBatteryPercentage = 25;
         private int pickupWindowMinutes = 15;
+        private int maxDurationMinutes = 240;
         private int minimumAge = 16;
         private int adultAge = 18;
         private int consumptionHundredthsPerKm = 150;
@@ -96,6 +97,11 @@ public final class ContractFixtures {
             return this;
         }
 
+        public Builder maxDurationMinutes(int value) {
+            maxDurationMinutes = value;
+            return this;
+        }
+
         public Builder minimumAge(int value) {
             minimumAge = value;
             return this;
@@ -124,7 +130,7 @@ public final class ContractFixtures {
         public ContractTerms build() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaNormalHours, slaPlannedHours,
-                    minimumBatteryPercentage, pickupWindowMinutes, minimumAge, adultAge,
+                    minimumBatteryPercentage, pickupWindowMinutes, maxDurationMinutes, minimumAge, adultAge,
                     consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp);
         }
     }
