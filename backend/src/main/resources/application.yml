@@ -56,6 +56,12 @@ marazul:
     code-pepper: ${CODE_PEPPER:}
   trip:
     expiry-interval: 30s
+  gbfs:
+    system-id: marazul
+    name: MarAzul
+    language: pt
+    opening-hours: 24/7
+    feed-contact-email: ${GBFS_CONTACT_EMAIL:marazul-feed@example.org}
   telemetry:
     broker-url: ${MQTT_URL:tcp://localhost:1883}
   demo:

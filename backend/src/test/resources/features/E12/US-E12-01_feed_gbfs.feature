@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-44 @US-E12-01 @E12 @wip
+@REQ_SCRUM-44 @US-E12-01 @E12
 Funcionalidade: Feed GBFS v3.0 público
   Como programador de uma aplicação de turismo
   Quero ler o estado da rede num formato aberto
