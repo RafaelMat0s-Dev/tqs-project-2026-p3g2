@@ -1,0 +1,39 @@
+.booking-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.booking-item {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-l);
+  background: var(--paper-soft);
+}
+.booking-code {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.booking-item p {
+  margin: 0;
+}
+.booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.booking-confirm {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+.booking-confirm p {
+  margin: 0;
+  font-weight: 600;
+}

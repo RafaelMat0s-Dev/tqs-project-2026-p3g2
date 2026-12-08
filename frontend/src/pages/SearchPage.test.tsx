@@ -47,10 +47,21 @@ describe("SearchPage", () => {
       "listitem",
     );
     expect(items.map((item) => item.textContent)).toEqual([
-      "B-30De cargaBateria 90 %Reservar",
-      "B-17ElétricaBateria 25 %Reservar",
+      "B-30De cargaBateria 90 %ReservarReservar para mais tarde",
+      "B-17ElétricaBateria 25 %ReservarReservar para mais tarde",
     ]);
     expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles`, expect.anything());
+  });
+
+  it("cada bicicleta tem a ligação Reservar para mais tarde para a sua página", async () => {
+    answering(() => Response.json([B30, B17]));
+    renderSearch();
+
+    const links = await screen.findAllByRole("link", { name: "Reservar para mais tarde" });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      `/hubs/${HUB}/bicicletas/v30/reservar-mais-tarde`,
+      `/hubs/${HUB}/bicicletas/v17/reservar-mais-tarde`,
+    ]);
   });
 
   it("filtra pelo tipo escolhido e volta a mostrar todos", async () => {

@@ -67,6 +67,9 @@ export function GlobalNav() {
             </Link>
           ) : (
             <>
+              <Link to="/reservas" className="button-small button-quiet">
+                As minhas reservas
+              </Link>
               <span className="globalnav-guest-name">Olá, {guest.name}</span>
               <button type="button" className="button-small button-quiet" onClick={handleGuestLogout}>
                 Sair

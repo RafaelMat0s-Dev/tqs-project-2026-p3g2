@@ -20,6 +20,7 @@ import org.springframework.security.web.authentication.session.NullAuthenticated
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
@@ -27,6 +28,8 @@ import pt.marazul.identity.application.StaffAccountService;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -44,6 +47,8 @@ public class SecurityConfiguration {
     static final String[] GUEST_BEARER_ENDPOINTS = {"/api/guests/**"};
 
     static final String GUEST_SEARCH_ENDPOINT = "/api/hubs/*/vehicles";
+
+    static final String[] GUEST_BOOKING_ENDPOINTS = {"/api/bookings", "/api/bookings/**"};
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
             "/api/trips", "/api/trips/**", "/api/telemetry/**"
@@ -74,8 +79,7 @@ public class SecurityConfiguration {
                         .requestMatchers(GUEST_LOGIN_ENDPOINTS).permitAll()
                         .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
-                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("GUEST")
-                        .requestMatchers(HttpMethod.GET, "/api/bookings/*").hasRole("GUEST")
+                        .requestMatchers(GUEST_BOOKING_ENDPOINTS).hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINT).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
@@ -90,13 +94,19 @@ public class SecurityConfiguration {
                                 "O utilizador autenticado não tem permissão para aceder a este recurso.",
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
                 .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin,
-                        new OrRequestMatcher(
-                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT),
-                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/bookings"),
-                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/bookings/*"))),
+                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin, guestBearerRequests()),
                         JwtAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static RequestMatcher guestBearerRequests() {
+        PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+        List<RequestMatcher> matchers = new ArrayList<>();
+        matchers.add(paths.matcher(HttpMethod.GET, GUEST_SEARCH_ENDPOINT));
+        for (String pattern : GUEST_BOOKING_ENDPOINTS) {
+            matchers.add(paths.matcher(pattern));
+        }
+        return new OrRequestMatcher(matchers);
     }
 
     private static void writeProblem(ObjectMapper objectMapper, jakarta.servlet.http.HttpServletResponse response,
