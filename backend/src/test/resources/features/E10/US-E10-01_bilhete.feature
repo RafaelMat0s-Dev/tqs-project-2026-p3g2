@@ -8,7 +8,7 @@ Funcionalidade: Abrir bilhete de manutenção
   Contexto:
     Dado estou autenticado como coordenador
 
-  @TEST_SCRUM-362 @BR15 @wip
+  @TEST_SCRUM-362 @BR15
   Esquema do Cenário: O prazo de um bilhete crítico conta só as horas de operação
     Dado a bicicleta "B-17" disponível
     Quando o Rui abre um bilhete "crítico" para a "B-17" às "<abertura>"
@@ -29,7 +29,7 @@ Funcionalidade: Abrir bilhete de manutenção
     E a caução da Marta é libertada
     E o estado da bicicleta "B-17" é "Manutenção"
 
-  @TEST_SCRUM-364 @BR16 @wip
+  @TEST_SCRUM-364 @BR16
   Cenário: Uma bicicleta em uso só entra em manutenção quando a viagem termina
     Dado a bicicleta "B-17" em uso
     Quando o Rui abre um bilhete "crítico" para a "B-17" às "10h00"
@@ -37,7 +37,7 @@ Funcionalidade: Abrir bilhete de manutenção
     Quando a viagem da "B-17" termina
     Então o estado da bicicleta "B-17" é "Manutenção"
 
-  @TEST_SCRUM-365 @BR15 @wip
+  @TEST_SCRUM-365 @BR15
   Cenário: A lista mostra os bilhetes por prazo e destaca o que está fora do prazo
     Dado o Rui abriu um bilhete "planeado" para a "B-21" às "8h00"
     E o Rui abriu um bilhete "crítico" para a "B-22" às "8h00"
@@ -46,7 +46,7 @@ Funcionalidade: Abrir bilhete de manutenção
     Então os bilhetes aparecem pela ordem "B-22, B-23, B-21"
     E só o bilhete da "B-22" aparece fora do prazo
 
-  @TEST_SCRUM-366 @BR16 @wip
+  @TEST_SCRUM-366 @BR16
   Cenário: Não se abre um segundo bilhete para a mesma bicicleta
     Dado o Rui abriu um bilhete "normal" para a "B-17" às "10h00"
     Quando o Rui abre um bilhete "crítico" para a "B-17" às "10h30"
