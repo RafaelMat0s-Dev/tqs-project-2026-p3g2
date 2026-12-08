@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo "usage: $0 <tag> [--reset]" >&2
+  exit 2
+}
+
+[ $# -ge 1 ] || usage
+TAG="$1"
+shift
+case "$TAG" in "" | -*) usage ;; esac
+
+RESET=false
+for arg in "$@"; do
+  case "$arg" in
+    --reset) RESET=true ;;
+    *) usage ;;
+  esac
+done
+
+DEPLOY_DIR="${DEPLOY_DIR:-/opt/marazul}"
+SMOKE_URL="${SMOKE_URL:-http://localhost}"
+SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
+REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2"
+STATE="$DEPLOY_DIR/deployed-sha"
+
+compose() {
+  local tag="$1"
+  shift
+  IMAGE_TAG="$tag" docker compose -p marazul --project-directory "$DEPLOY_DIR" \
+    -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/docker-compose.prod.yml" "$@"
+}
+
+start() {
+  compose "$1" up -d --no-build --wait --wait-timeout 300 && "$SCRIPTS/smoke.sh" "$SMOKE_URL"
+}
+
+remove_old_images() {
+  docker images --format '{{.Repository}}:{{.Tag}}' \
+    | grep -E "^$REGISTRY/(backend|frontend|simulator):" \
+    | awk -F: -v tag="$TAG" '$NF != tag' \
+    | xargs -r docker rmi > /dev/null || true
+}
+
+PREVIOUS=""
+[ -f "$STATE" ] && PREVIOUS="$(cat "$STATE")"
+
+if [ "$RESET" = true ]; then
+  echo "deploy: reset, removing the database"
+  compose "${PREVIOUS:-$TAG}" down -v
+fi
+
+echo "deploy: starting $TAG"
+if start "$TAG"; then
+  echo "$TAG" > "$STATE"
+  remove_old_images
+  echo "deploy: $TAG is running"
+  exit 0
+fi
+
+echo "deploy: $TAG failed" >&2
+compose "$TAG" logs --no-color --tail 200 || true
+
+if [ -z "$PREVIOUS" ] || [ "$PREVIOUS" = "$TAG" ]; then
+  echo "deploy: sem versão anterior para rollback" >&2
+elif start "$PREVIOUS"; then
+  echo "deploy: rollback para $PREVIOUS" >&2
+else
+  echo "deploy: rollback falhou" >&2
+fi
+exit 1
