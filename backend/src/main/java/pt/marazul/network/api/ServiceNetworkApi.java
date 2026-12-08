@@ -1,6 +1,7 @@
 package pt.marazul.network.api;
 
 import org.springframework.stereotype.Component;
+import pt.marazul.network.application.LocationService;
 import pt.marazul.network.application.SegmentNotFound;
 import pt.marazul.network.application.SegmentService;
 import pt.marazul.network.domain.Segment;
@@ -10,9 +11,11 @@ import java.util.Optional;
 @Component
 public class ServiceNetworkApi implements NetworkApi {
     private final SegmentService segments;
+    private final LocationService locations;
 
-    public ServiceNetworkApi(SegmentService segments) {
+    public ServiceNetworkApi(SegmentService segments, LocationService locations) {
         this.segments = segments;
+        this.locations = locations;
     }
 
     @Override
@@ -23,5 +26,11 @@ public class ServiceNetworkApi implements NetworkApi {
         } catch (SegmentNotFound notFound) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public Optional<NetworkLocation> location(String code) {
+        return locations.find(code)
+                .map(location -> new NetworkLocation(location.code(), location.name(), location.acceptsReturns()));
     }
 }

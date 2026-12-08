@@ -18,6 +18,7 @@ import { ScheduleReservePage } from "./pages/ScheduleReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
+import { TripPage } from "./pages/TripPage";
 import { UnlockPage } from "./pages/UnlockPage";
 import { RequireStaff } from "./session/RequireStaff";
 import { StaffSessionProvider } from "./session/StaffSession";
@@ -74,6 +75,7 @@ export function App() {
             <Route path="/reservas" element={guestOnly(<MyBookingsPage />)} />
             <Route path="/reservas/:reservationId" element={guestOnly(<ReservationPage />)} />
             <Route path="/reservas/:reservationId/desbloquear" element={guestOnly(<UnlockPage />)} />
+            <Route path="/viagens/:tripId" element={guestOnly(<TripPage />)} />
             <Route
               path="/painel"
               element={staffOnly((account) => (

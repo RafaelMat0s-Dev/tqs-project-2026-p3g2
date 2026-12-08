@@ -1,0 +1,22 @@
+.trip-page {
+  display: grid;
+  gap: 1rem;
+  padding: 3rem 0;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.trip-page .lead,
+.trip-page .page-title,
+.trip-page p {
+  margin: 0;
+}
+.trip-warning {
+  padding: 1.25rem;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-s);
+  overflow-wrap: anywhere;
+}
+.trip-warning h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
