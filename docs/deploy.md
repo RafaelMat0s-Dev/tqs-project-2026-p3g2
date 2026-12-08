@@ -63,11 +63,13 @@ Estão em Settings → Environments → `production`, que só aceita a `main`. N
 | `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL` | Email do primeiro administrador |
 | `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` | Password do primeiro administrador (mínimo 12 caracteres) |
 
-- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, ou se uma das três chaves tiver menos de 32 caracteres. Mostra só o nome do Secret.
+- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves tiver menos de 32 caracteres, ou se a password do admin tiver menos de 12. Mostra só o nome do Secret.
 - **O `DB_PASSWORD` e a password do admin só contam no primeiro arranque.** A base de dados guarda a password com que foi criada, e a conta de admin só é criada se ainda não existir. Para os mudar depois, muda-se o Secret e carrega-se em «Repor dados da demo».
 - Uma variável de ambiente nova no backend tem de entrar no `docker-compose.yml`, no `.env` que o `cd.yml` escreve e, se for segredo, nos Secrets do ambiente.
 
 ## 4. Instalar o runner na VM
+
+A VM precisa de Docker com o Docker Compose ≥ 2.24.4 (o `docker-compose.prod.yml` usa `!reset` e `!override`); confirmar com `docker compose version`.
 
 Feito uma vez, por alguém com acesso à VM, com um token de registo gerado por um admin do repositório (Settings → Actions → Runners → New self-hosted runner, Linux x64; o token expira em 1 hora).
 
@@ -113,7 +115,9 @@ docker compose -p marazul -f docker-compose.yml -f docker-compose.prod.yml ps
 docker compose -p marazul -f docker-compose.yml -f docker-compose.prod.yml logs -f --tail 200 backend
 ```
 
-O `.env` não tem o `IMAGE_TAG`, por isso o `export` é necessário antes de qualquer `docker compose`. Para voltar a instalar a versão atual à mão: `scripts/deploy.sh --current`. Para instalar outra versão, é preferível voltar a correr («Re-run») a execução do CD dessa versão no Actions, que faz o login no GHCR (os pacotes são privados) e fica registado.
+O `.env` não tem o `IMAGE_TAG`, por isso o `export` é necessário antes de qualquer `docker compose`.
+
+Para testar o `deploy.sh` no próprio computador, usar uma pasta temporária como `DEPLOY_DIR` e saber que o projeto Compose se chama `marazul`, o mesmo da stack de desenvolvimento: o `--reset` apaga também a base de dados de desenvolvimento. Para voltar a instalar a versão atual à mão: `scripts/deploy.sh --current`. Para instalar outra versão, é preferível voltar a correr («Re-run») a execução do CD dessa versão no Actions, que faz o login no GHCR (os pacotes são privados) e fica registado.
 
 ## 7. Se o deploy falhar
 
@@ -145,11 +149,12 @@ A VM tem 3,7 GB de memória, 2 CPUs e disco partilhado (o professor pediu uso mo
 1. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens da versão anterior (o `.env` e os ficheiros do compose ficam os novos) e o CD fica vermelho. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
 2. **Migrações:** compatíveis com a versão anterior (secção 7).
 3. **Configuração nova:** nos três sítios da secção 3.
-4. **Só o nginx está aberto.** Rotas novas do backend fora de `/api`, `/actuator`, `/v3/api-docs`, `/swagger-ui` e `/gbfs` têm de entrar no `frontend/nginx.conf`. Publicar uma porta nova faz o CI falhar.
-5. **A VM é HTTP.** O que o browser só permite em HTTPS não funciona lá (área de transferência, geolocalização, service workers, cookies `Secure`). Para testar antes do merge, abrir a stack local pelo IP da rede (`http://192.168.…`), não pelo `localhost`.
-6. **Dados da demo:** «Repor dados da demo» nos casos da secção 5.
-7. **Memória:** o que se acrescentar tem de caber na VM (secção 8).
-8. **Segurança do runner:** as regras da secção 4.
+4. **O teste de fumo usa `/api/telemetry/vehicles/B-01` sem login.** Se essa rota deixar de ser pública, o `scripts/smoke.sh` tem de mudar na mesma altura; senão o CI e todos os deploys falham.
+5. **Só o nginx está aberto.** Rotas novas do backend fora de `/api`, `/actuator`, `/v3/api-docs`, `/swagger-ui` e `/gbfs` têm de entrar no `frontend/nginx.conf`. Publicar uma porta nova faz o CI falhar.
+6. **A VM é HTTP.** O que o browser só permite em HTTPS não funciona lá (área de transferência, geolocalização, service workers, cookies `Secure`). Para testar antes do merge, abrir a stack local pelo IP da rede (`http://192.168.…`), não pelo `localhost`.
+7. **Dados da demo:** «Repor dados da demo» nos casos da secção 5.
+8. **Memória:** o que se acrescentar tem de caber na VM (secção 8).
+9. **Segurança do runner:** as regras da secção 4.
 
 | Quem | O quê |
 | :- | :- |
