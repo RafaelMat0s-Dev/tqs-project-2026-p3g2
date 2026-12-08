@@ -1,0 +1,38 @@
+x-production: &production
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *production
+    ports: !reset []
+
+  mosquitto:
+    <<: *production
+    ports: !reset []
+
+  backend:
+    <<: *production
+    build: !reset null
+    image: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/backend:${IMAGE_TAG:?IMAGE_TAG em falta}
+    mem_limit: 1g
+    environment:
+      MARAZUL_PAYMENT_SIMULATED: "true"
+      MARAZUL_SECURITY_COOKIE_SECURE: "false"
+
+  simulator:
+    <<: *production
+    build: !reset null
+    image: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/simulator:${IMAGE_TAG:?IMAGE_TAG em falta}
+    ports: !reset []
+
+  frontend:
+    <<: *production
+    build: !reset null
+    image: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/frontend:${IMAGE_TAG:?IMAGE_TAG em falta}
+    ports: !override
+      - "80:80"

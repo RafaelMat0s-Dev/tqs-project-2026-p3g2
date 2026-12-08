@@ -135,6 +135,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
+      - name: Check production compose
+        run: scripts/check-prod-compose.sh
       - name: docker compose up (the whole application with one command)
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Smoke test through nginx
