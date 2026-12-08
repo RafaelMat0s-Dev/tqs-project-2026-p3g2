@@ -1,0 +1,134 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reset_demo:
+        description: Repor dados da demo (apaga a base de dados)
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  REGISTRY: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2
+
+jobs:
+  publish:
+    name: publish
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend, simulator]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
+            ${{ env.REGISTRY }}/${{ matrix.service }}:latest
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    name: deploy
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, marazul-vm]
+    environment:
+      name: production
+      url: http://deti-tqs-14.ua.pt
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_DIR: /opt/marazul
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - name: Check secrets and write .env
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          CODE_PEPPER: ${{ secrets.CODE_PEPPER }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MARAZUL_SECURITY_JWT_SECRET: ${{ secrets.MARAZUL_SECURITY_JWT_SECRET }}
+          MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL }}
+          MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD }}
+        run: |
+          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD"
+          failed=0
+          for name in $secrets; do
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "::error::Secret $name is empty"
+              failed=1
+            elif [[ "$value" == *"'"* || "$value" == *$'\n'* ]]; then
+              echo "::error::Secret $name has a single quote or a line break"
+              failed=1
+            fi
+          done
+          for name in CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET; do
+            value="${!name}"
+            if [ "${#value}" -lt 32 ]; then
+              echo "::error::Secret $name must have at least 32 characters"
+              failed=1
+            fi
+          done
+          [ "$failed" -eq 0 ] || exit 1
+
+          mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
+          cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
+          rm -rf "$DEPLOY_DIR/infra/mosquitto"
+          cp -r infra/mosquitto "$DEPLOY_DIR/infra/"
+          cp scripts/smoke.sh scripts/deploy.sh "$DEPLOY_DIR/scripts/"
+
+          umask 077
+          {
+            for name in $secrets; do
+              printf "%s='%s'\n" "$name" "${!name}"
+            done
+            echo "SPRING_PROFILES_ACTIVE='prod,demo'"
+          } > "$DEPLOY_DIR/.env.new"
+          mv "$DEPLOY_DIR/.env.new" "$DEPLOY_DIR/.env"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy
+        env:
+          RESET: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_demo }}
+        run: |
+          if [ "$RESET" = "true" ]; then
+            scripts/deploy.sh "$SHA" --reset
+          else
+            scripts/deploy.sh "$SHA"
+          fi
