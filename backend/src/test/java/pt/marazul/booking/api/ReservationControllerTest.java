@@ -11,10 +11,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pt.marazul.booking.application.BookingMetrics;
 import pt.marazul.booking.application.BookingTermsPort;
 import pt.marazul.booking.application.DepositPort;
 import pt.marazul.booking.application.DepositRefused;
 import pt.marazul.booking.application.GuestEligibilityPort;
+import pt.marazul.booking.application.ReservationActivationService;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.application.VehicleRepository;
@@ -30,6 +32,7 @@ import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.support.FixedContractFacade;
+import pt.marazul.support.NoOpBookingMetrics;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -47,6 +50,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -54,7 +58,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ReservationController.class)
-@Import({SecurityConfiguration.class, ReservationService.class, InMemoryVehicleRepository.class, InMemoryReservationRepository.class,
+@Import({SecurityConfiguration.class, ReservationService.class, ReservationActivationService.class, InMemoryVehicleRepository.class, InMemoryReservationRepository.class,
         FixedContractFacade.class, ContractMinimumBatteryAdapter.class, ReservationControllerTest.FixedTime.class})
 class ReservationControllerTest {
     private static final Instant NOW = Instant.parse("2026-11-20T09:00:00Z");
@@ -63,6 +67,7 @@ class ReservationControllerTest {
             new BookingTermsPort.BookingTerms(25, Duration.ofMinutes(15), Duration.ofMinutes(240), 2500, 1);
     private static final java.util.concurrent.atomic.AtomicReference<BookingTermsPort.BookingTerms> TERMS =
             new java.util.concurrent.atomic.AtomicReference<>(CONTRACT_TERMS);
+    private static final Instant TOMORROW_10H = Instant.parse("2026-11-21T10:00:00Z");
     private static final String RUI_TOKEN = "Bearer sessao-do-rui";
 
     /** Relógio fixo no passado e termos do contrato (25 %, 15 min, 240 min, 25 €). */
@@ -71,6 +76,11 @@ class ReservationControllerTest {
         @Bean
         Clock clock() {
             return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+
+        @Bean
+        BookingMetrics bookingMetrics() {
+            return new NoOpBookingMetrics();
         }
 
         @Bean
@@ -293,6 +303,7 @@ class ReservationControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:nao-encontrado"))
                 .andExpect(jsonPath("$.detail").value("Reserva não encontrada."));
     }
 
@@ -358,5 +369,136 @@ class ReservationControllerTest {
         mvc.perform(get("/api/bookings/terms").header(AUTHORIZATION, MARTA_TOKEN))
                 .andExpect(jsonPath("$.id").doesNotExist())
                 .andExpect(jsonPath("$.depositCents").value(2500));
+    }
+
+    private String scheduledBody(Instant startsAt) {
+        return "{\"vehicleId\":\"%s\",\"startsAt\":\"%s\"}".formatted(vehicleId, startsAt);
+    }
+
+    private UUID bookedByMarta() throws Exception {
+        String response = book(MARTA_TOKEN, scheduledBody(TOMORROW_10H)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return UUID.fromString(com.jayway.jsonpath.JsonPath.read(response, "$.id"));
+    }
+
+    @Test
+    void aScheduledBookingIs201KeepsTheRequestedStartAndExposesTheHubWithoutACancellation() throws Exception {
+        book(MARTA_TOKEN, scheduledBody(TOMORROW_10H))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("RESERVED"))
+                .andExpect(jsonPath("$.hubId").value("hotel-alvina-mar"))
+                .andExpect(jsonPath("$.vehicleCode").value("B-17"))
+                .andExpect(jsonPath("$.startsAt").value("2026-11-21T10:00:00Z"))
+                .andExpect(jsonPath("$.expiresAt").value("2026-11-21T10:15:00Z"))
+                .andExpect(jsonPath("$.endsAt").value("2026-11-21T14:00:00Z"))
+                .andExpect(jsonPath("$.cancelledAt").doesNotExist())
+                .andExpect(jsonPath("$.pickupClosesAt").doesNotExist());
+        verify(eligibility).assertCanReserve(marta.toString(), TOMORROW_10H);
+    }
+
+    @Test
+    void aStartThatIsNotInTheFutureIs400WithTheInvalidRequestTypeAndNeverPreAuthorizes() throws Exception {
+        book(MARTA_TOKEN, scheduledBody(NOW))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:pedido-invalido"))
+                .andExpect(jsonPath("$.detail").value("A hora de início tem de ser no futuro."));
+
+        verify(deposit, never()).preAuthorize(any(), anyLong(), any());
+    }
+
+    @Test
+    void aScheduledBookingOverlappingAnotherIs409WithBr7UntilTheMaximumDurationEnds() throws Exception {
+        book(MARTA_TOKEN, scheduledBody(TOMORROW_10H)).andExpect(status().isCreated());
+
+        book(RUI_TOKEN, scheduledBody(TOMORROW_10H.plus(Duration.ofMinutes(239))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.rule").value("BR7"))
+                .andExpect(jsonPath("$.detail").value("A bicicleta já está reservada nesse período."));
+        book(RUI_TOKEN, scheduledBody(TOMORROW_10H.plus(Duration.ofMinutes(240)))).andExpect(status().isCreated());
+    }
+
+    @Test
+    void mineListsOnlyTheCallersReservations() throws Exception {
+        book(MARTA_TOKEN, scheduledBody(TOMORROW_10H)).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/bookings/mine").header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].vehicleCode").value("B-17"))
+                .andExpect(jsonPath("$[0].hubId").value("hotel-alvina-mar"));
+        mvc.perform(get("/api/bookings/mine").header(AUTHORIZATION, RUI_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void mineWithoutATokenIs401AndForStaffIs403() throws Exception {
+        mvc.perform(get("/api/bookings/mine")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/bookings/mine").with(user("rui.sampaio").roles("COORDINATOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theOwnerCancelsAndTheDepositIsReleasedAndTheReservationLeavesMine() throws Exception {
+        UUID id = bookedByMarta();
+
+        mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelledAt").value("2026-11-20T09:00:00Z"));
+
+        verify(deposit).release("sim_1");
+        mvc.perform(get("/api/bookings/mine").header(AUTHORIZATION, MARTA_TOKEN)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void anotherGuestCancellingIs403AsProblemDetailsAndNothingIsReleased() throws Exception {
+        UUID id = bookedByMarta();
+
+        mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, RUI_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:acesso-negado"))
+                .andExpect(jsonPath("$.detail").value("Esta reserva pertence a outro hóspede."));
+
+        verify(deposit, never()).release(any());
+    }
+
+    @Test
+    void cancellingAnUnknownReservationIs404() throws Exception {
+        mvc.perform(delete("/api/bookings/{id}", UUID.randomUUID()).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Reserva não encontrada."));
+    }
+
+    @Test
+    void cancellingTwiceIs409WithTheLifecycleRuleAndReleasesTheDepositOnce() throws Exception {
+        UUID id = bookedByMarta();
+        mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN)).andExpect(status().isOk());
+
+        mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.rule").value("RESERVATION_LIFECYCLE"))
+                .andExpect(jsonPath("$.detail").value("Só é possível cancelar uma reserva que ainda não foi levantada e está dentro do prazo."));
+
+        verify(deposit, org.mockito.Mockito.times(1)).release("sim_1");
+    }
+
+    @Test
+    void cancellingAnImmediateReservationBeforeTheUnlockIs200() throws Exception {
+        bookVehicle(MARTA_TOKEN).andExpect(status().isCreated());
+        UUID id = reservations.findForGuest(marta.toString()).getFirst().id();
+
+        mvc.perform(delete("/api/bookings/{id}", id).with(csrf()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancellingWithoutATokenIs401AndForStaffIs403() throws Exception {
+        mvc.perform(delete("/api/bookings/{id}", UUID.randomUUID()).with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/bookings/{id}", UUID.randomUUID()).with(csrf()).with(user("rui.sampaio").roles("COORDINATOR")))
+                .andExpect(status().isForbidden());
     }
 }

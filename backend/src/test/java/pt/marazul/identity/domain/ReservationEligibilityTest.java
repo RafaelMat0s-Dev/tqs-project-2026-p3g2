@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
 
@@ -39,6 +40,22 @@ class ReservationEligibilityTest {
                 Instant.parse("2026-12-05T13:00:01Z"), LISBON, GRACE))
                 .isInstanceOf(IdentityRuleViolation.class)
                 .satisfies(e -> assertThat(((IdentityRuleViolation) e).rule()).isEqualTo("BR13"));
+    }
+
+    @ParameterizedTest(name = "check-out amanhã às 11h00, reserva para as {0}: aceite = {1}")
+    @CsvSource({"13:00, true", "13:01, false", "13:30, false"})
+    void br13ToleranceAfterCheckoutTomorrowAt11(String startTime, boolean accepted) {
+        LocalDate tomorrow = LocalDate.of(2026, 12, 11);
+        Stay endingTomorrow = new Stay(UUID.randomUUID(), "ref", Instant.parse("2026-12-09T15:00:00Z"),
+                tomorrow.atTime(11, 0).atZone(LISBON).toInstant());
+        Guest marta = new Guest(UUID.randomUUID(), endingTomorrow.id(), "r", "Marta", LocalDate.parse("1990-01-01"), "h", null, null);
+        Instant start = tomorrow.atTime(LocalTime.parse(startTime)).atZone(LISBON).toInstant();
+        var call = assertThatCode(() -> ReservationEligibility.check(endingTomorrow, marta, policy, start, LISBON, GRACE));
+        if (accepted) {
+            call.doesNotThrowAnyException();
+        } else {
+            call.isInstanceOfSatisfying(IdentityRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR13"));
+        }
     }
 
     @ParameterizedTest(name = "nascido a {0}, autorizado={1}, elegível={2}")

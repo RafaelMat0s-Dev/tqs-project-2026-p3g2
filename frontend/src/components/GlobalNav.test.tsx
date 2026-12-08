@@ -93,3 +93,23 @@ describe("GlobalNav", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("GlobalNav com a sessão do hóspede", () => {
+  it("mostra As minhas reservas quando o hóspede entrou", () => {
+    sessionStorage.clear();
+    saveSession({ token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" });
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.getByRole("link", { name: "As minhas reservas" })).toHaveAttribute("href", "/reservas");
+    sessionStorage.clear();
+  });
+
+  it("não mostra As minhas reservas sem sessão de hóspede", () => {
+    sessionStorage.clear();
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.queryByRole("link", { name: "As minhas reservas" })).not.toBeInTheDocument();
+  });
+});
