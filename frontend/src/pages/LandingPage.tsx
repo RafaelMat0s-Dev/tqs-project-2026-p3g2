@@ -4,7 +4,7 @@ import { apiFetch } from "../api/client";
 import { HeroBike, RoleIcon } from "../components/Art";
 import { readSession } from "../auth/session";
 import { MyStaySection } from "../components/MyStaySection";
-import { HUBS } from "../data/hubs";
+import { DEFAULT_HUBS, useHubs } from "../data/hubs";
 import { useStaffSession } from "../session/StaffSession";
 
 type ApiState = "a verificar" | "disponível" | "indisponível";
@@ -54,7 +54,9 @@ const ROLES = [
 export function LandingPage() {
   const { session } = useStaffSession();
   const [apiState, setApiState] = useState<ApiState>("a verificar");
-  const [hub, setHub] = useState(HUBS[0].code);
+  const [hub, setHub] = useState(DEFAULT_HUBS[0].code);
+  const hubs = useHubs();
+  const selectedHub = hubs.some((option) => option.code === hub) ? hub : hubs[0].code;
   const navigate = useNavigate();
   const { hash } = useLocation();
   const guest = readSession();
@@ -77,7 +79,7 @@ export function LandingPage() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void navigate(`/hubs/${hub}/bicicletas`);
+    void navigate(`/hubs/${selectedHub}/bicicletas`);
   }
 
   const signedIn = session.status === "signed-in";
@@ -207,8 +209,8 @@ export function LandingPage() {
               <p>Veja as bicicletas com carga que pode reservar agora.</p>
               <div className="field">
                 <label htmlFor="hub">Onde está?</label>
-                <select id="hub" value={hub} onChange={(event) => setHub(event.target.value)}>
-                  {HUBS.map((option) => (
+                <select id="hub" value={selectedHub} onChange={(event) => setHub(event.target.value)}>
+                  {hubs.map((option) => (
                     <option key={option.code} value={option.code}>
                       {option.name}
                     </option>
@@ -218,7 +220,7 @@ export function LandingPage() {
               <button type="submit">Ver bicicletas</button>
             </form>
             <ul className="hub-list" aria-label="Hubs do Grupo Costa Alvina">
-              {HUBS.map((option) => (
+              {hubs.map((option) => (
                 <li key={option.code} className="hub-card">
                   <Link to={`/hubs/${option.code}/bicicletas`}>{option.name}</Link>
                   <span>Ver as bicicletas disponíveis</span>

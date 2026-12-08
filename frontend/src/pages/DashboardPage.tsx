@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { type FleetVehicle, listFleet, STATUS_LABELS, type VehicleStatus } from "../api/fleet";
 import { getContract } from "../api/contract";
 import { ROLE_LABELS, type StaffAccount, type StaffRole } from "../api/staff";
-import { hubName } from "../data/hubs";
+import { hubName, useHubs } from "../data/hubs";
 
 interface Shortcut {
   title: string;
@@ -78,6 +78,7 @@ type FleetState =
 
 function FleetSummary() {
   const [state, setState] = useState<FleetState>({ kind: "loading" });
+  const hubs = useHubs();
 
   useEffect(() => {
     let active = true;
@@ -132,7 +133,7 @@ function FleetSummary() {
             {lowBattery.map((vehicle) => (
               <li key={vehicle.id}>
                 <strong>{vehicle.code}</strong> {vehicle.batteryPercentage ?? 0} % ·{" "}
-                {hubName(vehicle.baseHubCode)}
+                {hubName(vehicle.baseHubCode, hubs)}
               </li>
             ))}
           </ul>
