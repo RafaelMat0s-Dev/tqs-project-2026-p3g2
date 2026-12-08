@@ -11,6 +11,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { FleetPage } from "./pages/FleetPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MetricsPage } from "./pages/MetricsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ReservationPage } from "./pages/ReservationPage";
 import { ReservePage } from "./pages/ReservePage";
@@ -88,6 +89,15 @@ export function App() {
               element={staffOnly(
                 () => (
                   <ContractPage />
+                ),
+                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
+              path="/painel/metricas"
+              element={staffOnly(
+                () => (
+                  <MetricsPage />
                 ),
                 ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
               )}
