@@ -4,7 +4,7 @@ import { apiFetch } from "../api/client";
 import { HeroBike, RoleIcon } from "../components/Art";
 import { readSession } from "../auth/session";
 import { MyStaySection } from "../components/MyStaySection";
-import { DEFAULT_HUBS, useHubs } from "../data/hubs";
+import { HUBS, useHubs } from "../data/hubs";
 import { useStaffSession } from "../session/StaffSession";
 
 type ApiState = "a verificar" | "disponível" | "indisponível";
@@ -54,7 +54,7 @@ const ROLES = [
 export function LandingPage() {
   const { session } = useStaffSession();
   const [apiState, setApiState] = useState<ApiState>("a verificar");
-  const [hub, setHub] = useState(DEFAULT_HUBS[0].code);
+  const [hub, setHub] = useState(HUBS[0].code);
   const hubs = useHubs();
   const selectedHub = hubs.some((option) => option.code === hub) ? hub : hubs[0].code;
   const navigate = useNavigate();
