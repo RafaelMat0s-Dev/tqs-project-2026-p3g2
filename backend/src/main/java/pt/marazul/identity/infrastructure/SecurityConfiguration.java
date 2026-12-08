@@ -21,6 +21,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import java.util.Arrays;
+import java.util.stream.Stream;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import pt.marazul.identity.application.GuestLoginService;
@@ -46,6 +47,8 @@ public class SecurityConfiguration {
     static final String[] GUEST_BEARER_ENDPOINTS = {"/api/guests/**"};
 
     static final String[] GUEST_SEARCH_ENDPOINTS = {"/api/hubs/*/vehicles", "/api/hubs/*/percurso"};
+
+    static final String GUEST_NETWORK_ENDPOINT = "/api/locations";
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
             "/api/bookings", "/api/bookings/**", "/api/trips", "/api/trips/**", "/api/telemetry/**"
@@ -90,9 +93,9 @@ public class SecurityConfiguration {
                                 "O utilizador autenticado não tem permissão para aceder a este recurso.",
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
                 .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin,
-                        new OrRequestMatcher(Arrays.stream(GUEST_SEARCH_ENDPOINTS).map(path ->
-                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path))
+                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin, new OrRequestMatcher(
+                        Stream.concat(Arrays.stream(GUEST_SEARCH_ENDPOINTS), Stream.of(GUEST_NETWORK_ENDPOINT))
+                                .map(path -> PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path))
                                 .toArray(RequestMatcher[]::new))),
                         JwtAuthenticationFilter.class);
         return http.build();
