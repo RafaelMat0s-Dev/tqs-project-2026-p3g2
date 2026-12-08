@@ -51,6 +51,10 @@ public class FleetApi {
         return VehicleView.of(service.sendToMaintenance(id));
     }
 
+    public VehicleView takeOutOfService(UUID id) {
+        return VehicleView.of(service.takeOutOfService(id));
+    }
+
     public VehicleView completeMaintenance(UUID id) {
         return VehicleView.of(service.completeMaintenance(id));
     }

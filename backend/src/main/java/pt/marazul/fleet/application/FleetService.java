@@ -56,7 +56,26 @@ public class FleetService {
     }
 
     public Vehicle endTrip(UUID id) {
-        return moveTo(id, VehicleOperation.END_TRIP);
+        Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+        vehicle.apply(VehicleOperation.END_TRIP);
+        if (!vehicles.finishTrip(id)) {
+            throw stateChanged(vehicle);
+        }
+        return vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+    }
+
+    public Vehicle takeOutOfService(UUID id) {
+        Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+        if (vehicle.status() == VehicleStatus.MAINTENANCE) {
+            return vehicle;
+        }
+        if (vehicle.status() == VehicleStatus.IN_USE) {
+            if (!vehicles.markMaintenancePending(id)) {
+                throw stateChanged(vehicle);
+            }
+            return vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+        }
+        return moveTo(id, VehicleOperation.SEND_TO_MAINTENANCE);
     }
 
     public Vehicle sendToMaintenance(UUID id) {
@@ -109,9 +128,13 @@ public class FleetService {
         Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
         vehicle.apply(operation);
         if (!vehicles.changeStatus(id, vehicle.status(), operation.target())) {
-            throw new BusinessRuleConflict("VEHICLE_STATE_CHANGED",
-                    "O estado do veículo " + vehicle.code() + " mudou entretanto; repita a operação.");
+            throw stateChanged(vehicle);
         }
         return vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+    }
+
+    private static BusinessRuleConflict stateChanged(Vehicle vehicle) {
+        return new BusinessRuleConflict("VEHICLE_STATE_CHANGED",
+                "O estado do veículo " + vehicle.code() + " mudou entretanto; repita a operação.");
     }
 }

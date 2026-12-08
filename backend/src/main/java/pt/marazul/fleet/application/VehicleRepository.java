@@ -23,5 +23,9 @@ public interface VehicleRepository {
 
     boolean changeStatus(UUID id, VehicleStatus from, VehicleStatus to);
 
+    boolean markMaintenancePending(UUID id);
+
+    boolean finishTrip(UUID id);
+
     boolean updateBatteryIfNewer(String code, int pct, Instant readingAt);
 }

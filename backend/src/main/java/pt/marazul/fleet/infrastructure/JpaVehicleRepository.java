@@ -49,6 +49,16 @@ public class JpaVehicleRepository implements VehicleRepository {
     }
 
     @Override
+    public boolean markMaintenancePending(UUID id) {
+        return jpa.markMaintenancePending(id) > 0;
+    }
+
+    @Override
+    public boolean finishTrip(UUID id) {
+        return jpa.finishTrip(id) > 0;
+    }
+
+    @Override
     public Optional<Vehicle> findById(UUID id) {
         return jpa.findById(id).map(FleetVehicleEntity::toDomain);
     }
