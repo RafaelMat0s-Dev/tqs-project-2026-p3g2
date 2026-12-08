@@ -20,7 +20,7 @@ Funcionalidade: Desbloqueio na janela de levantamento
     E o campo "rule" da resposta é "BR6"
     E a reserva passa a "Expirada"
 
-  @BR6
+  @TEST_SCRUM-322 @BR6
   Cenário: Desbloqueio um segundo antes de a janela abrir
     Dado uma reserva da Marta que começa às 15h02
     Quando a Marta desbloqueia às 15h01 e 59 s
