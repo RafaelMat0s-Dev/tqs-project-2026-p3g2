@@ -47,6 +47,10 @@ public record Vehicle(UUID id, String code, String type, String baseHubCode, Veh
         return new Vehicle(id, code, type, baseHubCode, status, percentage, readingAt);
     }
 
+    public boolean hasLowBattery(int minimumBatteryPercentage) {
+        return batteryPercentage != null && batteryPercentage < minimumBatteryPercentage;
+    }
+
     private static void requireText(String value, int max, String name) {
         if (value == null || value.isBlank() || value.length() > max) {
             throw new IllegalArgumentException("Valor inválido para " + name);

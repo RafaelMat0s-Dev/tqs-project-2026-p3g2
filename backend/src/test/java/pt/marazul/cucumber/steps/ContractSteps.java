@@ -19,6 +19,7 @@ public class ContractSteps {
     private static final Map<String, StaffRole> ROLES = Map.of(
             "administradora", StaffRole.ADMINISTRATOR,
             "operador", StaffRole.COORDINATOR,
+            "técnica", StaffRole.TECHNICIAN,
             "gestora do cliente", StaffRole.CLIENT_MANAGER);
     private static final IntFunction<String> EUROS = cents -> String.format("%d,%02d €", cents / 100, cents % 100);
     private static final IntFunction<String> MINUTES = minutes -> minutes + " min";

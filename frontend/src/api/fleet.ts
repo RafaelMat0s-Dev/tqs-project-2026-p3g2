@@ -24,3 +24,35 @@ export const STATUS_LABELS: Record<VehicleStatus, string> = {
 export function listFleet(): Promise<FleetVehicle[]> {
   return apiFetch<FleetVehicle[]>("/api/vehicles");
 }
+
+export const STATUS_ORDER: VehicleStatus[] = [
+  "AVAILABLE",
+  "RESERVED",
+  "IN_USE",
+  "MAINTENANCE",
+  "DISABLED",
+  "RETIRED",
+];
+
+export const STATUS_NAMES: Record<VehicleStatus, string> = {
+  AVAILABLE: "Disponível",
+  RESERVED: "Reservada",
+  IN_USE: "Em uso",
+  MAINTENANCE: "Em manutenção",
+  DISABLED: "Inativa",
+  RETIRED: "Abatida",
+};
+
+interface LowBatteryThreshold {
+  minimumBatteryPercentage: number;
+}
+
+export function getLowBatteryThreshold(): Promise<number> {
+  return apiFetch<LowBatteryThreshold>("/api/vehicles/low-battery-threshold").then(
+    (threshold) => threshold.minimumBatteryPercentage,
+  );
+}
+
+export function isLowBattery(vehicle: Pick<FleetVehicle, "batteryPercentage">, minimum: number): boolean {
+  return vehicle.batteryPercentage !== null && vehicle.batteryPercentage < minimum;
+}

@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { type FleetVehicle, listFleet, STATUS_LABELS, type VehicleStatus } from "../api/fleet";
-import { getContract } from "../api/contract";
+import {
+  type FleetVehicle,
+  getLowBatteryThreshold,
+  listFleet,
+  STATUS_LABELS,
+  type VehicleStatus,
+} from "../api/fleet";
 import { ROLE_LABELS, type StaffAccount, type StaffRole } from "../api/staff";
 import { hubName, useHubs } from "../data/hubs";
 
@@ -26,10 +31,14 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
     { title: "Importar estadias", description: "Chega com a US-E1-02." },
   ],
   COORDINATOR: [
+    { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
     { title: "Contrato", description: "Valores em vigor para encargos e prazos.", to: "/painel/contrato" },
     { title: "Bilhetes de manutenção", description: "Chega com a US-E10-01." },
   ],
-  TECHNICIAN: [{ title: "Os meus bilhetes", description: "Chega com a US-E10-02." }],
+  TECHNICIAN: [
+    { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
+    { title: "Os meus bilhetes", description: "Chega com a US-E10-02." },
+  ],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },
     { title: "Indicadores", description: "Chega com a US-E11-01." },
@@ -82,10 +91,10 @@ function FleetSummary() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listFleet(), getContract()])
-      .then(([vehicles, contract]) => {
+    Promise.all([listFleet(), getLowBatteryThreshold()])
+      .then(([vehicles, minimum]) => {
         if (active) {
-          setState({ kind: "loaded", vehicles, minimum: contract.minimumBatteryPercentage });
+          setState({ kind: "loaded", vehicles, minimum });
         }
       })
       .catch(() => active && setState({ kind: "failed" }));

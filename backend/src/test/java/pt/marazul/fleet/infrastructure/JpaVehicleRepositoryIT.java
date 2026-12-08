@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -305,5 +306,40 @@ class JpaVehicleRepositoryIT {
         assertThat(repository.list(Optional.of(VehicleStatus.DISABLED), Optional.of("sao-bras")))
                 .extracting(Vehicle::id).containsExactly(b19.id());
         assertThat(repository.list(Optional.of(VehicleStatus.RETIRED), Optional.empty())).isEmpty();
+    }
+
+    @Test
+    void countByStatusGroupsVehiclesAndOmitsStatusesWithoutVehicles() {
+        Vehicle b17 = registered("B-17", "sao-bras");
+        Vehicle b18 = registered("B-18", "praia-da-ribeira");
+        registered("B-19", "sao-bras");
+        repository.changeStatus(b17.id(), VehicleStatus.DISABLED, VehicleStatus.AVAILABLE);
+        repository.changeStatus(b18.id(), VehicleStatus.DISABLED, VehicleStatus.AVAILABLE);
+
+        var counts = repository.countByStatus();
+
+        assertThat(counts).containsEntry(VehicleStatus.AVAILABLE, 2L).containsEntry(VehicleStatus.DISABLED, 1L);
+        assertThat(counts.getOrDefault(VehicleStatus.RETIRED, 0L)).isZero();
+    }
+
+    @Test
+    void countByStatusOfAnEmptyFleetIsEmpty() {
+        assertThat(repository.countByStatus()).isEmpty();
+    }
+
+    @ParameterizedTest(name = "bateria {0} %, mínimo 25: {1} baixa")
+    @CsvSource({"24,1", "25,0", "26,0", "0,1"})
+    void countBelowBatteryUsesAStrictBoundary(int battery, long expected) {
+        registered("B-17", "sao-bras");
+        repository.updateBatteryIfNewer("B-17", battery, T);
+
+        assertThat(repository.countBelowBattery(25)).isEqualTo(expected);
+    }
+
+    @Test
+    void countBelowBatteryIgnoresVehiclesWithoutReading() {
+        registered("B-17", "sao-bras");
+
+        assertThat(repository.countBelowBattery(25)).isZero();
     }
 }
