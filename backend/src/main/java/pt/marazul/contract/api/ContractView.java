@@ -16,8 +16,8 @@ public record ContractView(
         int surchargeToleranceMinutes,
         int surchargeCapCents,
         int slaCriticalHours,
-        int slaHighHours,
         int slaNormalHours,
+        int slaPlannedHours,
         int minimumBatteryPercentage,
         int pickupWindowMinutes,
         int maxDurationMinutes,
@@ -32,7 +32,7 @@ public record ContractView(
         return new ContractView(version.number(), version.effectiveFrom(), terms.unlockFeeCents(),
                 terms.perMinuteCents(), terms.depositCents(), terms.surchargePerMinuteCents(),
                 terms.surchargeToleranceMinutes(), terms.surchargeCapCents(), terms.slaCriticalHours(),
-                terms.slaHighHours(), terms.slaNormalHours(), terms.minimumBatteryPercentage(),
+                terms.slaNormalHours(), terms.slaPlannedHours(), terms.minimumBatteryPercentage(),
                 terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                 terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(),
                 terms.autonomyMarginTenthsPp());

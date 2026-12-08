@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../api/client";
 import {
   createStaff,
@@ -62,74 +63,92 @@ export function StaffAccountsPage({ account }: { account: StaffAccount }) {
 
   return (
     <>
-      <p className="eyebrow">Administração</p>
-      <h1>Contas de staff</h1>
+      <Link to="/painel" className="back">
+        Voltar ao painel
+      </Link>
+      <div className="page-head">
+        <p className="eyebrow">Administração</p>
+        <h1 className="page-title">Contas de staff</h1>
+        <p className="lead">Cada pessoa entra com o seu email e vê só o que o papel permite.</p>
+      </div>
       {message && (
         <p
           role={message.kind === "ok" ? "status" : "alert"}
-          className={message.kind === "ok" ? "form-ok" : "form-error"}
+          className={`notice ${message.kind === "ok" ? "form-ok" : "form-error"}`}
         >
           {message.text}
         </p>
       )}
-      <form
-        className="card form-grid"
-        aria-labelledby="nova-conta"
-        onSubmit={(event) => void handleCreate(event)}
-      >
+      <form className="panel" aria-labelledby="nova-conta" onSubmit={(event) => void handleCreate(event)}>
         <h2 id="nova-conta">Nova conta</h2>
-        <label htmlFor="nome">Nome</label>
-        <input
-          id="nome"
-          required
-          value={form.displayName}
-          onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-        />
-        <label htmlFor="novo-email">Email</label>
-        <input
-          id="novo-email"
-          type="email"
-          required
-          autoComplete="off"
-          value={form.email}
-          onChange={(event) => setForm({ ...form, email: event.target.value })}
-        />
-        <label htmlFor="papel">Papel</label>
-        <select
-          id="papel"
-          value={form.role}
-          onChange={(event) => setForm({ ...form, role: event.target.value as StaffRole })}
-        >
-          {STAFF_ROLES.map((role) => (
-            <option key={role} value={role}>
-              {ROLE_LABELS[role]}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="nova-palavra-passe">Palavra-passe inicial</label>
-        <input
-          id="nova-palavra-passe"
-          type="password"
-          required
-          minLength={12}
-          autoComplete="new-password"
-          aria-describedby="regra-palavra-passe"
-          value={form.password}
-          onChange={(event) => setForm({ ...form, password: event.target.value })}
-        />
-        <p id="regra-palavra-passe" className="hint">
-          Pelo menos 12 caracteres.
-        </p>
-        <button type="submit">Criar conta</button>
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="nome">Nome</label>
+            <input
+              id="nome"
+              required
+              value={form.displayName}
+              onChange={(event) => setForm({ ...form, displayName: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="novo-email">Email</label>
+            <input
+              id="novo-email"
+              type="email"
+              required
+              autoComplete="off"
+              value={form.email}
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="papel">Papel</label>
+            <select
+              id="papel"
+              value={form.role}
+              onChange={(event) => setForm({ ...form, role: event.target.value as StaffRole })}
+            >
+              {STAFF_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {ROLE_LABELS[role]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="nova-palavra-passe">Palavra-passe inicial</label>
+            <input
+              id="nova-palavra-passe"
+              type="password"
+              required
+              minLength={12}
+              autoComplete="new-password"
+              aria-describedby="regra-palavra-passe"
+              value={form.password}
+              onChange={(event) => setForm({ ...form, password: event.target.value })}
+            />
+            <p id="regra-palavra-passe" className="hint">
+              Pelo menos 12 caracteres.
+            </p>
+          </div>
+          <div className="form-actions">
+            <button type="submit">Criar conta</button>
+          </div>
+        </div>
       </form>
-      <section className="card" aria-labelledby="contas-titulo">
+      <section className="panel" aria-labelledby="contas-titulo">
         <h2 id="contas-titulo">Contas existentes</h2>
         {loadFailed && (
           <p role="alert" className="form-error">
             Não foi possível carregar as contas.
           </p>
         )}
-        {accounts === undefined && !loadFailed && <p role="status">A carregar as contas…</p>}
+        {accounts === undefined && !loadFailed && (
+          <p role="status" className="loading">
+            A carregar as contas…
+          </p>
+        )}
         {accounts && (
           <div className="table-wrap">
             <table>
@@ -150,12 +169,16 @@ export function StaffAccountsPage({ account }: { account: StaffAccount }) {
                     <td>{item.displayName}</td>
                     <td>{item.email}</td>
                     <td>{ROLE_LABELS[item.role]}</td>
-                    <td>{item.active ? "Ativa" : "Desativada"}</td>
+                    <td>
+                      <span className={item.active ? "badge" : "badge badge-off"}>
+                        {item.active ? "Ativa" : "Desativada"}
+                      </span>
+                    </td>
                     <td>
                       {item.active && item.id !== account.id && (
                         <button
                           type="button"
-                          className="button-secondary"
+                          className="button-small button-secondary"
                           onClick={() => void handleDeactivate(item)}
                           aria-label={`Desativar a conta de ${item.displayName}`}
                         >

@@ -180,7 +180,7 @@ class VehicleControllerTest {
 
     @Test
     void listWithoutFiltersReturnsAllViews() throws Exception {
-        when(fleet.list(Optional.empty(), Optional.empty()))
+        when(fleet.list(Optional.empty(), Optional.empty(), false))
                 .thenReturn(List.of(view(VehicleView.Status.DISABLED),
                         new VehicleView(UUID.randomUUID(), "B-18", "BICYCLE", "sao-bras",
                                 VehicleView.Status.AVAILABLE, 80, Instant.parse("2026-11-20T14:31:07Z"))));
@@ -194,13 +194,41 @@ class VehicleControllerTest {
 
     @Test
     void listPassesStatusAndHubFilters() throws Exception {
-        when(fleet.list(Optional.of(VehicleView.Status.AVAILABLE), Optional.of("sao-bras")))
+        when(fleet.list(Optional.of(VehicleView.Status.AVAILABLE), Optional.of("sao-bras"), false))
                 .thenReturn(List.of(view(VehicleView.Status.AVAILABLE)));
 
         mvc.perform(get("/api/vehicles").param("status", "AVAILABLE").param("hub", "sao-bras"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].status").value("AVAILABLE"));
+    }
+
+    @Test
+    void lowBatteryFilterIsPassedToTheFleet() throws Exception {
+        when(fleet.list(Optional.empty(), Optional.of("sao-bras"), true))
+                .thenReturn(List.of(new VehicleView(ID, "B-17", "E_BIKE", "sao-bras",
+                        VehicleView.Status.AVAILABLE, 24, Instant.parse("2026-11-20T14:31:07Z"))));
+
+        mvc.perform(get("/api/vehicles").param("hub", "sao-bras").param("lowBattery", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].batteryPercentage").value(24));
+    }
+
+    @Test
+    void invalidLowBatteryFilterIs400() throws Exception {
+        mvc.perform(get("/api/vehicles").param("lowBattery", "talvez")).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(fleet);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {25, 30})
+    void lowBatteryThresholdIsTheContractMinimum(int minimum) throws Exception {
+        when(fleet.lowBatteryThreshold()).thenReturn(minimum);
+
+        mvc.perform(get("/api/vehicles/low-battery-threshold")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimumBatteryPercentage").value(minimum));
     }
 
     @Test
@@ -215,6 +243,8 @@ class VehicleControllerTest {
         return new MockHttpServletRequestBuilder[] {
                 post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(BODY),
                 get("/api/vehicles"),
+                get("/api/vehicles").param("lowBattery", "true"),
+                get("/api/vehicles/low-battery-threshold"),
                 patch("/api/vehicles/" + ID + "/activate"),
                 patch("/api/vehicles/" + ID + "/deactivate"),
                 patch("/api/vehicles/" + ID + "/retire")};

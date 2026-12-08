@@ -57,10 +57,10 @@ Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um 
 Os códigos pessoais guardam-se só como HMAC com o `CODE_PEPPER`. Sem esse valor, o backend gera um pepper aleatório no arranque e os códigos das estadias já importadas deixam de funcionar ao reiniciar; com o perfil `prod` o arranque falha se faltar (`openssl rand -base64 32`). A importação de estadias (`POST /api/stays`) exige uma sessão de staff com o papel `ADMINISTRATOR`.
 ### Entrar para testar
 
-Sem sessão de hóspede, a aplicação redireciona para `/login`. O `docker compose up` arranca o backend com o perfil `demo`, que carrega os hóspedes e a frota de demonstração:
+A página inicial (`/`) é pública. Para ver as bicicletas de um hub o hóspede entra primeiro em `/login`; o staff entra em `/entrar`. O `docker compose up` arranca o backend com o perfil `demo`, que carrega os hóspedes e a frota de demonstração:
 
 1. Arranque com `docker compose up --build`.
-2. Abra http://localhost:5173 (redireciona para `/login`) e escreva um dos códigos:
+2. Abra http://localhost:5173, escolha um hub (ou abra `/login`) e escreva um dos códigos:
 
 | Código | Hóspede |
 | :- | :- |

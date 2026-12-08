@@ -12,8 +12,8 @@ public record ContractTerms(
         int surchargeToleranceMinutes,
         int surchargeCapCents,
         int slaCriticalHours,
-        int slaHighHours,
         int slaNormalHours,
+        int slaPlannedHours,
         int minimumBatteryPercentage,
         int pickupWindowMinutes,
         int maxDurationMinutes,
@@ -31,8 +31,8 @@ public record ContractTerms(
         require(surchargeToleranceMinutes >= 0, "BR11", "A tolerância da sobretaxa não pode ser negativa.");
         require(surchargeCapCents >= 0, "BR11", "O limite da sobretaxa não pode ser negativo.");
         require(slaCriticalHours >= 1, "BR15", "O prazo crítico tem de ter pelo menos 1 hora de operação.");
-        require(slaHighHours >= 1, "BR15", "O prazo alto tem de ter pelo menos 1 hora de operação.");
         require(slaNormalHours >= 1, "BR15", "O prazo normal tem de ter pelo menos 1 hora de operação.");
+        require(slaPlannedHours >= 1, "BR15", "O prazo planeado tem de ter pelo menos 1 hora de operação.");
         require(minimumBatteryPercentage >= 0 && minimumBatteryPercentage <= 100, "BR1",
                 "O mínimo de bateria tem de estar entre 0 % e 100 %.");
         require(pickupWindowMinutes >= 1, "BR6", "A janela de levantamento tem de ter pelo menos 1 minuto.");
