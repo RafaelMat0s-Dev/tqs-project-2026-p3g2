@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.EnumMap;
 import java.util.Optional;
 import java.util.UUID;
 import pt.marazul.fleet.domain.Vehicle;
@@ -57,6 +58,18 @@ public class InMemoryVehicles implements VehicleRepository {
             store.put(v.id(), updated);
             return updated != v;
         }).orElse(false);
+    }
+
+    @Override
+    public Map<VehicleStatus, Long> countByStatus() {
+        Map<VehicleStatus, Long> counts = new EnumMap<>(VehicleStatus.class);
+        store.values().forEach(v -> counts.merge(v.status(), 1L, Long::sum));
+        return counts;
+    }
+
+    @Override
+    public long countBelowBattery(int minimum) {
+        return store.values().stream().filter(v -> v.hasLowBattery(minimum)).count();
     }
 
     public Vehicle seed(String code, String hub, VehicleStatus status) {
