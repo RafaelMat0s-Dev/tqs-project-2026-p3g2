@@ -69,4 +69,22 @@ class EligibilityCalculatorTest {
         assertThatThrownBy(() -> EligibilityCalculator.isEligible(battery, 141, 150))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @ParameterizedTest(name = "{0} % com exigência 243: violada = {1}")
+    @CsvSource({"24, true", "25, false"})
+    void theReturnRequirementOf243IsBreachedBelow25Percent(int battery, boolean breached) {
+        assertThat(EligibilityCalculator.isBreached(battery, 243)).isEqualTo(breached);
+    }
+
+    @ParameterizedTest(name = "{0} % com exigência 150: violada = {1}")
+    @CsvSource({"14, true", "15, false"})
+    void theReturnRequirementOf150IsBreachedBelow15Percent(int battery, boolean breached) {
+        assertThat(EligibilityCalculator.isBreached(battery, 150)).isEqualTo(breached);
+    }
+
+    @ParameterizedTest(name = "{0} % com exigência 93: violada = {1}")
+    @CsvSource({"9, true", "10, false"})
+    void theReturnRequirementOf93IsBreachedBelow10Percent(int battery, boolean breached) {
+        assertThat(EligibilityCalculator.isBreached(battery, 93)).isEqualTo(breached);
+    }
 }
