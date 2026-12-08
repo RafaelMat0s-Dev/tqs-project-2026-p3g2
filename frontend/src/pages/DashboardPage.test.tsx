@@ -137,4 +137,50 @@ describe("DashboardPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar a frota.");
   });
+
+  it.each([
+    ["administradora", SOFIA],
+    ["coordenador", RUI],
+    ["gestora do cliente", HELENA],
+  ])("mostra o atalho das métricas técnicas a: %s", async (_name, account) => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+      },
+      account,
+    );
+    renderAt("/painel");
+
+    expect(await screen.findByRole("link", { name: "Métricas técnicas" })).toHaveAttribute(
+      "href",
+      "/painel/metricas",
+    );
+  });
+
+  it("o técnico não tem o atalho das métricas técnicas", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/contract": () => problem(403),
+      },
+      NIDIA,
+    );
+    renderAt("/painel");
+
+    await screen.findByRole("list", { name: "Frota por estado" });
+    expect(screen.queryByText("Métricas técnicas")).not.toBeInTheDocument();
+  });
+
+  it("a gestora mantém os indicadores como próximos, sem ligação", async () => {
+    fakeApi({}, HELENA);
+    renderAt("/painel");
+
+    await screen.findByRole("link", { name: "Métricas técnicas" });
+    expect(shortcuts().find((item) => item.textContent?.includes("Indicadores"))).toHaveTextContent(
+      "IndicadoresChega com a US-E11-01.Em breve",
+    );
+    expect(screen.queryByRole("link", { name: "Indicadores" })).not.toBeInTheDocument();
+  });
 });

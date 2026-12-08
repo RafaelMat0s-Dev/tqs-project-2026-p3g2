@@ -61,6 +61,7 @@ public class ContractController {
             @NotNull Integer slaPlannedHours,
             @NotNull Integer minimumBatteryPercentage,
             @NotNull Integer pickupWindowMinutes,
+            @NotNull Integer maxDurationMinutes,
             @NotNull Integer minimumAge,
             @NotNull Integer adultAge,
             @NotNull Integer consumptionHundredthsPerKm,
@@ -70,7 +71,7 @@ public class ContractController {
         ContractTerms toTerms() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaNormalHours, slaPlannedHours,
-                    minimumBatteryPercentage, pickupWindowMinutes, minimumAge, adultAge,
+                    minimumBatteryPercentage, pickupWindowMinutes, maxDurationMinutes, minimumAge, adultAge,
                     consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp);
         }
     }

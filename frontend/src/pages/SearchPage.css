@@ -44,3 +44,14 @@
 .search-charge {
   font-weight: 600;
 }
+.search-item button {
+  margin-left: auto;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--color-surface, #ffffff);
+  background: var(--color-primary, #065a63);
+  cursor: pointer;
+}

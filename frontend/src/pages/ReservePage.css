@@ -1,0 +1,47 @@
+.reserve-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--color-surface, #ffffff);
+  box-shadow: 0 1rem 3rem rgba(18, 48, 71, 0.12);
+}
+.reserve-link {
+  justify-self: start;
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  color: var(--color-surface, #ffffff);
+  background: var(--color-primary, #065a63);
+  text-decoration: none;
+}
+.reserve-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.reserve-actions button {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--color-surface, #ffffff);
+  background: var(--color-primary, #065a63);
+  cursor: pointer;
+}
+.reserve-actions button.reserve-back {
+  color: var(--color-text, #123047);
+  background: transparent;
+  border: 1px solid var(--color-text, #123047);
+}
+.reserve-actions button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.reserve-error {
+  margin: 0;
+  color: #9b1c1c;
+  font-weight: 600;
+}

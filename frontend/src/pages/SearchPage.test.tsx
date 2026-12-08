@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { searchHubVehicles } from "../api/vehicles";
@@ -47,8 +47,8 @@ describe("SearchPage", () => {
       "listitem",
     );
     expect(items.map((item) => item.textContent)).toEqual([
-      "B-30De cargaBateria 90 %",
-      "B-17ElétricaBateria 25 %",
+      "B-30De cargaBateria 90 %Reservar",
+      "B-17ElétricaBateria 25 %Reservar",
     ]);
     expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles`, expect.anything());
   });
@@ -328,5 +328,29 @@ describe("SearchPage", () => {
         "Não foi possível carregar as bicicletas. Tente novamente dentro de momentos.",
       );
     });
+  });
+});
+
+describe("SearchPage: reservar (SCRUM-28)", () => {
+  function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="loc">{`${location.pathname}|${JSON.stringify(location.state)}`}</output>;
+  }
+
+  it("mostra um botão Reservar por bicicleta e navega para a confirmação com a bicicleta no estado", async () => {
+    answering(() => Response.json([B30, B17]));
+    render(
+      <MemoryRouter initialEntries={[`/hubs/${HUB}/bicicletas`]}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("button", { name: "Reservar a B-30" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Reservar a B-17" }));
+
+    const [path, state] = (screen.getByTestId("loc").textContent ?? "").split("|");
+    expect(path).toBe(`/hubs/${HUB}/bicicletas/v17/reservar`);
+    expect(JSON.parse(state)).toEqual({ vehicle: B17, hubName: "Hotel Alvina Mar" });
   });
 });

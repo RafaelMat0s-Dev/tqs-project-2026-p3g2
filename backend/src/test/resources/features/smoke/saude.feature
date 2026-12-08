@@ -13,9 +13,10 @@ Funcionalidade: Saúde da aplicação e contrato de erros
 
   @TEST_SCRUM-270
   Cenário: Uma regra de negócio violada devolve o identificador da regra
+    Dado que a Marta está autenticada como hóspede
     Quando envio para "/api/bookings" o pedido:
       """
-      {"vehicleId":"00000000-0000-0000-0000-000000000000","guestId":"marta","startsAt":"2099-01-01T10:00:00Z","endsAt":"2099-01-01T11:00:00Z"}
+      {"vehicleId":"00000000-0000-0000-0000-000000000000"}
       """
     Então a resposta tem o estado 422
     E o campo "rule" da resposta é "BR1"

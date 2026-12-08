@@ -12,6 +12,7 @@ export interface ContractTerms {
   slaPlannedHours: number;
   minimumBatteryPercentage: number;
   pickupWindowMinutes: number;
+  maxDurationMinutes: number;
   minimumAge: number;
   adultAge: number;
 }

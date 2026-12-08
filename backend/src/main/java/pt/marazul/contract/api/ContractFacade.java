@@ -15,6 +15,10 @@ public interface ContractFacade {
         return current().pickupWindow();
     }
 
+    default Duration maxReservationDuration() {
+        return current().maxDuration();
+    }
+
     default AgeRules ageRules() {
         ContractView contract = current();
         return new AgeRules(contract.minimumAge(), contract.adultAge());

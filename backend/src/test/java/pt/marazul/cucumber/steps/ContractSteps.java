@@ -56,6 +56,7 @@ public class ContractSteps {
                 + ",\"slaPlannedHours\":" + base.slaPlannedHours()
                 + ",\"minimumBatteryPercentage\":" + base.minimumBatteryPercentage()
                 + ",\"pickupWindowMinutes\":" + base.pickupWindowMinutes()
+                + ",\"maxDurationMinutes\":" + base.maxDurationMinutes()
                 + ",\"minimumAge\":" + base.minimumAge() + ",\"adultAge\":" + base.adultAge()
                 + ",\"consumptionHundredthsPerKm\":" + base.consumptionHundredthsPerKm()
                 + ",\"consumptionHundredthsPerClimbMeter\":" + base.consumptionHundredthsPerClimbMeter()

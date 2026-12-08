@@ -34,7 +34,7 @@ Funcionalidade: Registo e ciclo de vida do veículo
   @BR1
   Cenário: Uma bicicleta em Manutenção não pode ser reservada
     Dado a bicicleta "B-17" está "Manutenção" no hub "hotel-alvina-mar"
-    E estou autenticado como hóspede
+    E que a Marta está autenticada como hóspede
     Quando a Marta tenta reservar a bicicleta "B-17"
     Então a resposta tem o estado 422
     E o campo "rule" da resposta é "BR1"
