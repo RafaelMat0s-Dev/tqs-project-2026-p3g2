@@ -70,7 +70,7 @@ class ContractControllerTest {
                 + "\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,\"surchargeCapCents\":2500,"
                 + "\"slaCriticalHours\":4,\"slaNormalHours\":24,\"slaPlannedHours\":72,"
                 + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"minimumAge\":16,\"adultAge\":18,"
-            + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6}";
+            + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150}";
         return field == null ? json : json.replaceAll("\"" + field + "\":-?\\d+", "\"" + field + "\":" + value);
     }
 
@@ -98,7 +98,8 @@ class ContractControllerTest {
                 .andExpect(jsonPath("$.minimumAge").value(16))
                 .andExpect(jsonPath("$.adultAge").value(18))
                 .andExpect(jsonPath("$.consumptionHundredthsPerKm").value(150))
-                .andExpect(jsonPath("$.consumptionHundredthsPerClimbMeter").value(6));
+                .andExpect(jsonPath("$.consumptionHundredthsPerClimbMeter").value(6))
+                .andExpect(jsonPath("$.autonomyMarginTenthsPp").value(150));
     }
 
     @ParameterizedTest
@@ -200,7 +201,9 @@ class ContractControllerTest {
             "minimumAge, -1, BR14",
             "adultAge, 15, BR14",
             "consumptionHundredthsPerKm, -1, BR2",
-            "consumptionHundredthsPerClimbMeter, -1, BR2"})
+            "consumptionHundredthsPerClimbMeter, -1, BR2",
+            "autonomyMarginTenthsPp, -1, BR3",
+            "autonomyMarginTenthsPp, 1001, BR3"})
     @WithMockUser(roles = "ADMINISTRATOR")
     void invalidValuesAreProblemDetailsWithTheRule(String field, int value, String rule) throws Exception {
         mvc.perform(publish(body(field, value)))
@@ -229,7 +232,8 @@ class ContractControllerTest {
     }
 
     @ParameterizedTest(name = "pedido sem {0} dá 400")
-    @ValueSource(strings = {"minimumAge", "adultAge", "consumptionHundredthsPerKm", "consumptionHundredthsPerClimbMeter"})
+    @ValueSource(strings = {"minimumAge", "adultAge", "consumptionHundredthsPerKm", "consumptionHundredthsPerClimbMeter",
+            "autonomyMarginTenthsPp"})
     @WithMockUser(roles = "ADMINISTRATOR")
     void theAgesAreRequired(String field) throws Exception {
         mvc.perform(publish(body(null, 0).replaceAll(",\"" + field + "\":\\d+", "")))
