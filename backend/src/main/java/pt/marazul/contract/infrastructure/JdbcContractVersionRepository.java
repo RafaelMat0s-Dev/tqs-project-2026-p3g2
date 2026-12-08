@@ -23,7 +23,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                    surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                    sla_critical_hours, sla_high_hours, sla_normal_hours,
                    minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age,
-                   consumption_hundredths_per_km, consumption_hundredths_per_climb_meter
+                   consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp
             FROM contract_version
             """;
     private static final String FIND_ALL = SELECT + "ORDER BY version";
@@ -35,8 +35,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                  surcharge_per_minute_cents, surcharge_tolerance_minutes, surcharge_cap_cents,
                  sla_critical_hours, sla_high_hours, sla_normal_hours,
                  minimum_battery_percentage, pickup_window_minutes, minimum_age, adult_age,
-                 consumption_hundredths_per_km, consumption_hundredths_per_climb_meter)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     private final JdbcTemplate jdbc;
@@ -75,7 +75,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("minimum_age"),
                         rs.getInt("adult_age"),
                         rs.getInt("consumption_hundredths_per_km"),
-                        rs.getInt("consumption_hundredths_per_climb_meter")));
+                        rs.getInt("consumption_hundredths_per_climb_meter"),
+                        rs.getInt("autonomy_margin_tenths_pp")));
     }
 
     @Override
@@ -87,7 +88,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                     terms.surchargePerMinuteCents(), terms.surchargeToleranceMinutes(), terms.surchargeCapCents(),
                     terms.slaCriticalHours(), terms.slaHighHours(), terms.slaNormalHours(),
                     terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge(),
-                    terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter());
+                    terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(), terms.autonomyMarginTenthsPp());
         } catch (DuplicateKeyException exception) {
             throw new BusinessRuleConflict("BR10", "Outra versão do contrato foi publicada entretanto; volte a tentar.");
         }

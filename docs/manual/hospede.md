@@ -39,7 +39,7 @@ A sessão dura no máximo 8 horas e nunca ultrapassa o fim da validade do códig
 | :- | :- | :- |
 | Hóspede com sessão iniciada | Página inicial, secção «Hubs» (`/#hubs`), e depois `/hubs/<hub>/bicicletas` | Ter entrado com o código pessoal |
 
-Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71.
+Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71; US-E7-01 · SCRUM-34 (pesquisa com destino).
 
 ### Passos
 
@@ -50,6 +50,14 @@ Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71.
 5. Para ver só um tipo, abra o campo «Tipo de bicicleta» e escolha «Elétrica» ou «De carga». «Todos os tipos» volta a mostrar tudo.
 6. Leia cada linha da lista: código da bicicleta (por exemplo, `B-17`), tipo, barra de carga e «Bateria … %». As bicicletas com mais bateria aparecem primeiro; em caso de empate, ordena-se pelo código.
 7. Para mudar de hub, escolha «Voltar aos hubs».
+
+### Pesquisar com destino
+
+1. Na página «Bicicletas disponíveis», abra o campo «Destino» e escolha o hub para onde vai. «Sem destino» volta à pesquisa normal.
+2. Leia o aviso acima da lista: «Até … gasta … pp; precisa de pelo menos … % de carga.» (pp são pontos percentuais da bateria).
+3. A lista passa a mostrar só as bicicletas com essa carga ou mais. Por exemplo, para a Praia da Ribeira com um consumo de 14,1 pp, uma bicicleta com 29 % não aparece e uma com 30 % aparece.
+
+A carga exigida é o consumo estimado a partir da distância e da subida do percurso (regra BR2) mais a margem definida no contrato (regra BR3). O mínimo para reservar (regra BR1) continua a aplicar-se.
 
 Os hubs que a interface lista hoje são «Hotel Alvina Mar», «Praia da Ribeira» e «São Brás».
 
@@ -70,6 +78,8 @@ Uma bicicleta que desapareceu da lista pode ter sido reservada por outra pessoa 
 | :- | :- | :- |
 | A procurar bicicletas… | A lista está a carregar. | Aguarde um instante. |
 | Não há bicicletas disponíveis neste hub. | Lista vazia: nenhuma bicicleta do hub (ou do tipo escolhido) está disponível com a bateria mínima. | Escolha «Todos os tipos» ou outro hub, ou volte mais tarde. |
+| Não há percurso conhecido até este destino. | A rede ainda não tem o troço entre o hub e o destino, por isso não é possível garantir a carga e a lista fica vazia. | Escolha outro destino ou «Sem destino», ou pergunte na receção. |
+| Nenhuma bicicleta tem carga suficiente para este destino. | Há percurso, mas nenhuma bicicleta do hub tem a carga exigida. | Escolha outro destino ou volte mais tarde. |
 | Não foi possível carregar as bicicletas. Tente novamente dentro de momentos. | Falha de rede ou do serviço. | Recarregue a página. Se continuar, avise a receção. |
 | Página não encontrada | O endereço está errado. | Escolha «Voltar ao início». |
 

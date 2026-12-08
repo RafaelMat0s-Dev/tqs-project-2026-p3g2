@@ -15,7 +15,7 @@ public class FixedContractFacade implements ContractFacade {
 
     public FixedContractFacade(int minimumBatteryPercentage) {
         this.view = new ContractView(1, ContractFixtures.V1_EFFECTIVE_FROM, 100, 5, 2500, 10, 5, 2500, 4, 24, 72,
-                minimumBatteryPercentage, 15, 16, 18, 150, 6);
+                minimumBatteryPercentage, 15, 16, 18, 150, 6, 150);
     }
 
     @Override
