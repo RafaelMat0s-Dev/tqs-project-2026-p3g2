@@ -62,7 +62,7 @@ export function GlobalNav() {
         </nav>
         <div className="globalnav-guest">
           {guest === null ? (
-            <Link to="/login" className="button-small button-quiet">
+            <Link to="/login" className="button button-small button-quiet">
               Entrar
             </Link>
           ) : (

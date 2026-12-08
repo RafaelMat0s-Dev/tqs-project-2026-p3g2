@@ -5,6 +5,17 @@ import { saveSession } from "../auth/session";
 import { fakeApi, renderAt, SOFIA } from "../test/fakeApi";
 
 describe("GlobalNav", () => {
+  it("o Entrar tem a forma dos outros botões da barra", () => {
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveClass(
+      "button",
+      "button-small",
+      "button-quiet",
+    );
+  });
+
   it("o botão Menu mantém o aria-expanded coerente com a lista aberta", async () => {
     fakeApi({});
     renderAt("/");
