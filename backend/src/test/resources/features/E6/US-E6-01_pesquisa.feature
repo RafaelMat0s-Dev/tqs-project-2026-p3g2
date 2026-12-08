@@ -9,6 +9,7 @@ Funcionalidade: Pesquisa de bicicletas por hub e tipo
     Dado que a Marta está autenticada como hóspede
     E que o mínimo de bateria para reservar vem do contrato em vigor
 
+  @TEST_SCRUM-300
   Esquema do Cenário: A bateria mínima do contrato decide se a bicicleta aparece
     Dado o hub "Hotel Alvina Mar" com uma bicicleta Disponível com <bateria> % de bateria
     Quando a Marta pesquisa as bicicletas do hub "Hotel Alvina Mar"
@@ -20,6 +21,7 @@ Funcionalidade: Pesquisa de bicicletas por hub e tipo
       | 24      | 0          |
       | 25      | 1          |
 
+  @TEST_SCRUM-301
   Cenário: Uma bicicleta em Manutenção não aparece
     Dado o hub "Hotel Alvina Mar" com a bicicleta "B-17" em "Manutenção"
     E uma bicicleta Disponível de 80 % no mesmo hub
@@ -27,6 +29,7 @@ Funcionalidade: Pesquisa de bicicletas por hub e tipo
     Então a resposta tem o estado 200
     E a bicicleta "B-17" não aparece na lista
 
+  @TEST_SCRUM-302
   Cenário: A Marta filtra por tipo e só vê o tipo escolhido
     Dado o hub "Hotel Alvina Mar" com bicicletas Disponíveis de dois tipos
     Quando a Marta pesquisa as bicicletas do hub "Hotel Alvina Mar" do tipo "ELECTRIC"

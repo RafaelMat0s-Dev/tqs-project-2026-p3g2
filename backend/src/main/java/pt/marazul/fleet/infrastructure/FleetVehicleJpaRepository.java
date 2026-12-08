@@ -18,6 +18,13 @@ public interface FleetVehicleJpaRepository extends JpaRepository<FleetVehicleEnt
             + "and (:hub is null or v.baseHubCode = :hub) order by v.code")
     List<FleetVehicleEntity> search(@Param("status") VehicleStatus status, @Param("hub") String hub);
 
+    @Query("select new pt.marazul.fleet.infrastructure.StatusCount(v.status, count(v)) "
+            + "from FleetVehicleEntity v group by v.status")
+    List<StatusCount> countGroupedByStatus();
+
+    @Query("select count(v) from FleetVehicleEntity v where v.batteryPercentage < :minimum")
+    long countBelowBattery(@Param("minimum") int minimum);
+
     @Transactional
     @Modifying
     @Query("update FleetVehicleEntity v set v.batteryPercentage = :pct, v.lastReadingAt = :at "

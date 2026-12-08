@@ -1,0 +1,5 @@
+ALTER TABLE contract_version RENAME COLUMN sla_normal_hours TO sla_planned_hours;
+ALTER TABLE contract_version RENAME CONSTRAINT contract_version_sla_normal_hours_check TO contract_version_sla_planned_hours_check;
+
+ALTER TABLE contract_version RENAME COLUMN sla_high_hours TO sla_normal_hours;
+ALTER TABLE contract_version RENAME CONSTRAINT contract_version_sla_high_hours_check TO contract_version_sla_normal_hours_check;

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -106,7 +106,7 @@ describe("AdminStaysPage", () => {
     renderPage();
     await submit();
     expect(await screen.findByText("Pedido inválido.")).toBeInTheDocument();
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("listitem")).not.toBeInTheDocument();
   });
 
   it("401 pede para entrar como administrador", async () => {

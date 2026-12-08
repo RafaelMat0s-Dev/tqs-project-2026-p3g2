@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.marazul.contract.domain.ContractVersion;
+import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.shared.domain.BusinessRuleViolation;
 import pt.marazul.support.ContractFixtures;
 import pt.marazul.support.InMemoryContractVersionRepository;
@@ -11,10 +12,14 @@ import pt.marazul.support.InMemoryContractVersionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,7 +29,8 @@ class ContractServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-01T09:00:00Z");
 
     private final InMemoryContractVersionRepository repository = new InMemoryContractVersionRepository();
-    private final ContractService service = new ContractService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final ContractMetrics metrics = mock(ContractMetrics.class);
+    private final ContractService service = new ContractService(repository, Clock.fixed(NOW, ZoneOffset.UTC), metrics);
 
     @Test
     void theSeededVersionIsInForce() {
@@ -79,12 +85,36 @@ class ContractServiceTest {
         assertThatThrownBy(() -> service.publish(ContractFixtures.v1Terms(), Instant.parse(effectiveFrom)))
                 .isInstanceOfSatisfying(BusinessRuleViolation.class, error -> assertThat(error.rule()).isEqualTo("BR10"));
         assertThat(repository.findAll()).containsExactly(ContractFixtures.v1());
+        verify(metrics).rejected("BR10");
+        verify(metrics, never()).published();
+    }
+
+    @Test
+    void aPublishedVersionIsCounted() {
+        service.publish(ContractFixtures.v1Terms(), NOW.plusSeconds(60));
+
+        verify(metrics).published();
+        verify(metrics, never()).rejected(anyString());
+    }
+
+    @Test
+    void aConflictFromThePortIsCountedWithItsRuleAndRethrown() {
+        ContractVersionRepository port = mock(ContractVersionRepository.class);
+        when(port.findAll()).thenReturn(List.of(ContractFixtures.v1()));
+        doThrow(new BusinessRuleConflict("BR10", "Outra publicação."))
+                .when(port).save(any());
+
+        assertThatThrownBy(() -> new ContractService(port, Clock.fixed(NOW, ZoneOffset.UTC), metrics)
+                .publish(ContractFixtures.v1Terms(), NOW.plusSeconds(60)))
+                .isInstanceOf(BusinessRuleConflict.class);
+        verify(metrics).rejected("BR10");
+        verify(metrics, never()).published();
     }
 
     @Test
     void publishingWithoutADateOnAClockBetweenMillisecondsTakesEffectOnTheNextMillisecond() {
         Instant between = Instant.parse("2026-12-01T09:00:00.000400Z");
-        ContractService onClock = new ContractService(repository, Clock.fixed(between, ZoneOffset.UTC));
+        ContractService onClock = new ContractService(repository, Clock.fixed(between, ZoneOffset.UTC), metrics);
 
         ContractVersion v2 = onClock.publish(ContractFixtures.v1Terms(), null);
 
@@ -96,7 +126,7 @@ class ContractServiceTest {
         ContractVersionRepository port = mock(ContractVersionRepository.class);
         when(port.findInForceAt(NOW)).thenReturn(Optional.of(ContractFixtures.v1()));
 
-        assertThat(new ContractService(port, Clock.fixed(NOW, ZoneOffset.UTC)).current()).isEqualTo(ContractFixtures.v1());
+        assertThat(new ContractService(port, Clock.fixed(NOW, ZoneOffset.UTC), metrics).current()).isEqualTo(ContractFixtures.v1());
         verify(port, never()).findAll();
     }
 

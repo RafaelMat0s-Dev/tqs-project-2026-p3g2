@@ -62,27 +62,32 @@ function UnlockForm({ guestId }: { guestId: string }) {
 
   if (state.kind === "unlocked") {
     return (
-      <>
-        <h1>Boa viagem!</h1>
-        <p role="status">A sua viagem começou às {timeFormat.format(new Date(state.trip.startedAt))}.</p>
-      </>
+      <div className="denied">
+        <h1 className="page-title">Boa viagem!</h1>
+        <p role="status" className="lead">
+          A sua viagem começou às {timeFormat.format(new Date(state.trip.startedAt))}.
+        </p>
+      </div>
     );
   }
 
   return (
-    <>
-      <h1>Desbloquear bicicleta</h1>
-      <p>Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.</p>
-      <form className="card unlock-form" onSubmit={(event) => void handleSubmit(event)}>
+    <div className="page-narrow">
+      <div className="page-head">
+        <p className="eyebrow">A sua reserva</p>
+        <h1 className="page-title">Desbloquear bicicleta</h1>
+        <p className="lead">Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.</p>
+      </div>
+      <form className="panel unlock-form" onSubmit={(event) => void handleSubmit(event)}>
         <button type="submit" disabled={state.kind === "loading"}>
           {state.kind === "loading" ? "A desbloquear…" : "Desbloquear bicicleta"}
         </button>
         {state.kind === "failed" && (
-          <p role="alert" className="unlock-error">
+          <p role="alert" className="form-error">
             {state.message}
           </p>
         )}
       </form>
-    </>
+    </div>
   );
 }

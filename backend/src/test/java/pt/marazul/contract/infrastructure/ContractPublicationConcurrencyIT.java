@@ -41,7 +41,7 @@ class ContractPublicationConcurrencyIT {
     private static final Instant NOW = Instant.parse("2026-12-01T09:00:00Z");
     private static final String BODY = "{\"effectiveFrom\":\"%s\",\"unlockFeeCents\":100,\"perMinuteCents\":%d,"
             + "\"depositCents\":2500,\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,"
-            + "\"surchargeCapCents\":2500,\"slaCriticalHours\":4,\"slaHighHours\":24,\"slaNormalHours\":72,"
+            + "\"surchargeCapCents\":2500,\"slaCriticalHours\":4,\"slaNormalHours\":24,\"slaPlannedHours\":72,"
             + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"minimumAge\":16,\"adultAge\":18,"
             + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150}";
 

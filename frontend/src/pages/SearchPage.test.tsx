@@ -47,8 +47,8 @@ describe("SearchPage", () => {
       "listitem",
     );
     expect(items.map((item) => item.textContent)).toEqual([
-      "B-30CARGOBateria 90 %",
-      "B-17E_BIKEBateria 25 %",
+      "B-30De cargaBateria 90 %",
+      "B-17ElétricaBateria 25 %",
     ]);
     expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles`, expect.anything());
   });
@@ -76,7 +76,7 @@ describe("SearchPage", () => {
     await screen.findByText("B-18");
 
     const options = within(screen.getByLabelText("Tipo de bicicleta")).getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["Todos os tipos", "CARGO", "E_BIKE"]);
+    expect(options.map((option) => option.textContent)).toEqual(["Todos os tipos", "De carga", "Elétrica"]);
   });
 
   it("diz quando não há bicicletas disponíveis no hub", async () => {

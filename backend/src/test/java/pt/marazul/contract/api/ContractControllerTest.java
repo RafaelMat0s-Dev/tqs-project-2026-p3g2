@@ -14,6 +14,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import pt.marazul.contract.application.ContractMetrics;
 import pt.marazul.contract.application.ContractService;
 import pt.marazul.contract.application.ContractVersionRepository;
 import pt.marazul.identity.application.GuestLoginService;
@@ -56,6 +57,9 @@ class ContractControllerTest {
     MockMvc mvc;
 
     @MockitoBean
+    ContractMetrics contractMetrics;
+
+    @MockitoBean
     StaffAccountService staffAccounts;
 
     @MockitoBean
@@ -64,7 +68,7 @@ class ContractControllerTest {
     private static String body(String field, int value) {
         String json = "{\"unlockFeeCents\":100,\"perMinuteCents\":7,\"depositCents\":2500,"
                 + "\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,\"surchargeCapCents\":2500,"
-                + "\"slaCriticalHours\":4,\"slaHighHours\":24,\"slaNormalHours\":72,"
+                + "\"slaCriticalHours\":4,\"slaNormalHours\":24,\"slaPlannedHours\":72,"
                 + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"minimumAge\":16,\"adultAge\":18,"
             + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150}";
         return field == null ? json : json.replaceAll("\"" + field + "\":-?\\d+", "\"" + field + "\":" + value);
@@ -87,8 +91,8 @@ class ContractControllerTest {
                 .andExpect(jsonPath("$.surchargeToleranceMinutes").value(5))
                 .andExpect(jsonPath("$.surchargeCapCents").value(2500))
                 .andExpect(jsonPath("$.slaCriticalHours").value(4))
-                .andExpect(jsonPath("$.slaHighHours").value(24))
-                .andExpect(jsonPath("$.slaNormalHours").value(72))
+                .andExpect(jsonPath("$.slaNormalHours").value(24))
+                .andExpect(jsonPath("$.slaPlannedHours").value(72))
                 .andExpect(jsonPath("$.minimumBatteryPercentage").value(25))
                 .andExpect(jsonPath("$.pickupWindowMinutes").value(15))
                 .andExpect(jsonPath("$.minimumAge").value(16))
@@ -190,8 +194,8 @@ class ContractControllerTest {
             "surchargeToleranceMinutes, -1, BR11",
             "surchargeCapCents, -1, BR11",
             "slaCriticalHours, 0, BR15",
-            "slaHighHours, 0, BR15",
             "slaNormalHours, 0, BR15",
+            "slaPlannedHours, 0, BR15",
             "minimumBatteryPercentage, 101, BR1",
             "pickupWindowMinutes, 0, BR6",
             "minimumAge, -1, BR14",

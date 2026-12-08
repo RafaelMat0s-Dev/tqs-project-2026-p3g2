@@ -28,7 +28,7 @@ class IdentitySecurityIT {
     private static final String PASSWORD = "uma-palavra-passe-segura";
     private static final String CONTRACT_BODY = "{\"unlockFeeCents\":100,\"perMinuteCents\":5,\"depositCents\":2500,"
             + "\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,\"surchargeCapCents\":2500,"
-            + "\"slaCriticalHours\":4,\"slaHighHours\":24,\"slaNormalHours\":72,"
+            + "\"slaCriticalHours\":4,\"slaNormalHours\":24,\"slaPlannedHours\":72,"
             + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"minimumAge\":16,\"adultAge\":18,"
             + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150}";
 
