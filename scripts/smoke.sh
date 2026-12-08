@@ -21,11 +21,14 @@ get / > /dev/null || fail "GET / failed"
 grep -q '"status":"UP"' <<< "$(get /actuator/health/readiness)" || fail "GET /actuator/health/readiness is not UP"
 get /v3/api-docs > /dev/null || fail "GET /v3/api-docs failed"
 
-for _ in $(seq 1 60); do
-  if get /api/telemetry/vehicles/B-01 > /dev/null 2>&1; then
+TIMEOUT="${SMOKE_TIMEOUT:-60}"
+DEADLINE=$((SECONDS + TIMEOUT))
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
+  LEFT=$((DEADLINE - SECONDS))
+  if curl -fsS --max-time "$((LEFT < 5 ? LEFT : 5))" "$BASE/api/telemetry/vehicles/B-01" > /dev/null 2>&1; then
     echo "smoke: OK ($BASE)"
     exit 0
   fi
   sleep 1
 done
-fail "telemetry for B-01 did not become available within 60 s"
+fail "telemetry for B-01 did not become available within $TIMEOUT s"

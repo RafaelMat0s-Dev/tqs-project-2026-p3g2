@@ -33,6 +33,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_sha == github.sha
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -68,6 +69,7 @@ jobs:
       (needs.publish.result == 'success' ||
        (github.event_name == 'workflow_dispatch' && needs.publish.result == 'skipped'))
     runs-on: [self-hosted, marazul-vm]
+    timeout-minutes: 30
     environment:
       name: production
       url: http://deti-tqs-14.ua.pt
@@ -110,6 +112,10 @@ jobs:
               failed=1
             fi
           done
+          if [ "${#MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD}" -lt 12 ]; then
+            echo "::error::Secret MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD must have at least 12 characters"
+            failed=1
+          fi
           [ "$failed" -eq 0 ] || exit 1
 
           if [ "$EVENT" = "workflow_run" ]; then
