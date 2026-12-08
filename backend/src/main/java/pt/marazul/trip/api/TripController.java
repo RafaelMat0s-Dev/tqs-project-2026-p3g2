@@ -2,10 +2,10 @@ package pt.marazul.trip.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,8 +32,8 @@ public class TripController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TripResponse unlock(@Valid @RequestBody UnlockRequest request) {
-        return TripResponse.from(unlock.unlock(request.reservationId(), request.guestId()));
+    public TripResponse unlock(@Valid @RequestBody UnlockRequest request, Authentication authentication) {
+        return TripResponse.from(unlock.unlock(request.reservationId(), authentication.getName()));
     }
 
     @ExceptionHandler(NotTheGuestsReservation.class)
@@ -53,7 +53,7 @@ public class TripController {
         return problem;
     }
 
-    public record UnlockRequest(@NotNull UUID reservationId, @NotBlank String guestId) { }
+    public record UnlockRequest(@NotNull UUID reservationId) { }
 
     public record TripResponse(UUID id, UUID reservationId, UUID vehicleId, Instant startedAt) {
         static TripResponse from(Trip trip) {
