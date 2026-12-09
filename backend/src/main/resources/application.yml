@@ -56,6 +56,8 @@ marazul:
     max-session: 8h
     checkout-grace: 2h
     code-pepper: ${CODE_PEPPER:}
+  booking:
+    activation-interval: 30s
   trip:
     expiry-interval: 30s
   gbfs:

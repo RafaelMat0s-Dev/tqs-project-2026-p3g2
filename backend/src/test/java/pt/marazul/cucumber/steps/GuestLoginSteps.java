@@ -41,6 +41,10 @@ public class GuestLoginSteps {
         this.hasher = hasher;
     }
 
+    public String token() {
+        return token;
+    }
+
     @Dado("uma estadia com check-out às {int}h{int} de 1 de dezembro e a hóspede Marta")
     public void umaEstadiaEAHospede(int hour, int minute) {
         Instant checkOut = at(hour, minute, 0);
