@@ -27,6 +27,7 @@ docker compose up --build
 | Aplicação web (nginx, que encaminha a API) | http://localhost:5173 |
 | API e estado | http://localhost:5173/actuator/health |
 | Documentação da API (Swagger UI) | http://localhost:5173/swagger-ui.html |
+| Feed GBFS v3.0 público ([como usar](docs/manual/programadores.md#feed-gbfs-público)) | http://localhost:5173/gbfs/v3/gbfs.json |
 | Métricas Prometheus | http://localhost:5173/actuator/prometheus |
 | Simulador de telemetria | http://localhost:8090/health |
 | PostgreSQL / Mosquitto (MQTT) | `localhost:5432` / `localhost:1883` |
