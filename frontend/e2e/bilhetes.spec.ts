@@ -78,6 +78,9 @@ async function fakeBackend(page: Page, opening: { status: number; json: object }
       json: opened ? FLEET.map((v) => (v.code === "B-17" ? { ...v, status: "MAINTENANCE" } : v)) : FLEET,
     }),
   );
+  await page.route("**/api/tickets/technicians", (route) =>
+    route.fulfill({ json: [{ id: "u-nidia", name: "Nídia Tavares" }] }),
+  );
   await page.route("**/api/tickets", (route) => {
     if (route.request().method() === "POST") {
       opened = opening.status === 201;
