@@ -50,6 +50,11 @@
     "sessao": "hospede"
   },
   {
+    "padrao": "/viagens/:tripId",
+    "url": "/viagens/t-1",
+    "sessao": "hospede"
+  },
+  {
     "padrao": "/painel",
     "url": "/painel",
     "sessao": "COORDINATOR"

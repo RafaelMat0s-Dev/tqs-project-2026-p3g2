@@ -62,6 +62,19 @@ interface Bilhete {
   overdue: boolean;
 }
 
+/** Forma de `Trip` em `src/api/trips.ts` (chega com o #62, ainda não está na main). */
+interface Viagem {
+  id: string;
+  reservationId: string;
+  vehicleId: string;
+  vehicleCode: string;
+  startedAt: string;
+  originHubCode: string;
+  destinationCode: string | null;
+  returnRequiredPercentage: number | null;
+  returnWarning: { issuedAt: string; batteryPercentage: number } | null;
+}
+
 /** Forma de `AlertView` (ainda não está na main). */
 interface Alerta {
   id: string;
@@ -162,6 +175,18 @@ const RESERVA: Booking = {
   cancelledAt: null,
 };
 
+const VIAGEM: Viagem = {
+  id: "t-1",
+  reservationId: "r-1",
+  vehicleId: "B-03",
+  vehicleCode: "B-03",
+  startedAt: "2026-11-20T10:05:00Z",
+  originHubCode: "sao-bras",
+  destinationCode: "praia-da-ribeira",
+  returnRequiredPercentage: 30,
+  returnWarning: { issuedAt: "2026-11-20T11:40:00Z", batteryPercentage: 31 },
+};
+
 const ESTADIA: MyStay = {
   me: { id: "g1", adult: true },
   occupants: [
@@ -225,6 +250,7 @@ const RESPOSTAS_GET: Record<string, unknown> = {
   "/api/bookings/mine": [RESERVA],
   "/api/bookings/r-1": RESERVA,
   "/api/guests/me/stay": ESTADIA,
+  "/api/trips/t-1": VIAGEM,
   "/api/auth/guest/session": {
     guestId: "g1",
     name: "Marta Ferreira",

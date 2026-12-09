@@ -127,6 +127,7 @@ describe("servidor simulado do Lighthouse", () => {
     "/api/bookings/mine",
     "/api/bookings/r-1",
     "/api/guests/me/stay",
+    "/api/trips/t-1",
     "/api/tickets",
     "/api/alerts",
     "/actuator/health",
