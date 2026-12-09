@@ -52,7 +52,8 @@ async function fakeBackend(page: Page, account: typeof RUI) {
     route.fulfill({ json: { minimumBatteryPercentage: 25 } }),
   );
   await page.route("**/api/vehicles", (route) => {
-    if (account.role !== "COORDINATOR") return route.fulfill({ status: 403, json: { status: 403 } });
+    if (!["COORDINATOR", "TECHNICIAN"].includes(account.role))
+      return route.fulfill({ status: 403, json: { status: 403 } });
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON() as { code: string; type: string; baseHubCode: string };
       return answer(route, bike(body.code, "DISABLED", body.type, body.baseHubCode));
@@ -106,6 +107,7 @@ test.describe("@SCRUM-337 gestão da frota", () => {
     await expectAccessible(page);
 
     await page.getByRole("button", { name: "Abater B-61" }).click();
+    await expectAccessible(page);
     await page.getByRole("button", { name: "Confirmar abate" }).click();
     await expect(page.getByText("B-61 abatida.")).toBeVisible();
     await expect(page.getByRole("row", { name: /B-61/ })).toContainText("Abatida");

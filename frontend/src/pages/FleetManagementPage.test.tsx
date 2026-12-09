@@ -392,3 +392,95 @@ describe("FleetManagementPage: a mensagem entra na vista", () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 });
+
+describe("FleetManagementPage: achados da revisão", () => {
+  const original = Element.prototype.scrollIntoView;
+  let scroll: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll as unknown as typeof original;
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it("Abater abre um alertdialog «Abater B-33?» que entra na vista com o foco em Cancelar", async () => {
+    const user = userEvent.setup();
+    api();
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: /Abater B-33\?/ });
+    await waitFor(() => expect(scroll.mock.contexts).toContain(dialog));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancelar" })).toHaveFocus());
+  });
+
+  it("Cancelar fecha o alertdialog", async () => {
+    const user = userEvent.setup();
+    api();
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+    await user.click(await screen.findByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("o texto da confirmação não usa a classe form-error", async () => {
+    const user = userEvent.setup();
+    api();
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+
+    expect(screen.getByText("Abater B-33? Esta ação não pode ser desfeita.")).not.toHaveClass("form-error");
+  });
+
+  it("um 404 seguido de falha ao recarregar mostra o erro de carga com Tentar de novo", async () => {
+    const user = userEvent.setup();
+    let lists = 0;
+    api({
+      "GET /api/vehicles": () => (++lists === 1 ? Response.json(FLEET) : problem(500)),
+      "PATCH /api/vehicles/B-33/activate": () => problem(404),
+    });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
+
+    expect(await screen.findByText("Não foi possível carregar a frota.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
+  it("enquanto um pedido corre, Ativar, Desativar e Abater de todas as linhas ficam desativados", async () => {
+    const user = userEvent.setup();
+    let release: (response: Response) => void = () => undefined;
+    api({
+      "PATCH /api/vehicles/B-33/activate": () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
+
+    for (const code of ["B-05", "B-17", "B-33"]) {
+      for (const action of ["Ativar", "Desativar", "Abater"]) {
+        expect(screen.getByRole("button", { name: `${action} ${code}` })).toBeDisabled();
+      }
+    }
+
+    release(Response.json(vehicle("B-33", "AVAILABLE")));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ativar B-05" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Abater B-17" })).toBeEnabled();
+  });
+});
