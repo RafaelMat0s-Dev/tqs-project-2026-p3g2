@@ -9,9 +9,9 @@ import pt.marazul.booking.api.ReservationFacade;
 import pt.marazul.booking.api.ReservationView;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.VehicleRepository;
-import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.Vehicle;
 import org.springframework.context.ApplicationEventPublisher;
+import pt.marazul.cucumber.GuestReservations;
 import pt.marazul.cucumber.MutableClock;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.identity.application.CodeHasher;
@@ -50,6 +50,7 @@ public class TripSteps {
     private final ApplicationEventPublisher events;
     private final GuestDirectory directory;
     private final CodeHasher hasher;
+    private final GuestReservations guestReservations;
     private final Map<String, Account> guests = new HashMap<>();
     private UUID vehicleId;
     private UUID reservationId;
@@ -58,7 +59,8 @@ public class TripSteps {
     public TripSteps(ApiSteps api, MutableClock clock, ReservationRepository reservationRepository, ReservationFacade facade,
                      VehicleRepository vehicles, ReservationExpiryService expiry,
                      FleetApi fleet, ApplicationEventPublisher events,
-                     GuestDirectory directory, CodeHasher hasher) {
+                     GuestDirectory directory, CodeHasher hasher, GuestReservations guestReservations) {
+        this.guestReservations = guestReservations;
         this.directory = directory;
         this.hasher = hasher;
         this.fleet = fleet;
@@ -77,6 +79,7 @@ public class TripSteps {
         start = at(hour, minute, 0);
         clock.set(start);
         reservationId = pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId, guest(guest).id(), start);
+        guestReservations.remember(guest, reservationId);
     }
 
     @Quando("a/o {word} desbloqueia às {int}h{int} e {int} s")
@@ -157,11 +160,5 @@ public class TripSteps {
 
     private static Instant at(int hour, int minute, int second) {
         return DAY.atTime(LocalTime.of(hour, minute, second)).atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
-    }
-
-    Reservation reservationOf(String guest) {
-        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
-        assertThat(reservation.guestId()).as("dona da reserva").isEqualTo(guest(guest).id());
-        return reservation;
     }
 }

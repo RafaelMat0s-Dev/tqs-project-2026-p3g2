@@ -11,6 +11,7 @@ import {
   STATUS_ORDER,
   type VehicleStatus,
 } from "../api/fleet";
+import { ShockAlerts } from "../components/ShockAlerts";
 import { typeLabel } from "../api/vehicles";
 import { hubName, useHubs, type HubOption } from "../data/hubs";
 import "./FleetPage.css";
@@ -91,6 +92,7 @@ export function FleetPage() {
 
   return (
     <>
+      <ShockAlerts />
       <Link to="/painel" className="back">
         Voltar ao painel
       </Link>

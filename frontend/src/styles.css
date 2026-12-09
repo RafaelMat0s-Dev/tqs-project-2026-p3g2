@@ -344,10 +344,17 @@ textarea {
     box-shadow 0.2s ease;
 }
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   border-color: var(--action);
   box-shadow: 0 0 0 4px rgb(0 113 227 / 20%);
   outline: 2px solid transparent;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
 }
 label {
   font-size: 0.9375rem;
@@ -911,6 +918,22 @@ label {
 .hint {
   font-size: 0.875rem;
   color: var(--ink-soft);
+}
+.hint.form-error {
+  color: var(--danger);
+}
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+.field-error svg {
+  flex: none;
+  margin-top: 0.1rem;
 }
 .loading {
   color: var(--ink-soft);

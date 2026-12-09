@@ -24,6 +24,8 @@ public interface ReservationJpaRepository extends JpaRepository<ReservationEntit
 
     List<ReservationEntity> findByGuestIdAndStatusInOrderByStartsAtAsc(String guestId, Collection<Reservation.Status> statuses);
 
+    List<ReservationEntity> findByVehicleIdAndStatus(UUID vehicleId, Reservation.Status status);
+
     List<ReservationEntity> findByStatusAndStartsAtBefore(Reservation.Status status, Instant instant);
 
     List<ReservationEntity> findByStatusAndStartsAtLessThanEqualAndExpiresAtGreaterThan(Reservation.Status status, Instant startedBy,

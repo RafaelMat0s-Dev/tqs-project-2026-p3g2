@@ -62,4 +62,12 @@ public record Reservation(UUID id, UUID vehicleId, String guestId, Instant start
         return new Reservation(id, vehicleId, guestId, startsAt, expiresAt, endsAt, Status.CANCELLED, depositCents,
                 paymentAuthorizationId, contractVersion, now);
     }
+
+    public Reservation cancelBySystem(Instant now) {
+        if (status != Status.RESERVED) {
+            throw new ReservationLifecycleConflict("Só é possível cancelar uma reserva confirmada.");
+        }
+        return new Reservation(id, vehicleId, guestId, startsAt, expiresAt, endsAt, Status.CANCELLED, depositCents,
+                paymentAuthorizationId, contractVersion, now);
+    }
 }

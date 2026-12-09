@@ -45,7 +45,11 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       to: "/painel/frota/gestao",
     },
     { title: "Contrato", description: "Valores em vigor para encargos e prazos.", to: "/painel/contrato" },
-    { title: "Bilhetes de manutenção", description: "Chega com a US-E10-01." },
+    {
+      title: "Bilhetes de manutenção",
+      description: "Abrir bilhetes e ver os prazos dos que estão abertos.",
+      to: "/painel/bilhetes",
+    },
     METRICS_SHORTCUT,
   ],
   TECHNICIAN: [

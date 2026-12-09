@@ -61,6 +61,14 @@ public class InMemoryReservationRepository implements ReservationRepository {
                 .toList();
     }
 
+    @Override
+    public List<Reservation> findReservedForVehicle(UUID vehicleId) {
+        return reservations.values().stream()
+                .filter(r -> r.status() == Reservation.Status.RESERVED)
+                .filter(r -> r.vehicleId().equals(vehicleId))
+                .toList();
+    }
+
     private Reservation save(Reservation reservation) {
         reservations.put(reservation.id(), reservation);
         return reservation;

@@ -80,6 +80,10 @@ describe("DashboardPage", () => {
     ]);
     expect(screen.getByRole("link", { name: "Contrato" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
+    expect(screen.getByRole("link", { name: "Bilhetes de manutenção" })).toHaveAttribute(
+      "href",
+      "/painel/bilhetes",
+    );
   });
 
   it("diz quando nenhuma disponível está abaixo do mínimo", async () => {

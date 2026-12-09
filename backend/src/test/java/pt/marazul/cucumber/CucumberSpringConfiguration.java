@@ -1,6 +1,7 @@
 package pt.marazul.cucumber;
 
 import io.cucumber.spring.CucumberContextConfiguration;
+import io.cucumber.spring.ScenarioScope;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,12 @@ public class CucumberSpringConfiguration {
         @Primary
         MutableClock mutableClock() {
             return new MutableClock(Instant.now(), ClockConfiguration.OPERATING_ZONE);
+        }
+
+        @Bean
+        @ScenarioScope
+        GuestReservations guestReservations() {
+            return new GuestReservations();
         }
     }
 }
