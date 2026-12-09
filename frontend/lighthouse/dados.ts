@@ -1,3 +1,4 @@
+import type { Alert } from "../src/api/alerts.ts";
 import type { Booking, BookingTerms } from "../src/api/bookings.ts";
 import type { Contract } from "../src/api/contract.ts";
 import type { FleetVehicle } from "../src/api/fleet.ts";
@@ -5,6 +6,7 @@ import type { MyStay } from "../src/api/guests.ts";
 import type { TechnicalMetrics } from "../src/api/metrics.ts";
 import type { HubRoute } from "../src/api/route.ts";
 import type { StaffAccount, StaffRole } from "../src/api/staff.ts";
+import type { Ticket } from "../src/api/tickets.ts";
 import type { AvailableVehicle } from "../src/api/vehicles.ts";
 import type { GuestSession } from "../src/auth/session.ts";
 
@@ -50,19 +52,7 @@ export function sessaoDoHospede(agora: Date): GuestSession {
   };
 }
 
-/** Forma de `Ticket` em `src/api/tickets.ts` (ainda não está na main). */
-interface Bilhete {
-  id: string;
-  vehicleCode: string;
-  severity: "CRITICAL" | "NORMAL" | "PLANNED";
-  description: string;
-  openedAt: string;
-  deadline: string;
-  state: string;
-  overdue: boolean;
-}
-
-/** Forma de `Trip` em `src/api/trips.ts` (chega com o #62, ainda não está na main). */
+/** Forma de `Trip` com os campos do #62 (destino e aviso de carga), que ainda não estão em `src/api/trips.ts` na main. */
 interface Viagem {
   id: string;
   reservationId: string;
@@ -73,17 +63,6 @@ interface Viagem {
   destinationCode: string | null;
   returnRequiredPercentage: number | null;
   returnWarning: { issuedAt: string; batteryPercentage: number } | null;
-}
-
-/** Forma de `AlertView` (ainda não está na main). */
-interface Alerta {
-  id: string;
-  vehicleCode: string;
-  hubId: string;
-  severity: "CRITICAL";
-  detectedAt: string;
-  acknowledgedBy: string | null;
-  acknowledgedAt: string | null;
 }
 
 function bicicleta(
@@ -201,7 +180,7 @@ const ESTADIA: MyStay = {
   ],
 };
 
-const BILHETES: Bilhete[] = [
+const BILHETES: Ticket[] = [
   {
     id: "t-1",
     vehicleCode: "B-17",
@@ -224,7 +203,7 @@ const BILHETES: Bilhete[] = [
   },
 ];
 
-const ALERTAS: Alerta[] = [
+const ALERTAS: Alert[] = [
   {
     id: "al-1",
     vehicleCode: "B-17",
