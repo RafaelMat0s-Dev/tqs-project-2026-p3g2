@@ -8,6 +8,7 @@ Funcionalidade: Elegibilidade das bicicletas para destinos com hub
   Contexto:
     Dado que o Duarte está autenticado como hóspede
 
+  @TEST_SCRUM-357
   Cenário: Com 14,1 pp até à Praia da Ribeira, 29 % não chega e 30 % chega
     Dado o troço do "Hotel Alvina Mar" para a "Praia da Ribeira" com 7000 m de distância, 60 m de subida e 10 m de descida
     E o hub "Hotel Alvina Mar" tem as bicicletas Disponíveis de 29 % e de 30 %
@@ -15,6 +16,7 @@ Funcionalidade: Elegibilidade das bicicletas para destinos com hub
     Então a resposta tem o estado 200
     E só vê a bicicleta de 30 %
 
+  @TEST_SCRUM-358
   Cenário: Um destino sem troço dá uma lista vazia e indica que não há percurso conhecido
     Dado o hub "Hotel Alvina Mar" tem uma bicicleta Disponível de 100 %
     Quando o Duarte pesquisa as bicicletas do hub "Hotel Alvina Mar" com destino "São Brás"
@@ -24,6 +26,7 @@ Funcionalidade: Elegibilidade das bicicletas para destinos com hub
     Então a resposta tem o estado 200
     E o campo "known" da resposta é "false"
 
+  @TEST_SCRUM-356
   Cenário: Um troço que consome 14,06 pp fica em 14,1 pp
     Dado o troço do "Hotel Alvina Mar" para a "Praia da Ribeira" com 7053 m de distância, 58 m de subida e 0 m de descida
     Quando o Duarte consulta o percurso do hub "Hotel Alvina Mar" para o destino "Praia da Ribeira"
