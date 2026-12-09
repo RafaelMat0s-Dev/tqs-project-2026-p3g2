@@ -38,6 +38,12 @@ public class JpaReservationRepository implements ReservationRepository {
     }
 
     @Override
+    public List<Reservation> findReservedForVehicle(UUID vehicleId) {
+        return jpa.findByVehicleIdAndStatus(vehicleId, Reservation.Status.RESERVED).stream()
+                .map(ReservationEntity::toDomain).toList();
+    }
+
+    @Override
     public List<Reservation> findForGuest(String guestId) {
         return jpa.findByGuestIdAndStatusInOrderByStartsAtAsc(guestId, OCCUPYING).stream()
                 .map(ReservationEntity::toDomain).toList();

@@ -87,6 +87,23 @@ public class ReservationService {
         return cancelled;
     }
 
+    @Transactional
+    public List<Reservation> cancelForMaintenance(UUID vehicleId) {
+        reservations.lockVehicle(vehicleId);
+        Instant now = clock.instant();
+        List<Reservation> cancelled = reservations.findReservedForVehicle(vehicleId).stream()
+                .map(reservation -> reservation.cancelBySystem(now))
+                .toList();
+        for (Reservation reservation : cancelled) {
+            reservations.update(reservation);
+            releaseAfterCommit(reservation.paymentAuthorizationId());
+            metrics.cancelled();
+            log.atInfo().addKeyValue("reservationId", reservation.id()).addKeyValue("vehicleId", vehicleId)
+                    .log("Reserva cancelada por manutenção");
+        }
+        return cancelled;
+    }
+
     public List<Reservation> mine(String guestId) {
         return reservations.findForGuest(guestId);
     }
