@@ -11,6 +11,18 @@ const SERVER_ERROR = 500;
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const CONFLICT = 409;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+
+function elapsedText(seconds: number): string {
+  if (seconds < SECONDS_PER_MINUTE) {
+    return `há ${seconds} s`;
+  }
+  if (seconds < SECONDS_PER_HOUR) {
+    return `há ${Math.floor(seconds / SECONDS_PER_MINUTE)} min`;
+  }
+  return `há ${Math.floor(seconds / SECONDS_PER_HOUR)} h`;
+}
 
 export function ShockAlerts() {
   const { session } = useStaffSession();
@@ -20,6 +32,7 @@ export function ShockAlerts() {
   const [message, setMessage] = useState<string | null>(null);
   const [retryable, setRetryable] = useState(false);
   const [ackMessage, setAckMessage] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string[]>([]);
 
   const refresh = useCallback(() => {
     return listAlerts()
@@ -52,6 +65,7 @@ export function ShockAlerts() {
 
   function confirm(id: string) {
     setAckMessage(null);
+    setConfirming((current) => [...current, id]);
     acknowledgeAlert(id)
       .then(() => setAlerts((current) => current.filter((alert) => alert.id !== id)))
       .catch((error: unknown) => {
@@ -64,7 +78,8 @@ export function ShockAlerts() {
               : "Não foi possível confirmar o alerta.",
         );
         void refresh();
-      });
+      })
+      .finally(() => setConfirming((current) => current.filter((pending) => pending !== id)));
   }
 
   const canConfirm = session.status === "signed-in" && session.account.role === "COORDINATOR";
@@ -90,13 +105,23 @@ export function ShockAlerts() {
         </p>
       )}
       {alerts.map((alert) => (
-        <div key={alert.id} role="alert" className="shock-alert">
+        <div key={alert.id} className="shock-alert">
+          <span role="alert">
+            Choque · {alert.vehicleCode} · {hubName(alert.hubId, network)}
+          </span>
           <span>
-            Choque · {alert.vehicleCode} · {hubName(alert.hubId, network)} · há{" "}
-            {Math.max(0, Math.floor((now - new Date(alert.detectedAt).getTime()) / MS_PER_SECOND))} s
+            {elapsedText(
+              Math.max(0, Math.floor((now - new Date(alert.detectedAt).getTime()) / MS_PER_SECOND)),
+            )}
           </span>
           {canConfirm && (
-            <button type="button" className="button-small" onClick={() => confirm(alert.id)}>
+            <button
+              type="button"
+              className="button-small"
+              aria-label={`Confirmar alerta da ${alert.vehicleCode}`}
+              disabled={confirming.includes(alert.id)}
+              onClick={() => confirm(alert.id)}
+            >
               Confirmar
             </button>
           )}
