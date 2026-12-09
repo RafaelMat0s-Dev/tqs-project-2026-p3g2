@@ -49,7 +49,11 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ],
   TECHNICIAN: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
-    { title: "Os meus bilhetes", description: "Chega com a US-E10-02." },
+    {
+      title: "Os meus bilhetes",
+      description: "Os bilhetes que lhe foram atribuídos, por prazo.",
+      to: "/painel/meus-bilhetes",
+    },
   ],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },

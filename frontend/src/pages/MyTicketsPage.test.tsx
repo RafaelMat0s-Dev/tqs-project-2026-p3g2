@@ -59,7 +59,7 @@ describe("MyTicketsPage", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Os meus bilhetes" })).toBeInTheDocument();
     expect(
-      screen.getByText("Atribuídos pelo coordenador, do prazo mais curto para o mais longo."),
+      screen.getByText("Atribuídos pelo operador, do prazo mais curto para o mais longo."),
     ).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Bilhetes atribuídos (2)" })).toBeInTheDocument();
 
