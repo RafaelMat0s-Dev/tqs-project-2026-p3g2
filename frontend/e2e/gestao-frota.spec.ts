@@ -103,7 +103,7 @@ test.describe("@SCRUM-337 gestão da frota", () => {
     await expect(page.getByRole("row", { name: /B-61/ })).toContainText("Disponível");
 
     await page.getByRole("button", { name: "Ativar B-40", exact: true }).click();
-    await expect(page.getByRole("alert")).toHaveText("Transição inválida: Abatida → Disponível");
+    await expect(page.getByRole("status")).toHaveText("Transição inválida: Abatida → Disponível");
     await expectAccessible(page);
 
     await page.getByRole("button", { name: "Abater B-61" }).click();
