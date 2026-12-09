@@ -384,6 +384,25 @@ describe("FleetManagementPage: a mensagem entra na vista", () => {
     expect(scroll.mock.contexts).toContain(status);
   });
 
+  it("um 404 ao ativar leva a mensagem para a vista depois de a lista voltar", async () => {
+    const user = userEvent.setup();
+    let lists = 0;
+    api({
+      "GET /api/vehicles": () => Response.json(++lists === 1 ? FLEET : FLEET.slice(1)),
+      "PATCH /api/vehicles/B-33/activate": () => problem(404),
+    });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
+
+    await waitFor(() => expect(lists).toBe(2));
+    await table();
+    const alert = await screen.findByText("Esta bicicleta já não existe.");
+    await waitFor(() => expect(scroll.mock.contexts).toContain(alert));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
   it("ao carregar a página sem mensagem não faz scroll", async () => {
     api();
     renderPage();
