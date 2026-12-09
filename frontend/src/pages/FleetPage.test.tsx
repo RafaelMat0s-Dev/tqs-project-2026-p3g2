@@ -93,7 +93,8 @@ describe("FleetPage", () => {
     );
     renderAt("/painel/frota");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Choque · B-17 · São Brás · há \d+ s/);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choque · B-17 · São Brás");
+    expect(screen.getByText(/há \d+ s/)).toBeInTheDocument();
   });
 
   it("o Rui vê o estado, o tipo, a bateria, o hub e a última leitura de cada bicicleta", async () => {

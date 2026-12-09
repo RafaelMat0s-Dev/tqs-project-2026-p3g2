@@ -39,7 +39,76 @@ describe("ShockAlerts", () => {
     renderAs();
 
     const banner = await screen.findByRole("alert");
-    expect(banner).toHaveTextContent(/Choque · B-17 · São Brás · há \d+ s/);
+    expect(banner).toHaveTextContent("Choque · B-17 · São Brás");
+    expect(screen.getByText(/há \d+ s/)).toBeInTheDocument();
+  });
+
+  it("o tempo e o botão ficam fora da região role=alert, para não serem lidos de novo a cada poll", async () => {
+    fakeApi({ [LIST]: () => Response.json([alert()]) }, RUI);
+    renderAs();
+
+    const banner = await screen.findByRole("alert");
+    expect(banner).toHaveTextContent(/^Choque · B-17 · São Brás$/);
+    expect(banner).not.toHaveTextContent("há");
+    expect(banner).not.toContainElement(screen.getByRole("button", { name: /Confirmar/ }));
+    expect(banner).not.toContainElement(screen.getByText(/^há /));
+  });
+
+  it.each([
+    [0, "há 0 s"],
+    [59, "há 59 s"],
+    [60, "há 1 min"],
+    [119, "há 1 min"],
+    [59 * 60 + 59, "há 59 min"],
+    [60 * 60, "há 1 h"],
+    [5 * 3600 + 59, "há 5 h"],
+  ])("um choque de há %i s mostra «%s»", async (secondsAgo, text) => {
+    fakeApi({ [LIST]: () => Response.json([alert("a1", secondsAgo)]) }, RUI);
+    renderAs();
+
+    await screen.findByRole("alert");
+    expect(screen.getByText(/^há /)).toHaveTextContent(new RegExp(`^${text}$`));
+  });
+
+  it("cada botão diz a que alerta se refere", async () => {
+    fakeApi({ [LIST]: () => Response.json([alert("a1"), { ...alert("a2"), vehicleCode: "B-33" }]) }, RUI);
+    renderAs();
+
+    expect(await screen.findByRole("button", { name: "Confirmar alerta da B-17" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirmar alerta da B-33" })).toBeInTheDocument();
+  });
+
+  it("desativa o botão enquanto o pedido de confirmação decorre e não envia um segundo PATCH", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const fetchMock = fakeApi(
+      {
+        [LIST]: () => Response.json([alert()]),
+        [ACK]: () => new Promise<Response>((resolve) => (finish = resolve)),
+      },
+      RUI,
+    );
+    renderAs();
+    const acks = () => fetchMock.mock.calls.filter(([url]) => url === "/api/alerts/a1/ack").length;
+
+    const button = await screen.findByRole("button", { name: "Confirmar alerta da B-17" });
+    await userEvent.click(button);
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(acks()).toBe(1);
+
+    finish(Response.json({ ...alert(), acknowledgedBy: "Rui" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("se a confirmação falhar, o botão volta a ficar ativo", async () => {
+    fakeApi({ [LIST]: () => Response.json([alert()]), [ACK]: () => problem(500) }, RUI);
+    renderAs();
+
+    const button = await screen.findByRole("button", { name: "Confirmar alerta da B-17" });
+    await userEvent.click(button);
+
+    expect(await screen.findByText("Não foi possível confirmar o alerta.")).toBeInTheDocument();
+    await vi.waitFor(() => expect(button).toBeEnabled());
   });
 
   it("o operador confirma: chama o PATCH e o alerta sai da lista sem esperar o poll seguinte", async () => {
@@ -52,7 +121,7 @@ describe("ShockAlerts", () => {
     );
     renderAs();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Confirmar alerta da B-17" }));
 
     await vi.waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
     expect(
@@ -65,7 +134,7 @@ describe("ShockAlerts", () => {
     renderAs();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("B-17");
-    expect(screen.queryByRole("button", { name: "Confirmar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Confirmar/ })).not.toBeInTheDocument();
   });
 
   it("sem alertas não mostra nada", async () => {
@@ -165,7 +234,7 @@ describe("ShockAlerts", () => {
     renderAs();
     const listCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/alerts").length;
 
-    const confirmButton = await screen.findByRole("button", { name: "Confirmar" });
+    const confirmButton = await screen.findByRole("button", { name: "Confirmar alerta da B-17" });
     const before = listCalls();
     await userEvent.click(confirmButton);
 
