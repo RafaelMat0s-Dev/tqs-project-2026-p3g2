@@ -18,7 +18,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 class TelemetryIngestionServiceTest {
@@ -26,12 +25,15 @@ class TelemetryIngestionServiceTest {
     private final VehicleTelemetryRepository repository = mock(VehicleTelemetryRepository.class);
     private final TelemetryMetrics metrics = mock(TelemetryMetrics.class);
     private final TelemetryEvents events = mock(TelemetryEvents.class);
-    private final AlertService alerts = mock(AlertService.class);
+    private final InMemoryAlertRepository alertRepository = new InMemoryAlertRepository();
+    private final RecordingShockEvents shockEvents = new RecordingShockEvents();
+    private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
     private TelemetryIngestionService service;
 
     @BeforeEach
     void setUp() {
-        service = new TelemetryIngestionService(repository, metrics, events, alerts, Clock.fixed(now, ZoneOffset.UTC));
+        service = new TelemetryIngestionService(repository, metrics, events,
+                new AlertService(alertRepository, shockEvents, clock), clock);
     }
 
     private static TelemetryReading reading(Instant at) {
@@ -122,7 +124,9 @@ class TelemetryIngestionServiceTest {
 
         service.onReading(reading);
 
-        verify(alerts).onShock(reading);
+        assertThat(alertRepository.findOpen()).singleElement()
+                .satisfies(alert -> assertThat(alert.vehicleCode()).isEqualTo("B-17"));
+        assertThat(shockEvents.published).hasSize(1);
     }
 
     @Test
@@ -132,7 +136,8 @@ class TelemetryIngestionServiceTest {
 
         service.onReading(reading);
 
-        verifyNoInteractions(alerts);
+        assertThat(alertRepository.findOpen()).isEmpty();
+        assertThat(shockEvents.published).isEmpty();
     }
 
     @Test
@@ -142,21 +147,26 @@ class TelemetryIngestionServiceTest {
 
         service.onReading(reading);
 
-        verifyNoInteractions(alerts);
+        assertThat(alertRepository.findOpen()).isEmpty();
+        assertThat(shockEvents.published).isEmpty();
     }
 
     @Test
     void rejectedReadingWithShockDoesNotTouchAlerts() {
         service.onReading(shockReading(now.plusSeconds(61)));
 
-        verifyNoInteractions(alerts);
+        assertThat(alertRepository.findOpen()).isEmpty();
+        assertThat(shockEvents.published).isEmpty();
     }
 
     @Test
     void alertFailureKeepsTheReadingAppliedAndStillPublishesTheEvent() {
         var reading = shockReading(Instant.parse("2026-11-20T14:31:07Z"));
         when(repository.saveIfNewer(reading)).thenReturn(true);
-        doThrow(new IllegalStateException("falha")).when(alerts).onShock(reading);
+        var failing = mock(AlertRepository.class);
+        when(failing.openIfNone(any())).thenThrow(new IllegalStateException("falha"));
+        service = new TelemetryIngestionService(repository, metrics, events,
+                new AlertService(failing, shockEvents, clock), clock);
 
         service.onReading(reading);
 
