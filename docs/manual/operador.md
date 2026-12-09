@@ -1,6 +1,6 @@
 # Operador
 
-Esta página é para o papel «Operador» (COORDINATOR), por exemplo o Rui. Cobre o painel, o ciclo de vida das bicicletas, os troços e a consulta do contrato.
+Esta página é para o papel «Operador» (COORDINATOR), por exemplo o Rui. Cobre o painel, o ciclo de vida das bicicletas, os hubs e pontos de interesse, os troços e a consulta do contrato.
 
 [Voltar ao índice do manual](README.md)
 
@@ -65,6 +65,43 @@ Os outros estados mudam sozinhos, por outras funcionalidades: reservar (Disponí
 | 409, regra `VEHICLE_CODE`: Já existe um veículo com o código … | O código já está registado. | Use outro código. |
 | 400 | O código não cumpre `B-NN` ou `B-NNN`, ou falta um campo. | Corrija o pedido. |
 | 404, Veículo não encontrado | O `id` não existe. | Confirme o `id` em `GET /api/vehicles`. |
+| 403 | O papel não é «Operador» nem «Técnico». | Entre com a conta certa. |
+
+## Hubs e pontos de interesse
+
+Ainda sem ecrã: os hubs e os pontos de interesse registam-se pela API, no [Swagger](http://localhost:5173/swagger-ui/index.html). Só os papéis «Operador» e «Técnico» podem registar; os outros papéis recebem 403.
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Operador (e Técnico) | `POST /api/hubs`, `POST /api/points-of-interest` e `GET /api/locations` | Sessão de staff como «Operador» ou «Técnico» e o cabeçalho CSRF do pedido |
+
+Origem: US-E3-01 · SCRUM-22.
+
+Um **hub** tem docas e aceita devoluções, por exemplo o «Hotel Alvina Mar». Um **ponto de interesse** é um destino de passeio sem docas, por exemplo o «Miradouro da Costa Norte». As bicicletas não podem ser devolvidas num ponto de interesse.
+
+### Passos
+
+1. No Swagger, inicie sessão com `POST /api/auth/login` e use o cabeçalho CSRF devolvido por `GET /api/auth/csrf`.
+2. Para registar um hub: `POST /api/hubs` com:
+   - `code`: só letras minúsculas, algarismos e hífenes, até 64 caracteres (por exemplo `hotel-alvina-mar`);
+   - `name`: até 120 caracteres (por exemplo «Hotel Alvina Mar»);
+   - `latitude` (entre -90 e 90) e `longitude` (entre -180 e 180);
+   - `docks`: número de docas, entre 4 e 40 (regra BR12).
+
+   A resposta é 201, com o local criado.
+3. Para registar um ponto de interesse: `POST /api/points-of-interest` com `code`, `name`, `latitude` e `longitude`, sem `docks`. A resposta é 201.
+4. Para ver a rede: `GET /api/locations`. Cada local mostra `code`, `name`, `kind` (`HUB` ou `POINT_OF_INTEREST`), `latitude`, `longitude` e `acceptsReturns`. Os hubs mostram também `docks` e `freeDocks` (docas livres, ou seja, docas menos bicicletas estacionadas). Os pontos de interesse têm `acceptsReturns` a `false` e não mostram docas.
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| 422, regra `BR12`: Um hub tem de ter entre 4 e 40 docas. | O número de docas está fora do intervalo. | Indique um valor de 4 a 40. |
+| 422, regra `LOCATION`: O código do local só pode ter letras minúsculas, algarismos e hífenes, até 64 caracteres. | O código tem maiúsculas, espaços, acentos ou é demasiado longo. | Use, por exemplo, `praia-da-ribeira`. |
+| 422, regra `LOCATION`: O nome do local é obrigatório e tem no máximo 120 caracteres. | O nome está vazio ou é demasiado longo. | Corrija o nome. |
+| 422, regra `LOCATION`: As coordenadas têm de ter latitude entre -90 e 90 e longitude entre -180 e 180. | As coordenadas estão fora do intervalo. | Confirme a latitude e a longitude. |
+| 409, regra `LOCATION_EXISTS`: Já existe um local com o código … | O código já está registado, num hub ou num ponto de interesse. | Use outro código. |
+| 400 | Falta um campo obrigatório (por exemplo `docks` num hub, ou as coordenadas). | Complete o pedido. |
 | 403 | O papel não é «Operador» nem «Técnico». | Entre com a conta certa. |
 
 ## Troços (distância e desnível)

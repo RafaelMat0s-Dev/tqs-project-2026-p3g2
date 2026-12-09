@@ -26,6 +26,7 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 | :- | :- | :- |
 | Ver a frota | Sim | Painel; ver [Painel da frota](painel-frota.md) |
 | Gerir o ciclo de vida das bicicletas | Sim, só pela API | Ver [Operador](operador.md#ciclo-de-vida-das-bicicletas): os mesmos pedidos servem os dois papéis |
+| Registar hubs e pontos de interesse | Sim, só pela API | Ver [Operador](operador.md#hubs-e-pontos-de-interesse): os mesmos pedidos servem os dois papéis |
 | Consultar o contrato | Não | A página dá «Sem acesso»; a API devolve 403 |
 | Contas de staff e importação de estadias | Não | Só a administradora |
 | Bilhetes de manutenção (a gestão e os «Os meus bilhetes») | Ainda não existe | Chega com a US-E10-01 e a US-E10-02 |
