@@ -292,6 +292,21 @@ class JpaVehicleRepositoryIT {
     }
 
     @Test
+    void maintenancePendingIsOnlySetOnABikeInUseAndFinishTripThenSendsItToMaintenance() {
+        Vehicle saved = registered("B-17", "sao-bras");
+        repository.changeStatus(saved.id(), VehicleStatus.DISABLED, VehicleStatus.AVAILABLE);
+
+        assertThat(repository.markMaintenancePending(saved.id())).isFalse();
+
+        repository.changeStatus(saved.id(), VehicleStatus.AVAILABLE, VehicleStatus.RESERVED);
+        repository.changeStatus(saved.id(), VehicleStatus.RESERVED, VehicleStatus.IN_USE);
+        assertThat(repository.markMaintenancePending(saved.id())).isTrue();
+
+        assertThat(repository.finishTrip(saved.id())).isTrue();
+        assertThat(repository.findById(saved.id()).orElseThrow().status()).isEqualTo(VehicleStatus.MAINTENANCE);
+    }
+
+    @Test
     void listFiltersByStatusAndHub() {
         Vehicle b17 = registered("B-17", "sao-bras");
         registered("B-18", "praia-da-ribeira");

@@ -89,6 +89,19 @@ class JpaReservationRepositoryIT {
     }
 
     @Test
+    void findsOnlyTheConfirmedReservationsOfTheBike() {
+        UUID vehicle = UUID.randomUUID();
+        Reservation now = repository.insert(reservation(vehicle, "marta", T09, T13, Status.RESERVED));
+        Reservation later = repository.insert(reservation(vehicle, "pedro", T13, T17, Status.RESERVED));
+        repository.insert(reservation(vehicle, "duarte", T17, T17.plusSeconds(3600), Status.CONVERTED));
+        repository.insert(reservation(vehicle, "ines", T09.minusSeconds(7200), T09, Status.EXPIRED));
+        repository.insert(reservation(UUID.randomUUID(), "rui", T09, T13, Status.RESERVED));
+
+        assertThat(repository.findReservedForVehicle(vehicle)).extracting(Reservation::id)
+                .containsExactlyInAnyOrder(now.id(), later.id());
+    }
+
+    @Test
     void findActiveForGuestReturnsTheActiveOneAndNothingForExpired() {
         Reservation active = repository.insert(reservation(UUID.randomUUID(), "marta", T09, T13, Status.RESERVED));
         repository.insert(reservation(UUID.randomUUID(), "rui", T09, T13, Status.EXPIRED));

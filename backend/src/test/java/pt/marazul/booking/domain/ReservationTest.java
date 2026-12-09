@@ -129,6 +129,26 @@ class ReservationTest {
                 .hasMessage("Esta reserva pertence a outro hóspede.");
     }
 
+    @ParameterizedTest(name = "{0} s depois do início: o sistema cancela e regista o instante")
+    @CsvSource({"-3600", "0", "901"})
+    void theSystemCancelsAConfirmedReservationEvenAfterThePickupWindow(long secondsAfterStart) {
+        Instant now = STARTS_AT.plusSeconds(secondsAfterStart);
+
+        Reservation cancelled = reservation(Reservation.Status.RESERVED).cancelBySystem(now);
+
+        assertThat(cancelled.status()).isEqualTo(Reservation.Status.CANCELLED);
+        assertThat(cancelled.cancelledAt()).isEqualTo(now);
+        assertThat(cancelled.paymentAuthorizationId()).isEqualTo("sim_1");
+    }
+
+    @ParameterizedTest(name = "o sistema não cancela uma reserva {0}")
+    @EnumSource(value = Reservation.Status.class, names = {"CONVERTED", "EXPIRED", "CANCELLED"})
+    void theSystemOnlyCancelsAConfirmedReservation(Reservation.Status status) {
+        assertThatThrownBy(() -> reservation(status).cancelBySystem(STARTS_AT))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
+                        error -> assertThat(error.rule()).isEqualTo("RESERVATION_LIFECYCLE"));
+    }
+
     @Test
     void ownershipIsCheckedBeforeTheState() {
         assertThatThrownBy(() -> reservation(Reservation.Status.CONVERTED).cancelBy(OTHER_GUEST, STARTS_AT))

@@ -1,17 +1,20 @@
 package pt.marazul.fleet.application;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.EnumMap;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import pt.marazul.fleet.domain.Vehicle;
 import pt.marazul.fleet.domain.VehicleStatus;
 
 public class InMemoryVehicles implements VehicleRepository {
     private final Map<UUID, Vehicle> store = new LinkedHashMap<>();
+    private final Set<UUID> maintenancePending = new HashSet<>();
 
     @Override
     public Vehicle save(Vehicle vehicle) {
@@ -30,6 +33,25 @@ public class InMemoryVehicles implements VehicleRepository {
             return false;
         }
         store.put(id, v.moveTo(to));
+        return true;
+    }
+
+    @Override
+    public boolean markMaintenancePending(UUID id) {
+        Vehicle v = store.get(id);
+        return !changeStatusConflicts && v != null && v.status() == VehicleStatus.IN_USE && maintenancePending.add(id);
+    }
+
+    @Override
+    public boolean finishTrip(UUID id) {
+        Vehicle v = store.get(id);
+        VehicleStatus target = maintenancePending.contains(id) ? VehicleStatus.MAINTENANCE : VehicleStatus.AVAILABLE;
+        changes.add(VehicleStatus.IN_USE + ">" + target);
+        if (changeStatusConflicts || v == null || v.status() != VehicleStatus.IN_USE) {
+            return false;
+        }
+        maintenancePending.remove(id);
+        store.put(id, v.moveTo(target));
         return true;
     }
 

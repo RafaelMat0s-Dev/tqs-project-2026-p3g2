@@ -17,6 +17,7 @@ public interface ReservationRepository {
     Optional<Reservation> findById(UUID id);
     List<Reservation> findReservedStartedBefore(Instant instant);
     List<Reservation> findReservedInPickupWindow(Instant now);
+    List<Reservation> findReservedForVehicle(UUID vehicleId);
 
     /** Lança ReservationConflict (BR7) ou ReservationRuleViolation BR8 quando a BD recusa. */
     Reservation insert(Reservation reservation);
