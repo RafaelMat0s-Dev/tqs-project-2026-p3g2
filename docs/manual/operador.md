@@ -47,7 +47,7 @@ Origem: US-E4-01 · SCRUM-20 (registo e ciclo de vida do veículo) e SCRUM-337 (
 
 1. Na lista «Bicicletas da frota», cada linha mostra o código, o tipo, o hub e o estado, e tem sempre os botões «Ativar», «Desativar» e «Abater» (para leitores de ecrã: «Ativar B-12», «Desativar B-12» e «Abater B-12»).
 2. Depois de cada ação, a linha passa ao novo estado e aparece «B-12 ativada.», «B-12 desativada.» ou «B-12 abatida.».
-3. Para abater, escolha «Abater». Aparece «Abater B-12? Esta ação não pode ser desfeita.» com «Confirmar abate» e «Cancelar». «Cancelar» não altera nada.
+3. Para abater, escolha «Abater». Aparece «Abater B-12? Esta ação não pode ser desfeita.» com «Confirmar abate» e «Cancelar»; o foco fica em «Cancelar», que não altera nada. Enquanto um pedido corre, os botões de todas as linhas ficam desativados.
 4. Os botões ficam sempre disponíveis: é o sistema que decide se a mudança é permitida (ver a tabela de estados abaixo). Se não for, a bicicleta não muda e aparece a mensagem da regra.
 
 ### Estados e o que o operador pode fazer
@@ -82,7 +82,8 @@ Os mesmos pedidos que a página usa podem ser feitos no [Swagger](http://localho
 | Esta bicicleta já não existe. | Outra pessoa a removeu ou o `id` já não existe; a lista é pedida de novo. | Confira a lista atualizada. |
 | Não foi possível concluir a operação. | Falha de rede ou do servidor. | Tente outra vez. |
 | Não foi possível carregar a frota. | Falha ao ler a lista. | Escolha «Tentar de novo». |
-| Sem acesso: O seu perfil não tem acesso à gestão da frota. | O papel não é «Operador» nem «Técnico». | Escolha «Voltar ao painel». |
+| Sem acesso: O seu perfil não tem acesso a esta página. | O papel não é «Operador» nem «Técnico» (a administradora e a gestora do cliente veem esta página ao abrir `/painel/frota/gestao`). | Escolha «Voltar ao painel». |
+| Sem acesso: O seu perfil não tem acesso à gestão da frota. | A API recusou o pedido com 403 durante o uso da página. | Escolha «Voltar ao painel» e entre com a conta certa. |
 
 ### Mensagens da API
 
