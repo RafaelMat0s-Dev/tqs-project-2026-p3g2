@@ -16,7 +16,10 @@ const VEHICLE = {
 };
 
 function problem(status: number, rule: string, detail: string) {
-  return Response.json({ status, rule, detail }, { status, headers: { "Content-Type": "application/problem+json" } });
+  return Response.json(
+    { status, rule, detail },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
 }
 
 describe("fleetAdmin api", () => {
