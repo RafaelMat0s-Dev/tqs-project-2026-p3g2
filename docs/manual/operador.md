@@ -35,7 +35,7 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 
 Origem: US-E10-01 · SCRUM-33.
 
-Abrir um bilhete tira a bicicleta de serviço: passa a «Em manutenção» e deixa de aparecer aos hóspedes. Uma bicicleta «Em uso» só passa a «Em manutenção» quando a viagem terminar (regra BR16). O prazo conta em horas de operação e depende da severidade, com as horas do contrato em vigor (regra BR15).
+Abrir um bilhete tira a bicicleta de serviço: passa a «Em manutenção» e deixa de aparecer aos hóspedes. Uma bicicleta «Em uso» só passa a «Em manutenção» quando a viagem terminar (regra BR16). As reservas confirmadas dessa bicicleta, a que está à espera de levantamento e as marcadas para mais tarde, são canceladas e as cauções libertadas (regra BR16). Por agora, o hóspede deixa de ver a reserva em «As minhas reservas», sem aviso do motivo. O prazo conta em horas de operação e depende da severidade, com as horas do contrato em vigor (regra BR15).
 
 ### Passos
 
