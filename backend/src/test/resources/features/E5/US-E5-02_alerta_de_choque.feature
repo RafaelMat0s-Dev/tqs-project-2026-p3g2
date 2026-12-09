@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-45 @US-E5-02 @E5 @wip
+@REQ_SCRUM-45 @US-E5-02 @E5
 Funcionalidade: Alerta de choque
   Como coordenador de operações
   Quero ser avisado quando uma bicicleta comunica um choque

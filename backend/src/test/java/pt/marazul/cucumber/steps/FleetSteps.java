@@ -55,11 +55,14 @@ public class FleetSteps {
 
     @Dado("a bicicleta {string} está {string} no hub {string}")
     public void bikeIsAtHub(String alias, String state, String hub) {
-        if (!"Manutenção".equals(state)) {
+        if (!"Manutenção".equals(state) && !"Disponível".equals(state)) {
             throw new IllegalArgumentException("Estado não suportado: " + state);
         }
         VehicleView bike = register(alias, hub);
         fleet.activate(bike.id());
+        if ("Disponível".equals(state)) {
+            return;
+        }
         events.publishEvent(new TelemetryReadingReceived(bike.code(), READING_AT, 80, true, hub, false));
         fleet.sendToMaintenance(bike.id());
     }
