@@ -18,6 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 class TelemetryIngestionServiceTest {
@@ -25,15 +26,20 @@ class TelemetryIngestionServiceTest {
     private final VehicleTelemetryRepository repository = mock(VehicleTelemetryRepository.class);
     private final TelemetryMetrics metrics = mock(TelemetryMetrics.class);
     private final TelemetryEvents events = mock(TelemetryEvents.class);
+    private final AlertService alerts = mock(AlertService.class);
     private TelemetryIngestionService service;
 
     @BeforeEach
     void setUp() {
-        service = new TelemetryIngestionService(repository, metrics, events, Clock.fixed(now, ZoneOffset.UTC));
+        service = new TelemetryIngestionService(repository, metrics, events, alerts, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     private static TelemetryReading reading(Instant at) {
         return new TelemetryReading("B-17", at, 47, true, "sao-bras", false);
+    }
+
+    private static TelemetryReading shockReading(Instant at) {
+        return new TelemetryReading("B-17", at, 47, true, "sao-bras", true);
     }
 
     @Test
@@ -107,5 +113,54 @@ class TelemetryIngestionServiceTest {
         when(repository.findLatest("B-17")).thenReturn(Optional.of(reading));
 
         assertThat(service.latest("B-17")).contains(reading);
+    }
+
+    @Test
+    void appliedReadingWithShockOpensAlert() {
+        var reading = shockReading(Instant.parse("2026-11-20T14:31:07Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(true);
+
+        service.onReading(reading);
+
+        verify(alerts).onShock(reading);
+    }
+
+    @Test
+    void appliedReadingWithoutShockDoesNotTouchAlerts() {
+        var reading = reading(Instant.parse("2026-11-20T14:31:07Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(true);
+
+        service.onReading(reading);
+
+        verifyNoInteractions(alerts);
+    }
+
+    @Test
+    void discardedReadingWithShockDoesNotTouchAlerts() {
+        var reading = shockReading(Instant.parse("2026-11-20T14:31:05Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(false);
+
+        service.onReading(reading);
+
+        verifyNoInteractions(alerts);
+    }
+
+    @Test
+    void rejectedReadingWithShockDoesNotTouchAlerts() {
+        service.onReading(shockReading(now.plusSeconds(61)));
+
+        verifyNoInteractions(alerts);
+    }
+
+    @Test
+    void alertFailureKeepsTheReadingAppliedAndStillPublishesTheEvent() {
+        var reading = shockReading(Instant.parse("2026-11-20T14:31:07Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(true);
+        doThrow(new IllegalStateException("falha")).when(alerts).onShock(reading);
+
+        service.onReading(reading);
+
+        verify(metrics).readingApplied(Duration.ofSeconds(3));
+        verify(events).readingApplied(reading);
     }
 }
