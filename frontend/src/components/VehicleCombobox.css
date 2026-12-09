@@ -1,0 +1,60 @@
+.combobox {
+  position: relative;
+}
+.combobox-control {
+  position: relative;
+}
+.combobox-control input {
+  padding-right: 3.25rem;
+}
+.combobox-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.combobox-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  left: 0;
+  z-index: 10;
+  max-height: 17rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid #86868b;
+  border-radius: var(--radius-s);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+.combobox-list[hidden] {
+  display: none;
+}
+.combobox-option {
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.combobox-option:hover {
+  background: var(--paper-soft);
+}
+.combobox-active,
+.combobox-active:hover {
+  color: var(--paper);
+  background: var(--action);
+}
