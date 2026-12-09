@@ -256,7 +256,14 @@ jobs:
           jq -n --arg project "$XRAY_PROJECT_KEY" --arg type "$XRAY_TEST_EXECUTION_TYPE_ID" \
             --arg summary "Cucumber · main · ${GITHUB_SHA:0:7} · run $GITHUB_RUN_NUMBER" \
             '{fields: {project: {key: $project}, summary: $summary, issuetype: {id: $type}}}' > "$RUNNER_TEMP/info.json"
+          resultados=reports/cucumber-reports/cucumber.json
+          ligado="$RUNNER_TEMP/cucumber-ligado.json"
+          XRAY_TOKEN="$token" bash scripts/xray-ligar-resultados.sh ligar "$RUNNER_TEMP/features.json" "$resultados" "$ligado" || true
+          if [ -s "$ligado" ] && jq -e . "$ligado" >/dev/null 2>&1; then
+            resultados="$ligado"
+          fi
+
           curl -sS --fail-with-body -H "Authorization: Bearer $token" \
-            -F "results=@reports/cucumber-reports/cucumber.json;type=application/json" \
+            -F "results=@$resultados;type=application/json" \
             -F "info=@$RUNNER_TEMP/info.json;type=application/json" \
             "$XRAY_URL/import/execution/cucumber/multipart"
