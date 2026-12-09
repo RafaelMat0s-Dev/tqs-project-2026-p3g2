@@ -51,7 +51,7 @@ describe("UnlockPage", () => {
     const [path, init] = fetchMock.mock.calls.find(([url]) => url === "/api/trips") as [string, RequestInit];
     expect(path).toBe("/api/trips");
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body as string)).toEqual({ reservationId: RESERVATION, guestId: "marta" });
+    expect(JSON.parse(init.body as string)).toEqual({ reservationId: RESERVATION });
   });
 
   it.each([

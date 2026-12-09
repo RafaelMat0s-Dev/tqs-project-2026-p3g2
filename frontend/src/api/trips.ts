@@ -7,9 +7,9 @@ export interface Trip {
   startedAt: string;
 }
 
-export function unlockReservation(reservationId: string, guestId: string): Promise<Trip> {
+export function unlockReservation(reservationId: string): Promise<Trip> {
   return apiFetch<Trip>("/api/trips", {
     method: "POST",
-    body: JSON.stringify({ reservationId, guestId }),
+    body: JSON.stringify({ reservationId }),
   });
 }

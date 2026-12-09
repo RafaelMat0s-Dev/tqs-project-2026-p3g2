@@ -43,10 +43,10 @@ export function UnlockPage() {
   if (session === null) {
     return <Navigate to="/login" replace />;
   }
-  return <UnlockForm guestId={session.guestId} />;
+  return <UnlockForm />;
 }
 
-function UnlockForm({ guestId }: { guestId: string }) {
+function UnlockForm() {
   const { reservationId = "" } = useParams();
   const [state, setState] = useState<UnlockState>({ kind: "idle" });
 
@@ -54,7 +54,7 @@ function UnlockForm({ guestId }: { guestId: string }) {
     event.preventDefault();
     setState({ kind: "loading" });
     try {
-      setState({ kind: "unlocked", trip: await unlockReservation(reservationId, guestId) });
+      setState({ kind: "unlocked", trip: await unlockReservation(reservationId) });
     } catch (error) {
       setState({ kind: "failed", message: errorMessage(error) });
     }

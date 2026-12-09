@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import pt.marazul.booking.api.BookingReservationFacade;
@@ -71,7 +72,8 @@ class TripControllerTest {
 
     private ResultActions unlock(Object reservationId, String guestId) throws Exception {
         return mvc.perform(post("/api/trips").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"reservationId\":\"" + reservationId + "\",\"guestId\":\"" + guestId + "\"}"));
+                .principal(new TestingAuthenticationToken(guestId, null))
+                .content("{\"reservationId\":\"" + reservationId + "\"}"));
     }
 
     @Test
@@ -100,12 +102,22 @@ class TripControllerTest {
     }
 
     @Test
+    void theGuestComesFromTheSessionAndNotFromTheBody() throws Exception {
+        UUID id = reservationFor(pedro, "2026-12-01T15:02:00Z");
+
+        mvc.perform(post("/api/trips").contentType(MediaType.APPLICATION_JSON)
+                        .principal(new TestingAuthenticationToken(marta, null))
+                        .content("{\"reservationId\":\"" + id + "\",\"guestId\":\"" + pedro + "\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void anUnknownReservationIsNotFound() throws Exception {
         unlock(UUID.randomUUID(), marta).andExpect(status().isNotFound());
     }
 
     @Test
     void aMalformedRequestIsA400() throws Exception {
-        unlock("not-a-uuid", "").andExpect(status().isBadRequest());
+        unlock("not-a-uuid", marta).andExpect(status().isBadRequest());
     }
 }

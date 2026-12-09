@@ -46,3 +46,15 @@ Funcionalidade: Desbloqueio na janela de levantamento
     Dado uma reserva do Pedro que começou às 15h02
     Quando a Marta desbloqueia às 15h05 e 0 s
     Então a resposta tem o estado 403
+
+  Cenário: Um hóspede não desbloqueia a reserva de outro enviando o identificador dele
+    Dado uma reserva do Pedro que começou às 15h02
+    Quando a Marta desbloqueia às 15h05 e 0 s enviando o identificador do Pedro
+    Então a resposta tem o estado 403
+    E a reserva continua "Reservada"
+
+  Cenário: Sem sessão de hóspede não se desbloqueia
+    Dado uma reserva da Marta que começou às 15h02
+    Quando alguém desbloqueia sem sessão às 15h05 e 0 s
+    Então a resposta tem o estado 401
+    E a reserva continua "Reservada"

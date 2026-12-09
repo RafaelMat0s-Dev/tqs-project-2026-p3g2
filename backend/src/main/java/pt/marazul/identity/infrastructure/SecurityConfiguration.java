@@ -51,7 +51,7 @@ public class SecurityConfiguration {
     static final String GUEST_NETWORK_ENDPOINT = "/api/locations";
 
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {
-            "/api/trips", "/api/trips/**", "/api/telemetry/**"
+            "/api/telemetry/**"
     };
 
     @Bean
@@ -81,6 +81,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("GUEST")
                         .requestMatchers(HttpMethod.GET, "/api/bookings/*").hasRole("GUEST")
+                        .requestMatchers(HttpMethod.POST, "/api/trips").hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINTS).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
@@ -101,7 +102,8 @@ public class SecurityConfiguration {
                                         .map(path -> PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path)),
                                 Stream.of(
                                         PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/bookings"),
-                                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/bookings/*")))
+                                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/bookings/*"),
+                                        PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/trips")))
                                 .toArray(RequestMatcher[]::new))),
                         JwtAuthenticationFilter.class);
         return http.build();
