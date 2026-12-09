@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ROTAS, correspondeAoPadrao, rotasDoApp } from "./rotas.ts";
+import { ROTAS, SESSOES, correspondeAoPadrao, rotasDoApp } from "./rotas.ts";
 
 describe("rotas do Lighthouse", () => {
   it('extrai os path="..." do App.tsx e ignora o *', () => {
@@ -22,6 +22,14 @@ describe("rotas do Lighthouse", () => {
     expect(
       emFalta,
       `Rotas sem medição do Lighthouse: ${emFalta.join(", ")}. Acrescente { padrao, url, sessao } em frontend/lighthouse/rotas.json e as respostas da API em frontend/lighthouse/dados.ts.`,
+    ).toEqual([]);
+  });
+
+  it("a sessão de cada rota é um valor conhecido", () => {
+    const invalidas = ROTAS.filter((rota) => !(SESSOES as readonly string[]).includes(rota.sessao));
+    expect(
+      invalidas,
+      `Sessão desconhecida em lighthouse/rotas.json: ${invalidas.map((rota) => `${rota.url} -> "${rota.sessao}"`).join(", ")}. Valores válidos: ${SESSOES.join(", ")}.`,
     ).toEqual([]);
   });
 

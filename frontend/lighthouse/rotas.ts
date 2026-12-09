@@ -1,7 +1,14 @@
 import rotasJson from "./rotas.json" with { type: "json" };
 
-export type Sessao =
-  "nenhuma" | "hospede" | "ADMINISTRATOR" | "COORDINATOR" | "TECHNICIAN" | "CLIENT_MANAGER";
+export const SESSOES = [
+  "nenhuma",
+  "hospede",
+  "ADMINISTRATOR",
+  "COORDINATOR",
+  "TECHNICIAN",
+  "CLIENT_MANAGER",
+] as const;
+export type Sessao = (typeof SESSOES)[number];
 
 export interface Rota {
   padrao: string;

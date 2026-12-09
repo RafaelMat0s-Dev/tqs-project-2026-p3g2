@@ -2,7 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { respostaSimulada, sessaoDoHospede } from "./dados.ts";
-import type { Rota } from "./rotas.ts";
+import { SESSOES, type Rota } from "./rotas.ts";
 import type { StaffRole } from "../src/api/staff.ts";
 
 const TIPOS: Record<string, string> = {
@@ -16,7 +16,7 @@ const TIPOS: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-const PAPEIS: string[] = ["ADMINISTRATOR", "COORDINATOR", "TECHNICIAN", "CLIENT_MANAGER"];
+const PAPEIS: string[] = SESSOES.filter((sessao) => sessao !== "nenhuma" && sessao !== "hospede");
 
 function papelDoCookie(cabecalho: string | undefined): StaffRole | null {
   const valor = cabecalho
