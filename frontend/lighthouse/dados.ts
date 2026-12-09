@@ -184,7 +184,7 @@ const VIAGEM: Viagem = {
   originHubCode: "sao-bras",
   destinationCode: "praia-da-ribeira",
   returnRequiredPercentage: 30,
-  returnWarning: { issuedAt: "2026-11-20T11:40:00Z", batteryPercentage: 31 },
+  returnWarning: { issuedAt: "2026-11-20T11:40:00Z", batteryPercentage: 28 },
 };
 
 const ESTADIA: MyStay = {
