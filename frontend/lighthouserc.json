@@ -1,8 +1,18 @@
 {
   "ci": {
     "collect": {
-      "staticDistDir": "./dist",
-      "isSinglePageApplication": true,
+      "startServerCommand": "node lighthouse/server.mjs",
+      "startServerReadyPattern": "A servir",
+      "startServerReadyTimeout": 20000,
+      "url": [
+        "http://localhost:4175/",
+        "http://localhost:4175/login",
+        "http://localhost:4175/entrar",
+        "http://localhost:4175/hubs/hotel-alvina-mar/bicicletas",
+        "http://localhost:4175/hubs/hotel-alvina-mar/bicicletas/v17/reservar",
+        "http://localhost:4175/hubs/hotel-alvina-mar/bicicletas/v17/reservar-mais-tarde",
+        "http://localhost:4175/reservas"
+      ],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--no-sandbox --headless=new"
