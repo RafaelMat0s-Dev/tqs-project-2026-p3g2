@@ -147,7 +147,7 @@ test.describe("@US-E10-01 abrir bilhete de manutenção", () => {
     await expect(page.getByText("Hotel Alvina Mar · Elétrica · Em manutenção")).toBeVisible();
     await expectAccessible(page);
     await picker(page).click();
-    await expect(page.getByRole("option")).toHaveText([
+    await expect(page.getByRole("listbox", { name: "Bicicletas" }).getByRole("option")).toHaveText([
       "B-04 · São Brás · Elétrica · Disponível",
       "B-117 · Praia da Ribeira · Elétrica · Em uso",
     ]);

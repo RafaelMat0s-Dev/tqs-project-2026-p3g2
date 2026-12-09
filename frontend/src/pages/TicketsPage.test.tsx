@@ -38,7 +38,10 @@ const TECHNICIANS = [
   { id: "u-nidia", name: "Nídia Tavares" },
 ];
 
-function serve(tickets: object[] = [], extra: Record<string, (init: RequestInit) => Response | Promise<Response>> = {}) {
+function serve(
+  tickets: object[] = [],
+  extra: Record<string, (init: RequestInit) => Response | Promise<Response>> = {},
+) {
   const fetchMock = fakeApi(
     {
       "GET /api/tickets": () => Response.json(tickets),
@@ -463,8 +466,7 @@ describe("TicketsPage", () => {
 
     it("reatribuir ao mesmo técnico envia o pedido e mostra o sucesso", async () => {
       const fetchMock = serve([ticket("B-17", { assignee: NIDIA_ASSIGNEE })], {
-        "PUT /api/tickets/t-B-17/assignee": () =>
-          Response.json(ticket("B-17", { assignee: NIDIA_ASSIGNEE })),
+        "PUT /api/tickets/t-B-17/assignee": () => Response.json(ticket("B-17", { assignee: NIDIA_ASSIGNEE })),
       });
 
       await userEvent.click(await screen.findByRole("button", { name: "Reatribuir" }));
@@ -513,8 +515,7 @@ describe("TicketsPage", () => {
 
     it("depois de um sucesso, «Reatribuir» limpa a mensagem", async () => {
       serve([ticket("B-17", { assignee: NIDIA_ASSIGNEE })], {
-        "PUT /api/tickets/t-B-17/assignee": () =>
-          Response.json(ticket("B-17", { assignee: NIDIA_ASSIGNEE })),
+        "PUT /api/tickets/t-B-17/assignee": () => Response.json(ticket("B-17", { assignee: NIDIA_ASSIGNEE })),
       });
 
       await userEvent.click(await screen.findByRole("button", { name: "Reatribuir" }));
@@ -583,8 +584,7 @@ describe("TicketsPage", () => {
 
     it("atribui o bilhete ao técnico escolhido", async () => {
       const fetchMock = serve([ticket("B-17")], {
-        "PUT /api/tickets/t-B-17/assignee": () =>
-          Response.json(ticket("B-17", { assignee: NIDIA_ASSIGNEE })),
+        "PUT /api/tickets/t-B-17/assignee": () => Response.json(ticket("B-17", { assignee: NIDIA_ASSIGNEE })),
       });
 
       await userEvent.selectOptions(await techSelect(), "u-nidia");
@@ -630,6 +630,35 @@ describe("TicketsPage", () => {
         expect(urls.filter((url) => url === "/api/tickets/technicians")).toHaveLength(2);
         expect(urls.filter((url) => url === "/api/tickets")).toHaveLength(2);
       });
+    });
+
+    it("depois de um 422 que tira o técnico da lista, o seletor volta ao vazio e não reenvia o id", async () => {
+      let putDone = false;
+      const fetchMock = serve([ticket("B-17")], {
+        "GET /api/tickets/technicians": () =>
+          Response.json(putDone ? TECHNICIANS.filter((t) => t.id !== "u-nidia") : TECHNICIANS),
+        "PUT /api/tickets/t-B-17/assignee": () => {
+          putDone = true;
+          return new Response(JSON.stringify({ status: 422, rule: "ASSIGNEE_NOT_TECHNICIAN" }), {
+            status: 422,
+            headers: { "Content-Type": "application/problem+json" },
+          });
+        },
+      });
+
+      await userEvent.selectOptions(await techSelect(), "u-nidia");
+      await userEvent.click(screen.getByRole("button", { name: "Atribuir" }));
+      await screen.findByText("Esta conta já não é de um técnico ativo. A lista foi atualizada.");
+
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "Técnico" })).toHaveValue(""));
+      await userEvent.click(screen.getByRole("button", { name: "Atribuir" }));
+
+      expect(await screen.findByText("Escolha um técnico.")).toBeInTheDocument();
+      expect(
+        fetchMock.mock.calls.filter(
+          ([url, init]) => url === "/api/tickets/t-B-17/assignee" && init?.method === "PUT",
+        ),
+      ).toHaveLength(1);
     });
 
     it("com 404 mantém o aviso na página depois de a lista recarregar sem o bilhete", async () => {
