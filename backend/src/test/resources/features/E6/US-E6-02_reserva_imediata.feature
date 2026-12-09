@@ -5,7 +5,7 @@ Funcionalidade: Reserva imediata
   Quero reservar de imediato uma bicicleta elegível
   Para a ter garantida enquanto vou ao hub
 
-  @BR6 @BR9
+  @TEST_SCRUM-373 @BR6 @BR9
   Cenário: A Marta reserva a B-17 e a caução fica pré-autorizada
     Dado que a Marta está autenticada como hóspede
     E a bicicleta "B-17" Disponível com 25 % de bateria no hub "Hotel Alvina Mar"
@@ -15,7 +15,7 @@ Funcionalidade: Reserva imediata
     E a bicicleta "B-17" passa a "Reservada"
     E a reserva expira 15 minutos depois do início
 
-  @BR8
+  @TEST_SCRUM-376 @BR8
   Cenário: A Marta não pode ter duas reservas ativas
     Dado que a Marta está autenticada como hóspede
     E a bicicleta "B-17" Disponível com 80 % de bateria no hub "Hotel Alvina Mar"
@@ -24,7 +24,7 @@ Funcionalidade: Reserva imediata
     Então a resposta tem o estado 422
     E o campo "rule" da resposta é "BR8"
 
-  @BR14
+  @TEST_SCRUM-372 @BR14
   Esquema do Cenário: A idade mínima para reservar conta-se à data da reserva
     Dado um hóspede com <idade> <autorizacao>
     E a bicicleta "B-17" Disponível com 80 % de bateria no hub "Hotel Alvina Mar"
@@ -39,7 +39,7 @@ Funcionalidade: Reserva imediata
       | 16 anos            | sem autorização de um adulto da mesma estadia | 422    | BR14  |
       | 18 anos            | sem autorização de um adulto da mesma estadia | 201    |       |
 
-  @BR9
+  @TEST_SCRUM-375 @BR9
   Cenário: Um cartão que recusa a pré-autorização não deixa reserva
     Dado que a Marta está autenticada como hóspede
     E a bicicleta "B-17" Disponível com 80 % de bateria no hub "Hotel Alvina Mar"
@@ -49,7 +49,7 @@ Funcionalidade: Reserva imediata
     E a Marta não tem nenhuma reserva registada
     E a bicicleta "B-17" continua "Disponível"
 
-  @BR7 @SLO5
+  @TEST_SCRUM-374 @BR7 @SLO5
   Cenário: Vinte hóspedes reservam a B-17 ao mesmo tempo
     Dado a bicicleta "B-17" Disponível com 80 % de bateria no hub "Hotel Alvina Mar"
     E 20 hóspedes com estadia ativa
