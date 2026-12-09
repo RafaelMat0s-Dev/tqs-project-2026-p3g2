@@ -13,12 +13,14 @@ Funcionalidade: Abrir bilhete de manutenção
     Dado a bicicleta "B-17" disponível
     Quando o Rui abre um bilhete "crítico" para a "B-17" às "<abertura>"
     Então a resposta tem o estado 201
-    E o prazo do bilhete termina às "<prazo>" do dia seguinte
+    E o prazo do bilhete termina às "<prazo>" do <dia>
 
     Exemplos:
-      | abertura | prazo |
-      | 19h00    | 11h00 |
-      | 22h00    | 12h00 |
+      | abertura | prazo | dia          |
+      | 7h42     | 12h00 | mesmo dia    |
+      | 19h00    | 11h00 | dia seguinte |
+      | 20h00    | 12h00 | dia seguinte |
+      | 22h00    | 12h00 | dia seguinte |
 
   @TEST_SCRUM-363 @BR16
   Cenário: Um bilhete cancela a reserva confirmada e liberta a caução
@@ -32,7 +34,8 @@ Funcionalidade: Abrir bilhete de manutenção
   Cenário: Uma bicicleta em uso só entra em manutenção quando a viagem termina
     Dado a bicicleta "B-17" em uso
     Quando o Rui abre um bilhete "crítico" para a "B-17" às "10h00"
-    Então o estado da bicicleta "B-17" é "Em uso"
+    Então a resposta tem o estado 201
+    E o estado da bicicleta "B-17" é "Em uso"
     Quando a viagem da "B-17" termina
     Então o estado da bicicleta "B-17" é "Manutenção"
 
@@ -50,3 +53,4 @@ Funcionalidade: Abrir bilhete de manutenção
     Dado o Rui abriu um bilhete "normal" para a "B-17" às "10h00"
     Quando o Rui abre um bilhete "crítico" para a "B-17" às "10h30"
     Então a resposta tem o estado 409
+    E a regra violada é "TICKET_ALREADY_OPEN"

@@ -88,7 +88,6 @@ public class MaintenanceSteps {
     @Quando("o Rui abre um bilhete {string} para a {string} às {string}")
     public void openTicket(String severity, String alias, String time) {
         clock.set(at(time));
-        auth.coordinator();
         api.respondWith(post(severity, alias));
     }
 
@@ -98,16 +97,24 @@ public class MaintenanceSteps {
             availableBike(alias);
         }
         clock.set(at(time));
-        auth.coordinator();
         Response response = post(severity, alias);
         assertThat(response.statusCode()).as(response.asPrettyString()).isEqualTo(201);
         api.respondWith(response);
     }
 
+    @Então("o prazo do bilhete termina às {string} do mesmo dia")
+    public void deadlineSameDay(String time) {
+        assertDeadline(DAY, time);
+    }
+
     @Então("o prazo do bilhete termina às {string} do dia seguinte")
-    public void deadlineIs(String time) {
+    public void deadlineNextDay(String time) {
+        assertDeadline(DAY.plusDays(1), time);
+    }
+
+    private void assertDeadline(LocalDate day, String time) {
         Instant deadline = Instant.parse(api.lastResponse().jsonPath().getString("deadline"));
-        Instant expected = DAY.plusDays(1).atTime(parse(time)).atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
+        Instant expected = day.atTime(parse(time)).atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
         assertThat(deadline).isEqualTo(expected);
     }
 
@@ -125,7 +132,6 @@ public class MaintenanceSteps {
     @Quando("o Rui consulta a lista de bilhetes às {string}")
     public void listTickets(String time) {
         clock.set(at(time));
-        auth.coordinator();
         api.respondWith(authenticated().accept(ContentType.JSON).get("/api/tickets"));
     }
 
