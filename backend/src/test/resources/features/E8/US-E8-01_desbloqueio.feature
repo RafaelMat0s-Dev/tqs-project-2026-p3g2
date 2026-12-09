@@ -20,7 +20,7 @@ Funcionalidade: Desbloqueio na janela de levantamento
     E o campo "rule" da resposta é "BR6"
     E a reserva passa a "Expirada"
 
-  @BR6
+  @TEST_SCRUM-322 @BR6
   Cenário: Desbloqueio um segundo antes de a janela abrir
     Dado uma reserva da Marta que começa às 15h02
     Quando a Marta desbloqueia às 15h01 e 59 s
@@ -28,7 +28,7 @@ Funcionalidade: Desbloqueio na janela de levantamento
     E o campo "rule" da resposta é "BR6"
     E a reserva continua "Reservada"
 
-  @TEST_SCRUM-268 @BR6 @BR9 @wip
+  @TEST_SCRUM-268 @BR6 @BR9
   Cenário: A caução é libertada quando a reserva expira no desbloqueio
     Dado uma reserva da Marta que começou às 15h02
     Quando a Marta desbloqueia às 15h17 e 1 s
@@ -47,12 +47,14 @@ Funcionalidade: Desbloqueio na janela de levantamento
     Quando a Marta desbloqueia às 15h05 e 0 s
     Então a resposta tem o estado 403
 
+  @TEST_SCRUM-383
   Cenário: Um hóspede não desbloqueia a reserva de outro enviando o identificador dele
     Dado uma reserva do Pedro que começou às 15h02
     Quando a Marta desbloqueia às 15h05 e 0 s enviando o identificador do Pedro
     Então a resposta tem o estado 403
     E a reserva continua "Reservada"
 
+  @TEST_SCRUM-384
   Cenário: Sem sessão de hóspede não se desbloqueia
     Dado uma reserva da Marta que começou às 15h02
     Quando alguém desbloqueia sem sessão às 15h05 e 0 s
