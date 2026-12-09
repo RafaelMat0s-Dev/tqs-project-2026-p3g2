@@ -28,15 +28,17 @@ public class MicrometerSnapshotSource implements CumulativeSnapshotSource {
             if (uri == null || !uri.startsWith("/api/")) {
                 continue;
             }
-            requests += timer.count();
+            // um só count() por timer: serve os pedidos, os erros e o histograma, que assim nunca divergem
+            long count = timer.count();
+            requests += count;
             if ("SERVER_ERROR".equals(timer.getId().getTag("outcome"))) {
-                serverErrors += timer.count();
+                serverErrors += count;
             }
-            latency = latency.plus(histogramOf(timer));
+            latency = latency.plus(histogramOf(timer, count));
         }
         Histogram delay = Histogram.empty();
         for (Timer timer : registry.find("marazul.telemetry.delay").timers()) {
-            delay = delay.plus(histogramOf(timer));
+            delay = delay.plus(histogramOf(timer, timer.count()));
         }
         return new CumulativeSnapshot(requests, serverErrors, latency, delay);
     }
@@ -46,11 +48,12 @@ public class MicrometerSnapshotSource implements CumulativeSnapshotSource {
         return Math.max(count, buckets.values().stream().mapToLong(Long::longValue).max().orElse(0));
     }
 
-    private static Histogram histogramOf(Timer timer) {
+    // o count é lido antes dos baldes, por quem chama; assim só os baldes podem ficar à frente dele
+    private static Histogram histogramOf(Timer timer, long count) {
         Map<Double, Long> buckets = new TreeMap<>();
         for (CountAtBucket bucket : timer.takeSnapshot().histogramCounts()) {
             buckets.put(bucket.bucket(TimeUnit.SECONDS), (long) bucket.count());
         }
-        return Histogram.of(buckets, consistentCount(timer.count(), buckets));
+        return Histogram.of(buckets, consistentCount(count, buckets));
     }
 }
