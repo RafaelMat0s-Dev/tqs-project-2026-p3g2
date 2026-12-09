@@ -18,7 +18,7 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 2. No «Painel», o título é «Olá, » seguido do seu primeiro nome, com o texto «A frota de agora e o que precisa de si primeiro.»
 3. Em «Frota agora», veja quantas bicicletas há em cada estado: «Disponíveis», «Reservadas», «Em uso», «Em manutenção» e «Inativas».
 4. Em «Disponíveis abaixo de N % de bateria», veja as bicicletas disponíveis com bateria abaixo do mínimo do contrato (N vem do contrato, regra BR1). Se não houver, aparece «Nenhuma bicicleta disponível está abaixo do mínimo do contrato.»
-5. Em «O que pode fazer», use o atalho «Contrato». O atalho «Bilhetes de manutenção» tem a etiqueta «Em breve» (chega com a US-E10-01).
+5. Em «O que pode fazer», use o atalho «Gestão da frota» para registar e gerir bicicletas (ver [Ciclo de vida das bicicletas](#ciclo-de-vida-das-bicicletas)) ou o atalho «Contrato». O atalho «Bilhetes de manutenção» tem a etiqueta «Em breve» (chega com a US-E10-01).
 6. O painel completo da frota, com filtros, está descrito em [Painel da frota](painel-frota.md).
 
 | Mensagem | O que significa | O que fazer |
@@ -29,13 +29,26 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 
 ## Ciclo de vida das bicicletas
 
-Ainda sem ecrã: o registo, a ativação, a desativação e o abate de bicicletas fazem-se pela API, no [Swagger](http://localhost:5173/swagger-ui/index.html). Só os papéis «Operador» e «Técnico» podem; a administradora e a gestora do cliente recebem 403.
+Na página «Gestão da frota» o operador regista bicicletas novas e muda o estado de cada uma: ativar, desativar ou abater. O técnico usa a mesma página; a administradora e a gestora do cliente não têm acesso.
 
 | Quem | Onde | Pré-requisitos |
 | :- | :- | :- |
-| Operador (e Técnico) | `POST /api/vehicles` e `PATCH /api/vehicles/{id}/activate`, `/deactivate`, `/retire` | Sessão de staff como «Operador» ou «Técnico» e o cabeçalho CSRF do pedido |
+| Operador (e Técnico) | «Painel» → «O que pode fazer» → «Gestão da frota» (`/painel/frota/gestao`) | Sessão de staff como «Operador» ou «Técnico» |
 
-Origem: US-E4-01 · SCRUM-20 (registo e ciclo de vida do veículo).
+Origem: US-E4-01 · SCRUM-20 (registo e ciclo de vida do veículo) e SCRUM-337 (interface web).
+
+### Registar uma bicicleta
+
+1. Em «Registar bicicleta», preencha «Código» no formato `B-NN` ou `B-NNN` (por exemplo `B-12` ou `B-123`), escolha o «Tipo» («Elétrica» ou «De carga») e o «Hub».
+2. Escolha «Registar bicicleta». Aparece «B-12 registada. Está Inativa; ative-a para a pôr em serviço.» e a bicicleta entra na lista, ordenada por código.
+3. Uma bicicleta nova nasce «Inativa»: só os hóspedes a encontram na pesquisa depois de a ativar.
+
+### Ativar, desativar e abater
+
+1. Na lista «Bicicletas da frota», cada linha mostra o código, o tipo, o hub e o estado, e tem sempre os botões «Ativar», «Desativar» e «Abater» (para leitores de ecrã: «Ativar B-12», «Desativar B-12» e «Abater B-12»).
+2. Depois de cada ação, a linha passa ao novo estado e aparece «B-12 ativada.», «B-12 desativada.» ou «B-12 abatida.».
+3. Para abater, escolha «Abater». Aparece «Abater B-12? Esta ação não pode ser desfeita.» com «Confirmar abate» e «Cancelar». «Cancelar» não altera nada.
+4. Os botões ficam sempre disponíveis: é o sistema que decide se a mudança é permitida (ver a tabela de estados abaixo). Se não for, a bicicleta não muda e aparece a mensagem da regra.
 
 ### Estados e o que o operador pode fazer
 
@@ -48,7 +61,9 @@ Origem: US-E4-01 · SCRUM-20 (registo e ciclo de vida do veículo).
 
 Os outros estados mudam sozinhos, por outras funcionalidades: reservar (Disponível para Reservada), libertar a reserva, iniciar e terminar a viagem (Reservada, Em uso, Disponível) e enviar para manutenção ou concluí-la. «Abatida» é definitiva. Na interface, «Manutenção» aparece como «Em manutenção».
 
-### Passos
+### Pela API (alternativa)
+
+Os mesmos pedidos que a página usa podem ser feitos no [Swagger](http://localhost:5173/swagger-ui/index.html).
 
 1. No Swagger, inicie sessão com `POST /api/auth/login` e use o cabeçalho CSRF devolvido por `GET /api/auth/csrf` nos pedidos que alteram dados.
 2. Para registar: `POST /api/vehicles` com `code` (formato `B-NN` ou `B-NNN`, por exemplo `B-17`), `type` (até 32 caracteres) e `baseHubCode` (por exemplo `sao-bras`). A bicicleta nasce «Inativa» (resposta 201).
@@ -57,7 +72,19 @@ Os outros estados mudam sozinhos, por outras funcionalidades: reservar (Disponí
 5. Para dar baixa definitiva: `PATCH /api/vehicles/{id}/retire`.
 6. Para consultar: `GET /api/vehicles`, com os filtros opcionais `status` e `hub`.
 
-### Mensagens
+### Mensagens na página
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Transição inválida: Abatida → Disponível | A mudança não é permitida a partir do estado atual (a mensagem diz o estado de origem e o de destino). A bicicleta não muda. | Confira a tabela de estados acima. Uma «Abatida» não volta atrás. |
+| Já existe um veículo com o código B-12. | O código já está registado. | Use outro código. |
+| Use o formato B-12 ou B-123. | O código não cumpre `B-NN` ou `B-NNN`. | Corrija o código. |
+| Esta bicicleta já não existe. | Outra pessoa a removeu ou o `id` já não existe; a lista é pedida de novo. | Confira a lista atualizada. |
+| Não foi possível concluir a operação. | Falha de rede ou do servidor. | Tente outra vez. |
+| Não foi possível carregar a frota. | Falha ao ler a lista. | Escolha «Tentar de novo». |
+| Sem acesso: O seu perfil não tem acesso à gestão da frota. | O papel não é «Operador» nem «Técnico». | Escolha «Voltar ao painel». |
+
+### Mensagens da API
 
 | Mensagem | O que significa | O que fazer |
 | :- | :- | :- |
