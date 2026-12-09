@@ -59,6 +59,7 @@ Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (
 | US-E3-01 Hubs e pontos de interesse | SCRUM-22 | [Operador](operador.md#hubs-e-pontos-de-interesse), [Técnica](tecnica.md#o-que-a-técnica-pode-e-não-pode-fazer), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E3-02 Troços | SCRUM-26 | [Operador](operador.md#troços-distância-e-desnível) |
 | US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
+| US-E5-02 Alerta de choque | SCRUM-45 | [Painel da frota](painel-frota.md#alertas-de-choque) |
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 | US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
