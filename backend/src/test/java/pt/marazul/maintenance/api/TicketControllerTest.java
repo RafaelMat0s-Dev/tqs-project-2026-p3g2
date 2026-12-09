@@ -1,11 +1,13 @@
 package pt.marazul.maintenance.api;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -31,9 +33,11 @@ import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.maintenance.application.ListedTicket;
+import pt.marazul.maintenance.application.TicketNotFound;
 import pt.marazul.maintenance.application.TicketService;
 import pt.marazul.maintenance.application.TicketVehicleNotFound;
 import pt.marazul.maintenance.domain.Severity;
+import pt.marazul.maintenance.domain.Technician;
 import pt.marazul.maintenance.domain.Ticket;
 import pt.marazul.maintenance.domain.TicketState;
 import pt.marazul.shared.api.ApiExceptionHandler;
@@ -66,7 +70,7 @@ class TicketControllerTest {
 
     private static Ticket ticket() {
         return new Ticket(ID, UUID.randomUUID(), "B-17", Severity.CRITICAL, "Travão solto", OPENED, DEADLINE,
-                TicketState.OPEN);
+                TicketState.OPEN, null);
     }
 
     private ResultActions open(String body) throws Exception {
@@ -138,13 +142,109 @@ class TicketControllerTest {
 
     @Test
     @WithMockUser(roles = "TECHNICIAN")
-    void technicianCanList() throws Exception {
-        when(tickets.listOpen()).thenReturn(List.of(new ListedTicket(ticket(), true)));
+    void technicianCannotListAllTickets() throws Exception {
+        mvc.perform(get("/api/tickets")).andExpect(status().isForbidden());
 
-        mvc.perform(get("/api/tickets")).andExpect(status().isOk())
+        verifyNoInteractions(tickets);
+    }
+
+    private static final Technician NIDIA = new Technician(UUID.fromString("0b1c2d3e-0000-4000-8000-0000000000a1"),
+            "Nídia Tavares");
+    private static final String ASSIGN_BODY = "{\"technicianId\":\"" + NIDIA.id() + "\"}";
+
+    private ResultActions assign(String body) throws Exception {
+        return mvc.perform(put("/api/tickets/" + ID + "/assignee").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void assignsATicket() throws Exception {
+        when(tickets.assign(ID, NIDIA.id())).thenReturn(new ListedTicket(ticket().assignTo(NIDIA), false));
+
+        assign(ASSIGN_BODY).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ID.toString()))
+                .andExpect(jsonPath("$.assignee.id").value(NIDIA.id().toString()))
+                .andExpect(jsonPath("$.assignee.name").value("Nídia Tavares"));
+    }
+
+    @Test
+    void assignWithoutTechnicianIdIs400() throws Exception {
+        assign("{}").andExpect(status().isBadRequest());
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    void assignUnknownTicketIs404() throws Exception {
+        when(tickets.assign(any(), any())).thenThrow(new TicketNotFound(ID));
+
+        assign(ASSIGN_BODY).andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Bilhete não encontrado"));
+    }
+
+    @Test
+    void assignToNonTechnicianIs422() throws Exception {
+        when(tickets.assign(any(), any())).thenThrow(new BusinessRuleViolation("ASSIGNEE_NOT_TECHNICIAN",
+                "Só se pode atribuir um bilhete a um técnico ativo."));
+
+        assign(ASSIGN_BODY).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("ASSIGNEE_NOT_TECHNICIAN"));
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void technicianCannotAssign() throws Exception {
+        assign(ASSIGN_BODY).andExpect(status().isForbidden());
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENT_MANAGER")
+    void clientManagerCannotAssign() throws Exception {
+        assign(ASSIGN_BODY).andExpect(status().isForbidden());
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    void listsTechniciansForTheCoordinator() throws Exception {
+        when(tickets.technicians()).thenReturn(List.of(NIDIA));
+
+        mvc.perform(get("/api/tickets/technicians")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].vehicleCode").value("B-17"))
+                .andExpect(jsonPath("$[0].id").value(NIDIA.id().toString()))
+                .andExpect(jsonPath("$[0].name").value("Nídia Tavares"));
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void technicianCannotListTechnicians() throws Exception {
+        mvc.perform(get("/api/tickets/technicians")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    @WithMockUser(username = "nidia@marazul.test", roles = "TECHNICIAN")
+    void technicianSeesOwnTickets() throws Exception {
+        when(tickets.listMine("nidia@marazul.test"))
+                .thenReturn(List.of(new ListedTicket(ticket().assignTo(NIDIA), true)));
+
+        mvc.perform(get("/api/tickets/mine")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].assignee.name").value("Nídia Tavares"))
                 .andExpect(jsonPath("$[0].overdue").value(true));
+
+        verify(tickets).listMine("nidia@marazul.test");
+    }
+
+    @Test
+    void coordinatorCannotUseMine() throws Exception {
+        mvc.perform(get("/api/tickets/mine")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(tickets);
     }
 
     @Test

@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class IdentitySteps {
 
     private static final String PASSWORD = "uma-palavra-passe-segura";
-    private static final String NIDIA_PASSWORD = "palavra-passe-da-nidia";
-    private static final String NIDIA_EMAIL = "nidia@marazul.test";
+    static final String NIDIA_PASSWORD = "palavra-passe-da-nidia";
+    static final String NIDIA_EMAIL = "nidia@marazul.test";
     private static final Map<String, StaffRole> ROLES = Map.of(
             "coordenador", StaffRole.COORDINATOR,
             "técnico", StaffRole.TECHNICIAN,
