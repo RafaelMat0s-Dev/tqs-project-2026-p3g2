@@ -1,7 +1,11 @@
 package pt.marazul.metrics.infrastructure;
 
+import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.distribution.DistributionStatisticConfig;
+import io.micrometer.core.instrument.distribution.HistogramSnapshot;
+import io.micrometer.core.instrument.distribution.pause.PauseDetector;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,8 +13,12 @@ import org.junit.jupiter.api.Test;
 import pt.marazul.metrics.application.CumulativeSnapshot;
 
 import java.time.Duration;
+import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class MicrometerSnapshotSourceTest {
     private MeterRegistry registry;
@@ -116,5 +124,104 @@ class MicrometerSnapshotSourceTest {
         assertThat(MicrometerSnapshotSource.consistentCount(5, java.util.Map.of(0.1, 3L, 0.5, 6L))).isEqualTo(6);
         assertThat(MicrometerSnapshotSource.consistentCount(7, java.util.Map.of(0.1, 3L, 0.5, 6L))).isEqualTo(7);
         assertThat(MicrometerSnapshotSource.consistentCount(0, java.util.Map.of())).isZero();
+    }
+
+    @Test
+    void requestsFinishingBetweenTheReadsDoNotBreakTheNextSample() {
+        // pedidos que terminam depois de os baldes serem lidos e antes de outra leitura do count()
+        RacingTimer[] racing = new RacingTimer[1];
+        MeterRegistry racingRegistry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT) {
+            @Override
+            protected Timer newTimer(Meter.Id id, DistributionStatisticConfig config, PauseDetector detector) {
+                racing[0] = new RacingTimer(super.newTimer(id, config, detector));
+                return racing[0];
+            }
+        };
+        Timer timer = Timer.builder("http.server.requests").tag("uri", "/api/hubs").tag("outcome", "SUCCESS")
+                .publishPercentileHistogram().register(racingRegistry);
+        MicrometerSnapshotSource racingSource = new MicrometerSnapshotSource(racingRegistry);
+        record(timer, 10, 10);
+        racing[0].afterNextSnapshot(() -> record(timer, 5, 10));
+
+        CumulativeSnapshot first = racingSource.read();
+        record(timer, 3, 10);
+        CumulativeSnapshot second = racingSource.read();
+
+        assertThatCode(() -> second.latency().minus(first.latency())).doesNotThrowAnyException();
+        assertThat(first.latency().count()).isEqualTo(first.requests());
+        assertThat(second.latency().minus(first.latency()).count()).isEqualTo(second.requests() - first.requests());
+    }
+
+    /** Timer que deixa terminar pedidos logo depois de entregar os baldes, como acontece sob carga. */
+    private static final class RacingTimer implements Timer {
+        private final Timer delegate;
+        private Runnable afterSnapshot = () -> { };
+
+        RacingTimer(Timer delegate) {
+            this.delegate = delegate;
+        }
+
+        void afterNextSnapshot(Runnable action) {
+            afterSnapshot = action;
+        }
+
+        @Override
+        public HistogramSnapshot takeSnapshot() {
+            HistogramSnapshot snapshot = delegate.takeSnapshot();
+            Runnable action = afterSnapshot;
+            afterSnapshot = () -> { };
+            action.run();
+            return snapshot;
+        }
+
+        @Override
+        public Id getId() {
+            return delegate.getId();
+        }
+
+        @Override
+        public Iterable<io.micrometer.core.instrument.Measurement> measure() {
+            return delegate.measure();
+        }
+
+        @Override
+        public void record(long amount, TimeUnit unit) {
+            delegate.record(amount, unit);
+        }
+
+        @Override
+        public <T> T record(Supplier<T> supplier) {
+            return delegate.record(supplier);
+        }
+
+        @Override
+        public <T> T recordCallable(Callable<T> callable) throws Exception {
+            return delegate.recordCallable(callable);
+        }
+
+        @Override
+        public void record(Runnable runnable) {
+            delegate.record(runnable);
+        }
+
+        @Override
+        public long count() {
+            return delegate.count();
+        }
+
+        @Override
+        public double totalTime(TimeUnit unit) {
+            return delegate.totalTime(unit);
+        }
+
+        @Override
+        public double max(TimeUnit unit) {
+            return delegate.max(unit);
+        }
+
+        @Override
+        public TimeUnit baseTimeUnit() {
+            return delegate.baseTimeUnit();
+        }
     }
 }
