@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Rota } from "./rotas.ts";
+import { respostaSimulada } from "./dados.ts";
 import { criarServidor } from "./servidor.ts";
 
 const INDEX =
@@ -112,5 +113,24 @@ describe("servidor simulado do Lighthouse", () => {
     const r = await fetch(`${base}/qualquer`);
     expect(r.headers.get("set-cookie")).toBeNull();
     expect(await r.text()).not.toContain("marazul.session");
+  });
+
+  it.each([
+    "/api/locations",
+    "/api/vehicles",
+    "/api/vehicles/low-battery-threshold",
+    "/api/contract",
+    "/api/metrics/technical",
+    "/api/auth/staff",
+    "/api/hubs/sao-bras/vehicles?tipo=E_BIKE",
+    "/api/bookings/terms",
+    "/api/bookings/mine",
+    "/api/bookings/r-1",
+    "/api/guests/me/stay",
+    "/api/tickets",
+    "/api/alerts",
+    "/actuator/health",
+  ])("as páginas medidas têm resposta simulada: %s", (caminho) => {
+    expect(respostaSimulada("GET", caminho, "COORDINATOR")?.estado).toBe(200);
   });
 });
