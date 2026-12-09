@@ -118,9 +118,10 @@ class AlertControllerIT {
     }
 
     @Test
-    void guestCannotList() throws Exception {
+    void guestBearerIsNotAcceptedOnAlerts401() throws Exception {
+        // O Bearer de hóspede só é aceite nas rotas de guestBearerRequests(); aqui o hóspede fica anónimo.
         mvc.perform(get("/api/alerts").header("Authorization", "Bearer " + guestBearer()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

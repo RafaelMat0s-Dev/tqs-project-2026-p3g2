@@ -65,6 +65,7 @@ class AlertShockIT {
             publisher.connect();
         }
         jdbc.update("delete from telemetry_alert where vehicle_code = 'B-17'");
+        jdbc.update("delete from telemetry_vehicle_state where vehicle_code = 'B-17'");
         session = operatorSession();
         waitForAdapterSubscription();
     }
