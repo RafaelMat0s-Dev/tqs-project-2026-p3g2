@@ -29,10 +29,10 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 | Papel (API) | Nome na aplicação | Páginas e funções |
 | :- | :- | :- |
 | Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, cartão «A minha estadia» na página inicial |
-| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/admin/estadias`; publicar contrato pela API |
-| `COORDINATOR` | Operador | `/painel`, `/painel/contrato`; ciclo de vida da frota e troços pela API |
+| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/metricas`, `/admin/estadias`; publicar contrato pela API |
+| `COORDINATOR` | Operador | `/painel`, `/painel/contrato`, `/painel/metricas`; ciclo de vida da frota e troços pela API |
 | `TECHNICIAN` | Técnico | `/painel`; ciclo de vida da frota pela API; sem acesso ao contrato |
-| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`; sem acesso à frota |
+| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`, `/painel/metricas`; sem acesso à frota |
 
 ## O que ainda não tem ecrã
 
@@ -45,7 +45,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
-Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (US-E10) e os indicadores do serviço (US-E11).
+Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (US-E10) e os indicadores do serviço (US-E11-01).
 
 ## Histórias documentadas
 
@@ -59,6 +59,7 @@ Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (
 | US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
+| US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
 
 ## Glossário
 

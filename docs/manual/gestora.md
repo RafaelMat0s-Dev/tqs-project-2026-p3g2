@@ -50,17 +50,17 @@ Origem: US-E11-02 · SCRUM-37 (métricas técnicas: latência, 5xx e atraso da t
 ### Passos
 
 1. No «Painel», escolha «Métricas técnicas» («Latência, erros 5xx e atraso da telemetria.»).
-2. Leia os três cartões, que resumem as últimas 24 horas e só contam pedidos à API (`/api/`):
-   - «Latência (p95)»: 95 % dos pedidos responderam neste tempo ou menos, em milissegundos.
-   - «Respostas 5xx»: a percentagem de pedidos que terminaram com um erro do servidor. Limite: 1 % (SLO3).
-   - «Atraso da telemetria (p95)»: o tempo, em segundos, entre uma leitura sair da bicicleta e chegar ao sistema. Limite: 5 s (SLO4).
+2. Leia os três cartões, que resumem as últimas 24 horas:
+   - «Latência (p95)»: 95 % dos pedidos à API (`/api/`) responderam neste tempo ou menos, em milissegundos.
+   - «Respostas 5xx»: a percentagem de pedidos à API (`/api/`) que terminaram com um erro do servidor. Limite: 1 % (SLO3).
+   - «Atraso da telemetria (p95)»: conta as leituras das bicicletas, não os pedidos à API. É o tempo, em segundos, entre uma leitura sair da bicicleta e chegar ao sistema. Limite: 5 s (SLO4).
 3. Um cartão acima do limite fica destacado a vermelho e mostra «Acima de 1 %» ou «Acima de 5 s».
 4. Para ver valores novos, recarregue a página. Os números são recalculados a cada minuto.
 
 Notas:
 - Logo depois de o sistema arrancar, os cartões mostram «Sem dados nas últimas 24 h» durante cerca de um minuto.
 - As 24 horas ficam só em memória: se o servidor reiniciar, a contagem recomeça.
-- O p95 é arredondado para cima pelos intervalos da medição, por isso pode aparecer um pouco acima do real, mas nunca abaixo.
+- O p95 é arredondado para cima pelos intervalos da medição, por isso pode aparecer um pouco acima do real, mas nunca abaixo do real até 30 s, que é o último intervalo da medição; acima disso mostra 30 s.
 
 ### Mensagens
 
