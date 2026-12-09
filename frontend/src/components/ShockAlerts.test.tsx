@@ -99,13 +99,31 @@ describe("ShockAlerts", () => {
     expect(await screen.findByText(/Choque · B-17/)).toBeInTheDocument();
   });
 
-  it("um 403 não mostra nada", async () => {
-    const fetchMock = fakeApi({ [LIST]: () => problem(403) }, RUI);
+  it.each([401, 403])("GET /api/alerts com %i avisa que a sessão expirou ou falta permissão", async (status) => {
+    fakeApi({ [LIST]: () => problem(status) }, RUI);
+    renderAs();
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Sessão expirada ou sem permissão para ver os alertas.",
+    );
+    expect(screen.queryByText("Não foi possível obter os alertas.")).not.toBeInTheDocument();
+  });
+
+  it("um 404 ao listar não mostra nada", async () => {
+    const fetchMock = fakeApi({ [LIST]: () => problem(404) }, RUI);
     const { container } = renderAs();
 
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/alerts")).toBe(true));
-    expect(screen.queryByText("Não foi possível obter os alertas.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("um 500 ao listar avisa num bloco de estado com «Tentar de novo»", async () => {
+    fakeApi({ [LIST]: () => problem(500) }, RUI);
+    renderAs();
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Não foi possível obter os alertas.");
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
   });
 
   it("faz um pedido imediato, repete de 3 em 3 segundos e para ao desmontar", async () => {
@@ -128,12 +146,26 @@ describe("ShockAlerts", () => {
     expect(listCalls()).toBe(3);
   });
 
-  it("erro ao confirmar (409) avisa e mantém a lista atualizada", async () => {
-    fakeApi({ [LIST]: () => Response.json([alert()]), [ACK]: () => problem(409) }, RUI);
+  it.each([
+    ["409", () => problem(409), "Este alerta já foi confirmado."],
+    ["403", () => problem(403), "Não tem permissão para confirmar alertas."],
+    ["500", () => problem(500), "Não foi possível confirmar o alerta."],
+    [
+      "erro de rede",
+      () => {
+        throw new TypeError("network");
+      },
+      "Não foi possível confirmar o alerta.",
+    ],
+  ])("confirmar com %s mostra a mensagem certa e volta a pedir a lista", async (_name, ack, text) => {
+    const fetchMock = fakeApi({ [LIST]: () => Response.json([alert()]), [ACK]: ack }, RUI);
     renderAs();
+    const listCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/alerts").length;
 
     await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    const before = listCalls();
 
-    expect(await screen.findByText("Não foi possível confirmar o alerta.")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent(text);
+    await vi.waitFor(() => expect(listCalls()).toBeGreaterThan(before));
   });
 });
