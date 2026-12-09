@@ -159,7 +159,6 @@ public class TripSteps {
         return DAY.atTime(LocalTime.of(hour, minute, second)).atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
     }
 
-    /** A reserva do cenário, depois de confirmar que pertence a este hóspede. */
     Reservation reservationOf(String guest) {
         Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
         assertThat(reservation.guestId()).as("dona da reserva").isEqualTo(guest(guest).id());
