@@ -42,13 +42,13 @@ Sem resultados, aparece «Nenhuma bicicleta corresponde aos filtros.»; sem bici
 
 Quando uma bicicleta comunica um choque, aparece no **topo do painel**, acima do resumo, uma faixa vermelha por cada alerta aberto:
 
-> **Choque · B-17 · São Brás · há 5 s**
+> **Choque · B-17 · São Brás** · há 5 s
 
-A faixa mostra o código da bicicleta, o nome do hub e há quanto tempo o choque foi detetado. O aviso chega em poucos segundos e o painel atualiza-se sozinho a cada 3 segundos; não é preciso recarregar a página. Sem alertas abertos, a faixa não aparece.
+A faixa mostra o código da bicicleta, o nome do hub e, ao lado, há quanto tempo o choque foi detetado: «há N s» abaixo de 60 segundos, «há N min» abaixo de 60 minutos e «há N h» a partir daí. O aviso chega em poucos segundos e o painel atualiza-se sozinho a cada 3 segundos; não é preciso recarregar a página. Sem alertas abertos, a faixa não aparece.
 
 - **Um alerta por bicicleta.** Enquanto um alerta estiver aberto, novos choques da mesma bicicleta não criam outro. Depois de confirmado, um novo choque abre um alerta novo.
-- **Quem vê e quem confirma.** O operador vê a faixa e o botão **Confirmar**. A técnica ou o técnico vê a faixa, mas não tem o botão. A administradora e a gestora do cliente não têm acesso aos alertas.
-- **Confirmar.** Escolha **Confirmar**: a faixa desaparece e fica registado o email de quem confirmou e a hora. O alerta confirmado não volta a aparecer.
+- **Quem vê e quem confirma.** O operador vê a faixa e o botão **Confirmar** (para os leitores de ecrã, «Confirmar alerta da B-17»). A técnica ou o técnico vê a faixa, mas não tem o botão. A administradora e a gestora do cliente não têm acesso aos alertas.
+- **Confirmar.** Escolha **Confirmar**: o botão fica desativado enquanto o pedido decorre, a faixa desaparece e fica registado o email de quem confirmou e a hora. O alerta confirmado não volta a aparecer.
 - **O aviso não retira a bicicleta de serviço.** Para a retirar, o operador abre um bilhete de manutenção (chega com a US-E10-01).
 
 ### Mensagens dos alertas
