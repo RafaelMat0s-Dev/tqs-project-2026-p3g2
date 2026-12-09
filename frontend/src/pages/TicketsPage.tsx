@@ -273,7 +273,11 @@ function TicketForm({
       const effect = await currentEffect(ticket.vehicleCode);
       setMessage({
         kind: "ok",
-        text: [`Bilhete aberto para a ${ticket.vehicleCode}.`, effect, `Prazo: ${formatWhen(ticket.deadline)}.`]
+        text: [
+          `Bilhete aberto para a ${ticket.vehicleCode}.`,
+          effect,
+          `Prazo: ${formatWhen(ticket.deadline)}.`,
+        ]
           .filter(Boolean)
           .join(" "),
       });
