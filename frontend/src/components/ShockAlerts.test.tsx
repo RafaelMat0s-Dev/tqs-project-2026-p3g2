@@ -99,15 +99,18 @@ describe("ShockAlerts", () => {
     expect(await screen.findByText(/Choque · B-17/)).toBeInTheDocument();
   });
 
-  it.each([401, 403])("GET /api/alerts com %i avisa que a sessão expirou ou falta permissão", async (status) => {
-    fakeApi({ [LIST]: () => problem(status) }, RUI);
-    renderAs();
+  it.each([401, 403])(
+    "GET /api/alerts com %i avisa que a sessão expirou ou falta permissão",
+    async (status) => {
+      fakeApi({ [LIST]: () => problem(status) }, RUI);
+      renderAs();
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Sessão expirada ou sem permissão para ver os alertas.",
-    );
-    expect(screen.queryByText("Não foi possível obter os alertas.")).not.toBeInTheDocument();
-  });
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Sessão expirada ou sem permissão para ver os alertas.",
+      );
+      expect(screen.queryByText("Não foi possível obter os alertas.")).not.toBeInTheDocument();
+    },
+  );
 
   it("um 404 ao listar não mostra nada", async () => {
     const fetchMock = fakeApi({ [LIST]: () => problem(404) }, RUI);
@@ -162,8 +165,9 @@ describe("ShockAlerts", () => {
     renderAs();
     const listCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/alerts").length;
 
-    await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    const confirmButton = await screen.findByRole("button", { name: "Confirmar" });
     const before = listCalls();
+    await userEvent.click(confirmButton);
 
     expect(await screen.findByRole("status")).toHaveTextContent(text);
     await vi.waitFor(() => expect(listCalls()).toBeGreaterThan(before));

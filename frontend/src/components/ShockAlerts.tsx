@@ -8,6 +8,9 @@ import "./ShockAlerts.css";
 const POLL_MS = 3000;
 const MS_PER_SECOND = 1000;
 const SERVER_ERROR = 500;
+const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
+const CONFLICT = 409;
 
 export function ShockAlerts() {
   const { session } = useStaffSession();
@@ -15,7 +18,8 @@ export function ShockAlerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState<string | null>(null);
-  const [ackError, setAckError] = useState(false);
+  const [retryable, setRetryable] = useState(false);
+  const [ackMessage, setAckMessage] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
     return listAlerts()
@@ -25,10 +29,16 @@ export function ShockAlerts() {
         setMessage(null);
       })
       .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status < SERVER_ERROR) {
+        const status = error instanceof ApiError ? error.status : SERVER_ERROR;
+        if (status === UNAUTHORIZED || status === FORBIDDEN) {
+          setAlerts([]);
+          setRetryable(false);
+          setMessage("Sessão expirada ou sem permissão para ver os alertas.");
+        } else if (status < SERVER_ERROR) {
           setAlerts([]);
           setMessage(null);
         } else {
+          setRetryable(true);
           setMessage("Não foi possível obter os alertas.");
         }
       });
@@ -41,31 +51,44 @@ export function ShockAlerts() {
   }, [refresh]);
 
   function confirm(id: string) {
-    setAckError(false);
+    setAckMessage(null);
     acknowledgeAlert(id)
       .then(() => setAlerts((current) => current.filter((alert) => alert.id !== id)))
-      .catch(() => {
-        setAckError(true);
+      .catch((error: unknown) => {
+        const status = error instanceof ApiError ? error.status : SERVER_ERROR;
+        setAckMessage(
+          status === CONFLICT
+            ? "Este alerta já foi confirmado."
+            : status === FORBIDDEN
+              ? "Não tem permissão para confirmar alertas."
+              : "Não foi possível confirmar o alerta.",
+        );
         void refresh();
       });
   }
 
   const canConfirm = session.status === "signed-in" && session.account.role === "COORDINATOR";
-  if (alerts.length === 0 && message === null && !ackError) {
+  if (alerts.length === 0 && message === null && ackMessage === null) {
     return null;
   }
 
   return (
     <div className="shock-alerts">
       {message !== null && (
-        <div className="notice shock-error">
+        <div role="status" className="notice shock-error">
           <p className="form-error">{message}</p>
-          <button type="button" className="button-small" onClick={() => void refresh()}>
-            Tentar de novo
-          </button>
+          {retryable && (
+            <button type="button" className="button-small" onClick={() => void refresh()}>
+              Tentar de novo
+            </button>
+          )}
         </div>
       )}
-      {ackError && <p className="form-error">Não foi possível confirmar o alerta.</p>}
+      {ackMessage !== null && (
+        <p role="status" className="form-error">
+          {ackMessage}
+        </p>
+      )}
       {alerts.map((alert) => (
         <div key={alert.id} role="alert" className="shock-alert">
           <span>
