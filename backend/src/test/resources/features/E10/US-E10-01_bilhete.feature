@@ -20,8 +20,7 @@ Funcionalidade: Abrir bilhete de manutenção
       | 19h00    | 11h00 |
       | 22h00    | 12h00 |
 
-  # Fica @wip até o #41 (caução) estar na main: a reserva e a caução chegam na fase 2 deste PR.
-  @TEST_SCRUM-363 @BR16 @wip
+  @TEST_SCRUM-363 @BR16
   Cenário: Um bilhete cancela a reserva confirmada e liberta a caução
     Dado a "B-17" com uma reserva confirmada da Marta para as 9h00
     Quando o Rui abre um bilhete "normal" para a "B-17" às "7h40"

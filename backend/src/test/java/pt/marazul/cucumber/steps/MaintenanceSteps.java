@@ -6,11 +6,16 @@ import io.cucumber.java.pt.Quando;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import pt.marazul.booking.application.ReservationRepository;
+import pt.marazul.booking.domain.Reservation;
+import pt.marazul.contract.api.ContractFacade;
+import pt.marazul.contract.api.ContractView;
 import pt.marazul.cucumber.MutableClock;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
 import pt.marazul.fleet.domain.VehicleStatus;
 import pt.marazul.shared.infrastructure.ClockConfiguration;
+import pt.marazul.support.RecordingPaymentGateway;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static io.restassured.RestAssured.given;
@@ -32,12 +38,20 @@ public class MaintenanceSteps {
     private final AuthSteps auth;
     private final MutableClock clock;
     private final FleetApi fleet;
+    private final ContractFacade contract;
+    private final ReservationRepository reservations;
+    private final RecordingPaymentGateway payments;
+    private UUID martaReservationId;
 
-    public MaintenanceSteps(ApiSteps api, AuthSteps auth, MutableClock clock, FleetApi fleet) {
+    public MaintenanceSteps(ApiSteps api, AuthSteps auth, MutableClock clock, FleetApi fleet, ContractFacade contract,
+            ReservationRepository reservations, RecordingPaymentGateway payments) {
         this.api = api;
         this.auth = auth;
         this.clock = clock;
         this.fleet = fleet;
+        this.contract = contract;
+        this.reservations = reservations;
+        this.payments = payments;
     }
 
     @Dado("a bicicleta {string} disponível")
@@ -51,6 +65,29 @@ public class MaintenanceSteps {
         fleet.activate(bike.id());
         fleet.markReserved(bike.id());
         fleet.startTrip(bike.id());
+    }
+
+    @Dado("a {string} com uma reserva confirmada da Marta para as {word}")
+    public void reservedForMarta(String alias, String time) {
+        availableBike(alias);
+        ContractView terms = contract.current();
+        martaReservationId = UUID.randomUUID();
+        reservations.insert(Reservation.scheduled(martaReservationId, bikes.get(alias).id(), "marta-" + UUID.randomUUID(),
+                at(time), terms.pickupWindow(), terms.maxDuration(), terms.depositCents(), terms.version())
+                .withAuthorization("sim_bilhete_" + martaReservationId));
+    }
+
+    @Então("a reserva da Marta é cancelada")
+    public void martaReservationCancelled() {
+        Reservation reservation = reservations.findById(martaReservationId).orElseThrow();
+        assertThat(reservation.status()).isEqualTo(Reservation.Status.CANCELLED);
+        assertThat(reservation.cancelledAt()).isEqualTo(clock.instant());
+    }
+
+    @Então("a caução da Marta é libertada")
+    public void martaDepositReleased() {
+        String authorization = reservations.findById(martaReservationId).orElseThrow().paymentAuthorizationId();
+        assertThat(payments.released()).contains(authorization);
     }
 
     @Quando("o Rui abre um bilhete {string} para a {string} às {string}")

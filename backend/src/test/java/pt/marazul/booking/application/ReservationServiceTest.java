@@ -562,6 +562,53 @@ class ReservationServiceTest {
     }
 
     @Test
+    void maintenanceCancelsEveryConfirmedReservationOfTheBikeAndReleasesTheirDeposits() {
+        Reservation marta = confirmedFor("marta", TOMORROW_10H);
+        Reservation pedro = confirmedFor("pedro", TOMORROW_10H.plus(Duration.ofDays(1)));
+        UUID otherBike = UUID.randomUUID();
+        Reservation duarte = ReservationFixtures.stored(reservations, Reservation.scheduled(UUID.randomUUID(), otherBike,
+                "duarte", TOMORROW_10H, terms.pickupWindow(), terms.maxDuration(), 2500, 1).withAuthorization("sim_duarte"));
+
+        List<Reservation> cancelled = service.cancelForMaintenance(vehicleId);
+
+        assertThat(cancelled).extracting(Reservation::id).containsExactlyInAnyOrder(marta.id(), pedro.id());
+        assertThat(reservations.findById(marta.id())).hasValueSatisfying(r -> {
+            assertThat(r.status()).isEqualTo(Reservation.Status.CANCELLED);
+            assertThat(r.cancelledAt()).isEqualTo(NOW);
+        });
+        assertThat(reservations.findById(pedro.id())).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(Reservation.Status.CANCELLED));
+        assertThat(reservations.findById(duarte.id())).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(Reservation.Status.RESERVED));
+        verify(deposit).release("sim_marta");
+        verify(deposit).release("sim_pedro");
+        verify(deposit, never()).release("sim_duarte");
+        verify(metrics, org.mockito.Mockito.times(2)).cancelled();
+    }
+
+    @Test
+    void maintenanceLeavesTheHeldBikeForTheFleetToTakeOutOfService() {
+        when(deposit.preAuthorize("marta", 2500, "tok_visa")).thenReturn("sim_1");
+        UUID id = service.reserveNow(vehicleId, "marta", "tok_visa").id();
+
+        service.cancelForMaintenance(vehicleId);
+
+        assertThat(reservations.findById(id)).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(Reservation.Status.CANCELLED));
+        assertThat(vehicles.findById(vehicleId).orElseThrow().status()).isEqualTo(Vehicle.Status.RESERVED);
+        verify(deposit).release("sim_1");
+    }
+
+    @Test
+    void maintenanceDoesNotTouchATripInProgress() {
+        Reservation marta = ReservationFixtures.stored(reservations, Reservation.scheduled(UUID.randomUUID(), vehicleId,
+                "marta", NOW, terms.pickupWindow(), terms.maxDuration(), 2500, 1).withAuthorization("sim_marta")
+                .withStatus(Reservation.Status.CONVERTED));
+
+        assertThat(service.cancelForMaintenance(vehicleId)).isEmpty();
+
+        assertThat(reservations.findById(marta.id())).hasValueSatisfying(r -> assertThat(r.status()).isEqualTo(Reservation.Status.CONVERTED));
+        verify(deposit, never()).release(any());
+    }
+
+    @Test
     void theOwnerCancelsAReservationThatHasNotStartedAndTheDepositIsReleased() {
         Reservation marta = confirmedFor("marta", TOMORROW_10H);
 
