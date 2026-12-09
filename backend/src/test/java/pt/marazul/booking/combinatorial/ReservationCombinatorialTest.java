@@ -50,8 +50,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -245,12 +243,12 @@ class ReservationCombinatorialTest {
     }
 
     private static Map<String, List<String>> parseModel() throws IOException, URISyntaxException {
-        Pattern parameter = Pattern.compile("^(\\w+):\\s*(.+)$");
         Map<String, List<String>> model = new LinkedHashMap<>();
         for (String line : Files.readAllLines(resource(MODEL))) {
-            Matcher matcher = parameter.matcher(line);
-            if (matcher.matches()) {
-                model.put(matcher.group(1), Arrays.stream(matcher.group(2).split(",")).map(String::strip).toList());
+            int separator = line.indexOf(':');
+            if (separator > 0 && !line.startsWith("IF ")) {
+                model.put(line.substring(0, separator).strip(),
+                        Arrays.stream(line.substring(separator + 1).split(",")).map(String::strip).toList());
             }
         }
         return model;
