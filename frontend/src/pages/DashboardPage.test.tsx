@@ -110,9 +110,9 @@ describe("DashboardPage", () => {
 
     expect(await screen.findByRole("list", { name: "Frota por estado" })).toBeInTheDocument();
     expect(stats()).toContain("4Disponíveis");
-    expect(shortcuts()).toHaveLength(2);
+    expect(shortcuts()).toHaveLength(3);
     expect(screen.getByRole("link", { name: /^Frota$/ })).toHaveAttribute("href", "/painel/frota");
-    expect(shortcuts()[1]).toHaveTextContent("Os meus bilhetes");
+    expect(shortcuts()[2]).toHaveTextContent("Os meus bilhetes");
     expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
   });
 
@@ -138,7 +138,7 @@ describe("DashboardPage", () => {
     const link = screen.queryByRole("link", { name: "Gestão da frota" });
     if (visible) {
       expect(link).toHaveAttribute("href", "/painel/frota/gestao");
-      expect(link).toHaveTextContent("Registar bicicletas e ativar, desativar ou abater.");
+      expect(link?.closest("li")).toHaveTextContent("Registar bicicletas e ativar, desativar ou abater.");
     } else {
       expect(link).not.toBeInTheDocument();
     }
