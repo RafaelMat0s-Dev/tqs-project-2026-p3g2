@@ -189,6 +189,7 @@ describe("ReservePage", () => {
       renderDirect();
 
       expect(screen.getByRole("status")).toHaveTextContent("A carregar a bicicleta…");
+      expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
       expect(await screen.findByRole("heading", { name: "Reservar a B-03" })).toBeInTheDocument();
       expect(screen.getByText("São Brás")).toBeInTheDocument();
       expect(await screen.findByRole("button", { name: "Confirmar reserva" })).toBeInTheDocument();
@@ -201,6 +202,7 @@ describe("ReservePage", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Esta bicicleta já não está disponível para reservar.",
       );
+      expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Ver bicicletas disponíveis" })).toHaveAttribute(
         "href",
         "/hubs/sao-bras/bicicletas",
@@ -214,6 +216,7 @@ describe("ReservePage", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Não foi possível carregar a bicicleta. Tente novamente dentro de momentos.",
       );
+      expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Ver bicicletas disponíveis" })).toBeInTheDocument();
     });
 

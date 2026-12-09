@@ -87,13 +87,17 @@ function DirectReserve({ hubId, vehicleId }: { hubId: string; vehicleId: string 
   }
   if (load.kind === "loading") {
     return (
-      <p role="status" className="loading">
-        A carregar a bicicleta…
-      </p>
+      <>
+        <h1>Reservar bicicleta</h1>
+        <p role="status" className="loading">
+          A carregar a bicicleta…
+        </p>
+      </>
     );
   }
   return (
     <>
+      <h1>Reservar bicicleta</h1>
       <p role="alert" className="reserve-error">
         {load.kind === "missing"
           ? "Esta bicicleta já não está disponível para reservar."
