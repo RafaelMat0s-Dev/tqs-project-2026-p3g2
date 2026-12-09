@@ -105,10 +105,12 @@ cd backend && ../mvnw -B verify
 | Cobertura | JaCoCo: ≥ 80 % no total e ≥ 90 % em cada pacote `domain` (o build falha abaixo disso) | `cd backend && ../mvnw verify` |
 | Frontend | ESLint, Prettier, TypeScript, Vitest + Testing Library (≥ 80 %) | `cd frontend && npm run lint && npm run test:coverage` |
 | Ponta a ponta | Playwright + axe (WCAG 2.1 AA), desktop e 360 px | `cd frontend && npm run e2e` (com a aplicação a correr) |
-| Acessibilidade | Lighthouse CI, pontuação ≥ 90 (SLO6) | `cd frontend && npm run build && npm run lighthouse` |
+| Acessibilidade | Lighthouse CI, pontuação ≥ 90 em todas as páginas (SLO6) | `cd frontend && npm run build && npm run lighthouse` |
 | Carga | k6 com limiares de SLO1, SLO2 e SLO4 | `k6 run -e BASE_URL=http://localhost:5173 perf/smoke.js` |
 | Análise estática | SonarQube com o quality gate «MarAzul» | `./scripts/quality.sh` |
 | Dependências | Trivy e Dependabot | job `dependencias` do CI |
+
+Uma página nova precisa de uma entrada em `frontend/lighthouse/rotas.json` e das respostas da API em `frontend/lighthouse/dados.ts`; o teste `lighthouse/rotas.test.ts` falha se faltar.
 
 Os scripts de carga em `perf/` falham (código de saída 99) quando um limiar é ultrapassado: SLO1 `POST /api/bookings` com p95 < 500 ms, SLO2 pesquisa com p95 < 800 ms e SLO4 menos de 1 % de respostas 5xx (as 4xx não contam). A SLO1 e a SLO2 entram como hóspede e precisam de códigos de acesso em `GUEST_CODES`, por exemplo os do perfil demo: `k6 run -e BASE_URL=http://localhost:5173 -e GUEST_CODES=MARTA-2026,PEDRO-2026 perf/slo2-search.js`. No workflow `Performance`, os códigos vêm do secret `K6_GUEST_CODES`.
 
