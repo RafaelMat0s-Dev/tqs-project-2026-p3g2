@@ -9,6 +9,7 @@ import pt.marazul.booking.api.ReservationFacade;
 import pt.marazul.booking.api.ReservationView;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.VehicleRepository;
+import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.Vehicle;
 import org.springframework.context.ApplicationEventPublisher;
 import pt.marazul.cucumber.MutableClock;
@@ -156,5 +157,12 @@ public class TripSteps {
 
     private static Instant at(int hour, int minute, int second) {
         return DAY.atTime(LocalTime.of(hour, minute, second)).atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
+    }
+
+    /** A reserva do cenário, depois de confirmar que pertence a este hóspede. */
+    Reservation reservationOf(String guest) {
+        Reservation reservation = reservationRepository.findById(reservationId).orElseThrow();
+        assertThat(reservation.guestId()).as("dona da reserva").isEqualTo(guest(guest).id());
+        return reservation;
     }
 }
