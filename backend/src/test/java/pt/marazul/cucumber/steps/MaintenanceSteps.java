@@ -10,12 +10,12 @@ import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.contract.api.ContractFacade;
 import pt.marazul.contract.api.ContractView;
+import pt.marazul.cucumber.GuestReservations;
 import pt.marazul.cucumber.MutableClock;
 import pt.marazul.fleet.api.FleetApi;
 import pt.marazul.fleet.api.VehicleView;
 import pt.marazul.fleet.domain.VehicleStatus;
 import pt.marazul.shared.infrastructure.ClockConfiguration;
-import pt.marazul.support.RecordingPaymentGateway;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -40,18 +40,18 @@ public class MaintenanceSteps {
     private final FleetApi fleet;
     private final ContractFacade contract;
     private final ReservationRepository reservations;
-    private final RecordingPaymentGateway payments;
+    private final GuestReservations guestReservations;
     private UUID martaReservationId;
 
     public MaintenanceSteps(ApiSteps api, AuthSteps auth, MutableClock clock, FleetApi fleet, ContractFacade contract,
-            ReservationRepository reservations, RecordingPaymentGateway payments) {
+            ReservationRepository reservations, GuestReservations guestReservations) {
         this.api = api;
         this.auth = auth;
         this.clock = clock;
         this.fleet = fleet;
         this.contract = contract;
         this.reservations = reservations;
-        this.payments = payments;
+        this.guestReservations = guestReservations;
     }
 
     @Dado("a bicicleta {string} disponível")
@@ -75,6 +75,7 @@ public class MaintenanceSteps {
         reservations.insert(Reservation.scheduled(martaReservationId, bikes.get(alias).id(), "marta-" + UUID.randomUUID(),
                 at(time), terms.pickupWindow(), terms.maxDuration(), terms.depositCents(), terms.version())
                 .withAuthorization("sim_bilhete_" + martaReservationId));
+        guestReservations.remember("Marta", martaReservationId);
     }
 
     @Então("a reserva da Marta é cancelada")
@@ -82,12 +83,6 @@ public class MaintenanceSteps {
         Reservation reservation = reservations.findById(martaReservationId).orElseThrow();
         assertThat(reservation.status()).isEqualTo(Reservation.Status.CANCELLED);
         assertThat(reservation.cancelledAt()).isEqualTo(clock.instant());
-    }
-
-    @Então("a caução da Marta é libertada")
-    public void martaDepositReleased() {
-        String authorization = reservations.findById(martaReservationId).orElseThrow().paymentAuthorizationId();
-        assertThat(payments.released()).contains(authorization);
     }
 
     @Quando("o Rui abre um bilhete {string} para a {string} às {string}")
