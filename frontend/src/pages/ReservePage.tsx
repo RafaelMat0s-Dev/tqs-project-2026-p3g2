@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
 import { type BookingTerms, createBooking, getBookingTerms } from "../api/bookings";
-import type { AvailableVehicle } from "../api/vehicles";
+import { type AvailableVehicle, searchHubVehicles } from "../api/vehicles";
 import { clearSession } from "../auth/session";
+import { hubName as findHubName, useHubs } from "../data/hubs";
 import "./ReservePage.css";
 
 interface ReserveState {
@@ -31,13 +32,82 @@ function bookingError(error: unknown): string {
   return "Não foi possível reservar. Tente novamente.";
 }
 
+function useRedirectIfUnauthorized() {
+  const navigate = useNavigate();
+  return useCallback(
+    (failure: unknown): boolean => {
+      if (!(failure instanceof ApiError && failure.status === 401)) return false;
+      clearSession();
+      void navigate("/login", { replace: true });
+      return true;
+    },
+    [navigate],
+  );
+}
+
+type VehicleLoad =
+  | { kind: "loading" }
+  | { kind: "found"; vehicle: AvailableVehicle }
+  | { kind: "missing" }
+  | { kind: "failed" };
+
 export function ReservePage() {
-  const { hubId = "" } = useParams();
+  const { hubId = "", vehicleId = "" } = useParams();
   const state = useLocation().state as ReserveState | null;
   if (state === null || state === undefined) {
-    return <Navigate to={`/hubs/${hubId}/bicicletas`} replace />;
+    return <DirectReserve hubId={hubId} vehicleId={vehicleId} />;
   }
   return <ReserveForm hubId={hubId} vehicle={state.vehicle} hubName={state.hubName} />;
+}
+
+function DirectReserve({ hubId, vehicleId }: { hubId: string; vehicleId: string }) {
+  const hubs = useHubs();
+  const redirectIfUnauthorized = useRedirectIfUnauthorized();
+  const [load, setLoad] = useState<VehicleLoad>({ kind: "loading" });
+
+  useEffect(() => {
+    let active = true;
+    searchHubVehicles(hubId)
+      .then((vehicles) => {
+        if (!active) return;
+        const vehicle = vehicles.find((candidate) => candidate.id === vehicleId);
+        setLoad(vehicle ? { kind: "found", vehicle } : { kind: "missing" });
+      })
+      .catch((failure) => {
+        if (!active) return;
+        if (!redirectIfUnauthorized(failure)) setLoad({ kind: "failed" });
+      });
+    return () => {
+      active = false;
+    };
+  }, [hubId, vehicleId, redirectIfUnauthorized]);
+
+  if (load.kind === "found") {
+    return <ReserveForm hubId={hubId} vehicle={load.vehicle} hubName={findHubName(hubId, hubs)} />;
+  }
+  if (load.kind === "loading") {
+    return (
+      <>
+        <h1>Reservar bicicleta</h1>
+        <p role="status" className="loading">
+          A carregar a bicicleta…
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h1>Reservar bicicleta</h1>
+      <p role="alert" className="reserve-error">
+        {load.kind === "missing"
+          ? "Esta bicicleta já não está disponível para reservar."
+          : "Não foi possível carregar a bicicleta. Tente novamente dentro de momentos."}
+      </p>
+      <Link to={`/hubs/${encodeURIComponent(hubId)}/bicicletas`} className="button button-small">
+        Ver bicicletas disponíveis
+      </Link>
+    </>
+  );
 }
 
 function ReserveForm({
@@ -54,15 +124,7 @@ function ReserveForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const redirectIfUnauthorized = useCallback(
-    (failure: unknown): boolean => {
-      if (!(failure instanceof ApiError && failure.status === 401)) return false;
-      clearSession();
-      void navigate("/login", { replace: true });
-      return true;
-    },
-    [navigate],
-  );
+  const redirectIfUnauthorized = useRedirectIfUnauthorized();
 
   useEffect(() => {
     let active = true;

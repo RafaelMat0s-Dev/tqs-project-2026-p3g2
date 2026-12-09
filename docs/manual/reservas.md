@@ -7,7 +7,7 @@ Esta secção descreve como o hóspede reserva uma bicicleta para levantar já o
 Serve para levantar a bicicleta logo a seguir (reserva imediata).
 
 1. Entre com o código pessoal e escolha o hub na página inicial. Abre a lista «Bicicletas disponíveis».
-2. Na bicicleta que quer, escolha «Reservar». Abre a página «Reservar a B-17», com o tipo da bicicleta e o hub.
+2. Na bicicleta que quer, escolha «Reservar». Abre a página «Reservar a B-17», com o tipo da bicicleta e o hub. Se recarregar a página ou a abrir por uma ligação guardada, aparece «A carregar a bicicleta…» e depois a mesma página.
 3. A página mostra a caução e o prazo para levantar a bicicleta, por exemplo «A caução de 25,00 € é pré-autorizada e libertada se não levantar a bicicleta em 15 minutos.» Os valores são os do contrato em vigor.
 4. Escolha «Confirmar reserva». Se mudar de ideias, escolha «Voltar» para regressar à lista.
 5. Se correr bem, abre a página «B-17 reservada», com «Levante a bicicleta até 14:45» e «Caução de 25,00 € pré-autorizada». Escolha «Desbloquear agora» para levantar a bicicleta.
@@ -58,6 +58,8 @@ Se não tiver reservas, a página diz «Ainda não tem reservas.»
 | «A pré-autorização da caução foi recusada.» | O pagamento da caução não passou (BR9) | Tente novamente; se persistir, fale com a receção |
 | «Esta bicicleta deixou de estar disponível para reserva.» | A bicicleta já não cumpre as condições (BR1) | Volte à lista e escolha outra |
 | «Esta bicicleta já não está disponível para reservar (BR1).» | Na reserva imediata, a bicicleta deixou de cumprir as condições | Volte à lista com «Voltar» e escolha outra |
+| «Esta bicicleta já não está disponível para reservar.» | Abriu a página «Reservar bicicleta» por uma ligação ou recarregou-a e a bicicleta já não está na lista do hub | Escolha «Ver bicicletas disponíveis» e escolha outra |
+| «Não foi possível carregar a bicicleta. Tente novamente dentro de momentos.» | Falha de rede ou do serviço ao abrir a página por uma ligação ou ao recarregá-la | Recarregue a página. Se continuar, escolha «Ver bicicletas disponíveis» |
 | «Outra pessoa acabou de reservar esta bicicleta (BR7).» | Na reserva imediata, alguém reservou a bicicleta antes | Volte à lista e escolha outra |
 | «Já tem uma reserva ou viagem ativa (BR8).» | Na reserva imediata, já tem uma reserva ou uma viagem em curso | Cancele a reserva ou termine a viagem |
 | «O cartão recusou a pré-autorização da caução (BR9).» | Na reserva imediata, o pagamento da caução não passou | Tente novamente; se persistir, fale com a receção |

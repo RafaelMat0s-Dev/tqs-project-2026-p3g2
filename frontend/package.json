@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
-    "lighthouse": "lhci autorun",
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "sonar": "sonar-scanner-npm"
   },
   "dependencies": {
