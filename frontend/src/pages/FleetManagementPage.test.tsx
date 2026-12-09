@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callTo, fakeApi, problem } from "../test/fakeApi";
 import { FleetManagementPage } from "./FleetManagementPage";
 
@@ -341,5 +341,54 @@ describe("FleetManagementPage: registar bicicleta", () => {
     await user.click(screen.getByRole("button", { name: "Registar bicicleta" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+  });
+});
+
+describe("FleetManagementPage: a mensagem entra na vista", () => {
+  const original = Element.prototype.scrollIntoView;
+  let scroll: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll as unknown as typeof original;
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  it("um 422 ao ativar leva o elemento da mensagem para a vista", async () => {
+    const user = userEvent.setup();
+    const detail = "Transição inválida: Abatida → Disponível";
+    api({ "PATCH /api/vehicles/B-33/activate": () => rule(422, "VEHICLE_LIFECYCLE", detail) });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
+
+    const alert = await screen.findByText(detail);
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
+    expect(scroll.mock.contexts).toContain(alert);
+  });
+
+  it("uma ativação com sucesso leva a mensagem para a vista", async () => {
+    const user = userEvent.setup();
+    api({ "PATCH /api/vehicles/B-33/activate": () => Response.json(vehicle("B-33", "AVAILABLE")) });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
+
+    const status = await screen.findByText("B-33 ativada.");
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
+    expect(scroll.mock.contexts).toContain(status);
+  });
+
+  it("ao carregar a página sem mensagem não faz scroll", async () => {
+    api();
+    renderPage();
+    await table();
+
+    expect(scroll).not.toHaveBeenCalled();
   });
 });
