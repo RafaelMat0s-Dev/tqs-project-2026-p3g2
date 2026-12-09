@@ -43,6 +43,15 @@ export function FleetManagementPage() {
   const [type, setType] = useState(TYPES[0]);
   const [hub, setHub] = useState("");
   const messageRef = useRef<HTMLParagraphElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (confirming) {
+      confirmRef.current?.scrollIntoView?.({ block: "nearest" });
+      cancelRef.current?.focus();
+    }
+  }, [confirming]);
 
   useEffect(() => {
     if (message) messageRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -91,9 +100,7 @@ export function FleetManagementPage() {
       } else {
         setMessage({ ok: false, text: failureText(error) });
         if (error instanceof ApiError && error.status === 404) {
-          listFleet()
-            .then(setVehicles)
-            .catch(() => undefined);
+          retry();
         }
       }
       return false;
@@ -248,7 +255,7 @@ export function FleetManagementPage() {
                             <button
                               type="button"
                               className="button button-small"
-                              disabled={busy === vehicle.id}
+                              disabled={busy !== null}
                               onClick={() =>
                                 run(
                                   vehicle.id,
@@ -262,7 +269,7 @@ export function FleetManagementPage() {
                             <button
                               type="button"
                               className="button button-small button-secondary"
-                              disabled={busy === vehicle.id}
+                              disabled={busy !== null}
                               onClick={() =>
                                 run(
                                   vehicle.id,
@@ -276,7 +283,7 @@ export function FleetManagementPage() {
                             <button
                               type="button"
                               className="button button-small button-quiet"
-                              disabled={busy === vehicle.id}
+                              disabled={busy !== null}
                               onClick={() => setConfirming(vehicle)}
                             >
                               Abater {vehicle.code}
@@ -290,8 +297,13 @@ export function FleetManagementPage() {
               </div>
             )}
             {confirming !== null && (
-              <div className="notice fleet-error">
-                <p className="form-error">Abater {confirming.code}? Esta ação não pode ser desfeita.</p>
+              <div
+                ref={confirmRef}
+                role="alertdialog"
+                aria-label={`Abater ${confirming.code}?`}
+                className="notice fleet-error"
+              >
+                <p>Abater {confirming.code}? Esta ação não pode ser desfeita.</p>
                 <div className="actions">
                   <button
                     type="button"
@@ -307,6 +319,7 @@ export function FleetManagementPage() {
                     Confirmar abate
                   </button>
                   <button
+                    ref={cancelRef}
                     type="button"
                     className="button button-small button-quiet"
                     onClick={() => setConfirming(null)}

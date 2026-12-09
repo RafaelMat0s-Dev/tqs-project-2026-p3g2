@@ -248,7 +248,7 @@ describe("FleetManagementPage: ativar, desativar e abater", () => {
     for (const action of ["Ativar", "Desativar", "Abater"]) {
       expect(screen.getByRole("button", { name: `${action} B-33` })).toBeDisabled();
     }
-    expect(screen.getByRole("button", { name: "Ativar B-05" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Ativar B-05" })).toBeDisabled();
 
     release(Response.json(vehicle("B-33", "AVAILABLE")));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ativar B-33" })).toBeEnabled());
