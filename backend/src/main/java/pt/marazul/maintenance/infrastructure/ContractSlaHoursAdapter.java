@@ -19,8 +19,8 @@ class ContractSlaHoursAdapter implements SlaHours {
         ContractView view = contract.current();
         return switch (severity) {
             case CRITICAL -> view.slaCriticalHours();
-            case NORMAL -> view.slaHighHours();
-            case PLANNED -> view.slaNormalHours();
+            case NORMAL -> view.slaNormalHours();
+            case PLANNED -> view.slaPlannedHours();
         };
     }
 }

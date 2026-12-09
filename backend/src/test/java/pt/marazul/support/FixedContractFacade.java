@@ -23,8 +23,8 @@ public class FixedContractFacade implements ContractFacade {
         this.view = new ContractView(1, ContractFixtures.V1_EFFECTIVE_FROM, terms.unlockFeeCents(),
                 terms.perMinuteCents(), terms.depositCents(), terms.surchargePerMinuteCents(),
                 terms.surchargeToleranceMinutes(), terms.surchargeCapCents(), terms.slaCriticalHours(),
-                terms.slaHighHours(), terms.slaNormalHours(), terms.minimumBatteryPercentage(),
-                terms.pickupWindowMinutes(), terms.minimumAge(), terms.adultAge(),
+                terms.slaNormalHours(), terms.slaPlannedHours(), terms.minimumBatteryPercentage(),
+                terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                 terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(),
                 terms.autonomyMarginTenthsPp());
     }

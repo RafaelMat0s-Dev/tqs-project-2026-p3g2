@@ -12,7 +12,7 @@ class ContractSlaHoursAdapterTest {
     @Test
     void mapsEachSeverityToItsContractHours() {
         var facade = new FixedContractFacade(ContractFixtures.terms()
-                .slaCriticalHours(3).slaHighHours(25).slaNormalHours(71).build());
+                .slaCriticalHours(3).slaNormalHours(25).slaPlannedHours(71).build());
         var adapter = new ContractSlaHoursAdapter(facade);
 
         assertThat(adapter.hoursFor(Severity.CRITICAL)).isEqualTo(3);
