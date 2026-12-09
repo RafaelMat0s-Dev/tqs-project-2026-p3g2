@@ -230,3 +230,21 @@ describe("FleetPage", () => {
     expect(await screen.findByText("A carregar a frota…")).toBeInTheDocument();
   });
 });
+
+describe("FleetPage e os hubs da rede", () => {
+  it("mostra no filtro e na tabela os nomes dos hubs devolvidos pela API", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json([vehicle("B-33", "AVAILABLE", 45, "marina-norte")]),
+        [THRESHOLD]: () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/locations": () =>
+          Response.json([{ code: "marina-norte", name: "Marina do Norte", kind: "HUB" }]),
+      },
+      RUI,
+    );
+    renderAt("/painel/frota");
+
+    expect(await screen.findByRole("cell", { name: "Marina do Norte" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Marina do Norte" })).toBeInTheDocument();
+  });
+});

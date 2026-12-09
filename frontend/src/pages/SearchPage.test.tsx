@@ -162,6 +162,27 @@ describe("SearchPage", () => {
       ).toEqual(["Sem destino", "Praia da Ribeira", "São Brás"]);
     });
 
+    it("oferece como destino os hubs da rede devolvidos pela API", async () => {
+      answering((url) =>
+        url === "/api/locations"
+          ? Response.json([
+              { code: HUB, name: "Hotel Alvina Mar", kind: "HUB" },
+              { code: "porto-velho", name: "Porto Velho", kind: "HUB" },
+              { code: "miradouro", name: "Miradouro", kind: "POINT_OF_INTEREST" },
+            ])
+          : Response.json([B30]),
+      );
+      renderSearch();
+
+      const select = screen.getByLabelText("Destino");
+      await within(select).findByRole("option", { name: "Porto Velho" });
+      expect(
+        within(select)
+          .getAllByRole("option")
+          .map((option) => option.textContent),
+      ).toEqual(["Sem destino", "Porto Velho"]);
+    });
+
     it("sem destino não pede o percurso nem envia destino", async () => {
       const fetchMock = answering(() => Response.json([B30]));
       renderSearch();

@@ -14,11 +14,12 @@ function renderAt(path: string) {
 function stubHealth(response: Promise<Response>) {
   vi.stubGlobal(
     "fetch",
-    vi.fn((path: string) =>
-      path === "/api/guests/me/stay"
-        ? Promise.resolve(Response.json({ me: { id: "g", adult: false }, occupants: [] }))
-        : response,
-    ),
+    vi.fn((path: string) => {
+      if (path === "/api/guests/me/stay") {
+        return Promise.resolve(Response.json({ me: { id: "g", adult: false }, occupants: [] }));
+      }
+      return path === "/api/locations" ? Promise.resolve(Response.json([])) : response;
+    }),
   );
 }
 
