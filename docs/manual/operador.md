@@ -123,3 +123,5 @@ Origem: US-E3-02 · SCRUM-26.
 Operador, atalho «Contrato» do painel (`/painel/contrato`). É só de leitura; os passos e as mensagens estão na [página da administradora](administradora.md#consultar-o-contrato). A publicação de novas versões é só da administradora.
 
 Origem: US-E2-01 · SCRUM-25.
+
+O atalho «Métricas técnicas» do painel (`/painel/metricas`) também está disponível para o operador: ver [Métricas técnicas](gestora.md#métricas-técnicas).
