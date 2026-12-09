@@ -29,7 +29,9 @@ export function TicketAssign({
   const [override, setOverride] = useState<{ base: string | null; who: TicketAssignee } | null>(null);
   const current =
     override && (ticket.assignee?.id ?? null) === override.base ? override.who : (ticket.assignee ?? null);
-  const [technicianId, setTechnicianId] = useState(ticket.assignee?.id ?? "");
+  const [chosenId, setTechnicianId] = useState(ticket.assignee?.id ?? "");
+  const technicianId =
+    technicians.kind === "loaded" && !technicians.value.some((t) => t.id === chosenId) ? "" : chosenId;
   const [error, setError] = useState<string | undefined>();
   const [message, setMessage] = useState<Message | null>(null);
   const [sending, setSending] = useState(false);
