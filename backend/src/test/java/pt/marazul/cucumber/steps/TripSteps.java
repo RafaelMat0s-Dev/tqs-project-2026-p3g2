@@ -58,7 +58,7 @@ public class TripSteps {
     private UUID reservationId;
     private Instant start;
 
-    private record GuestAccess(String guestId, String token) { }
+    private record GuestAccess(String id, String token) { }
 
     public TripSteps(ApiSteps api, MutableClock clock, ReservationRepository reservationRepository, ReservationFacade facade,
                      VehicleRepository vehicles, ReservationExpiryService expiry,
@@ -82,7 +82,7 @@ public class TripSteps {
         vehicleId = FleetFixtures.availableVehicle(fleet, events, 80);
         start = at(hour, minute, 0);
         clock.set(start);
-        reservationId = pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId, guest(guest).guestId(), start);
+        reservationId = pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId, guest(guest).id(), start);
         guestReservations.remember(guest, reservationId);
     }
 
@@ -98,7 +98,7 @@ public class TripSteps {
         clock.set(at(hour, minute, second));
         api.autenticarComoHospede(guest(guest).token());
         api.envioOPedido("/api/trips",
-                "{\"reservationId\":\"" + reservationId + "\",\"guestId\":\"" + guest(other).guestId() + "\"}");
+                "{\"reservationId\":\"" + reservationId + "\",\"guestId\":\"" + guest(other).id() + "\"}");
     }
 
     @Quando("alguém desbloqueia sem sessão às {int}h{int} e {int} s")
