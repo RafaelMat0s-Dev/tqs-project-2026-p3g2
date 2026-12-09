@@ -1,8 +1,8 @@
 import { ROTAS } from "./rotas.ts";
 import { criarServidor } from "./servidor.ts";
 
-const porta = Number(process.env.LH_PORT ?? 4180);
+const PORTA = 4180;
 
-criarServidor({ dist: "dist", rotas: ROTAS }).listen(porta, () => {
-  console.log(`Lighthouse: servidor em http://localhost:${porta}`);
+criarServidor({ dist: "dist", rotas: ROTAS }).listen(PORTA, "127.0.0.1", () => {
+  console.log(`Lighthouse: servidor em http://127.0.0.1:${PORTA}`);
 });

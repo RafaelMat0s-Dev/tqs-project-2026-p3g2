@@ -5,7 +5,7 @@ module.exports = {
     collect: {
       startServerCommand: "node lighthouse/iniciar.ts",
       startServerReadyPattern: "Lighthouse: servidor em",
-      url: rotas.map((rota) => `http://localhost:4180${rota.url}`),
+      url: rotas.map((rota) => `http://127.0.0.1:4180${rota.url}`),
       numberOfRuns: 1,
       settings: {
         chromeFlags: "--no-sandbox --headless=new",
