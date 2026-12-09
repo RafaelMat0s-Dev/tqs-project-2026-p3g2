@@ -1,7 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { StaffAccount } from "../api/staff";
 import { StaffSessionProvider } from "../session/StaffSession";
 import { fakeApi, NIDIA, problem, RUI } from "../test/fakeApi";
 import { ShockAlerts } from "./ShockAlerts";
@@ -26,7 +25,7 @@ function alert(id = "a1", secondsAgo = 12) {
   };
 }
 
-function renderAs(_account: StaffAccount) {
+function renderAs() {
   return render(
     <StaffSessionProvider>
       <ShockAlerts />
@@ -37,7 +36,7 @@ function renderAs(_account: StaffAccount) {
 describe("ShockAlerts", () => {
   it("mostra a bicicleta, o hub e o tempo decorrido do alerta", async () => {
     fakeApi({ [LIST]: () => Response.json([alert()]) }, RUI);
-    renderAs(RUI);
+    renderAs();
 
     const banner = await screen.findByRole("alert");
     expect(banner).toHaveTextContent(/Choque · B-17 · São Brás · há \d+ s/);
@@ -51,7 +50,7 @@ describe("ShockAlerts", () => {
       },
       RUI,
     );
-    renderAs(RUI);
+    renderAs();
 
     await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
 
@@ -63,7 +62,7 @@ describe("ShockAlerts", () => {
 
   it("o técnico vê o alerta mas não tem o botão Confirmar", async () => {
     fakeApi({ [LIST]: () => Response.json([alert()]) }, NIDIA);
-    renderAs(NIDIA);
+    renderAs();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("B-17");
     expect(screen.queryByRole("button", { name: "Confirmar" })).not.toBeInTheDocument();
@@ -71,7 +70,7 @@ describe("ShockAlerts", () => {
 
   it("sem alertas não mostra nada", async () => {
     const fetchMock = fakeApi({ [LIST]: () => Response.json([]) }, RUI);
-    const { container } = renderAs(RUI);
+    const { container } = renderAs();
 
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/alerts")).toBe(true));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -91,7 +90,7 @@ describe("ShockAlerts", () => {
       },
       RUI,
     );
-    renderAs(RUI);
+    renderAs();
 
     expect(await screen.findByText("Não foi possível obter os alertas.")).toBeInTheDocument();
     fail = false;
@@ -102,7 +101,7 @@ describe("ShockAlerts", () => {
 
   it("um 403 não mostra nada", async () => {
     const fetchMock = fakeApi({ [LIST]: () => problem(403) }, RUI);
-    const { container } = renderAs(RUI);
+    const { container } = renderAs();
 
     await vi.waitFor(() => expect(fetchMock.mock.calls.some(([url]) => url === "/api/alerts")).toBe(true));
     expect(screen.queryByText("Não foi possível obter os alertas.")).not.toBeInTheDocument();
@@ -113,7 +112,7 @@ describe("ShockAlerts", () => {
     vi.useFakeTimers();
     const fetchMock = fakeApi({ [LIST]: () => Response.json([]) }, RUI);
     const listCalls = () => fetchMock.mock.calls.filter(([url]) => url === "/api/alerts").length;
-    const { unmount } = renderAs(RUI);
+    const { unmount } = renderAs();
 
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(listCalls()).toBe(1);
@@ -131,7 +130,7 @@ describe("ShockAlerts", () => {
 
   it("erro ao confirmar (409) avisa e mantém a lista atualizada", async () => {
     fakeApi({ [LIST]: () => Response.json([alert()]), [ACK]: () => problem(409) }, RUI);
-    renderAs(RUI);
+    renderAs();
 
     await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
 
