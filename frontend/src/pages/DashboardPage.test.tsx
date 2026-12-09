@@ -79,7 +79,7 @@ describe("DashboardPage", () => {
       "B-07 0 % · Hotel Alvina Mar",
     ]);
     expect(screen.getByRole("link", { name: "Contrato" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
+    expect(screen.getByRole("link", { name: /^Frota$/ })).toHaveAttribute("href", "/painel/frota");
   });
 
   it("diz quando nenhuma disponível está abaixo do mínimo", async () => {
@@ -111,7 +111,7 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("list", { name: "Frota por estado" })).toBeInTheDocument();
     expect(stats()).toContain("4Disponíveis");
     expect(shortcuts()).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
+    expect(screen.getByRole("link", { name: /^Frota$/ })).toHaveAttribute("href", "/painel/frota");
     expect(shortcuts()[1]).toHaveTextContent("Os meus bilhetes");
     expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
   });
@@ -123,6 +123,25 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("link", { name: "Contrato" })).toBeInTheDocument();
     expect(shortcuts()[1]).toHaveTextContent("Indicadores");
     expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["o coordenador", true, RUI],
+    ["o técnico", true, NIDIA],
+    ["a administradora", false, SOFIA],
+    ["a gestora do cliente", false, HELENA],
+  ])("%s: vê o atalho Gestão da frota: %s", async (_name, visible, account) => {
+    fakeApi({}, account);
+    renderAt("/painel");
+
+    await screen.findByRole("list", { name: "Atalhos" });
+    const link = screen.queryByRole("link", { name: "Gestão da frota" });
+    if (visible) {
+      expect(link).toHaveAttribute("href", "/painel/frota/gestao");
+      expect(link).toHaveTextContent("Registar bicicletas e ativar, desativar ou abater.");
+    } else {
+      expect(link).not.toBeInTheDocument();
+    }
   });
 
   it("mostra um erro quando a frota não carrega", async () => {
