@@ -42,6 +42,10 @@ function renderPage() {
   );
 }
 
+async function expectMessage(text: string) {
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(text));
+}
+
 async function table() {
   return screen.findByRole("table", { name: "Bicicletas da frota (gestão)" });
 }
@@ -140,7 +144,7 @@ describe("FleetManagementPage: ativar, desativar e abater", () => {
 
     await user.click(screen.getByRole("button", { name: `${label} B-33` }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(message);
+    await expectMessage(message);
     expect(callTo(fetchMock, "PATCH", `/api/vehicles/B-33/${action}`)).toBeDefined();
     expect(within(rowOf("B-33")).getByText(name)).toBeInTheDocument();
   });
@@ -168,7 +172,7 @@ describe("FleetManagementPage: ativar, desativar e abater", () => {
     await user.click(screen.getByRole("button", { name: "Abater B-33" }));
     await user.click(screen.getByRole("button", { name: "Confirmar abate" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("B-33 abatida.");
+    await expectMessage("B-33 abatida.");
     expect(within(rowOf("B-33")).getByText("Abatida")).toBeInTheDocument();
   });
 
@@ -181,7 +185,7 @@ describe("FleetManagementPage: ativar, desativar e abater", () => {
 
     await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    await expectMessage(detail);
     expect(within(rowOf("B-33")).getByText("Inativa")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ativar B-33" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Abater B-33" })).toBeEnabled();
@@ -199,7 +203,7 @@ describe("FleetManagementPage: ativar, desativar e abater", () => {
 
     await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Esta bicicleta já não existe.");
+    await expectMessage("Esta bicicleta já não existe.");
     await waitFor(() => expect(lists).toBe(2));
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Ativar B-33" })).not.toBeInTheDocument(),
@@ -228,7 +232,7 @@ describe("FleetManagementPage: ativar, desativar e abater", () => {
 
     await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível concluir a operação.");
+    await expectMessage("Não foi possível concluir a operação.");
   });
 
   it("desativa os botões da linha enquanto o pedido corre", async () => {
@@ -307,7 +311,7 @@ describe("FleetManagementPage: registar bicicleta", () => {
 
     await fill(user, code);
 
-    await screen.findByRole("status");
+    await waitFor(() => expect(screen.getByRole("status")).not.toBeEmptyDOMElement());
     const init = callTo(fetchMock, "POST", "/api/vehicles");
     expect(JSON.parse(init?.body as string)).toEqual({ code, type: "CARGO", baseHubCode: "sao-bras" });
   });
@@ -323,9 +327,7 @@ describe("FleetManagementPage: registar bicicleta", () => {
     await user.type(screen.getByLabelText("Código"), "B-61");
     await user.click(screen.getByRole("button", { name: "Registar bicicleta" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "B-61 registada. Está Inativa; ative-a para a pôr em serviço.",
-    );
+    await expectMessage("B-61 registada. Está Inativa; ative-a para a pôr em serviço.");
     expect(within(rowOf("B-61")).getByText("Inativa")).toBeInTheDocument();
     expect(screen.getByLabelText("Código")).toHaveValue("");
   });
@@ -340,7 +342,7 @@ describe("FleetManagementPage: registar bicicleta", () => {
     await user.type(screen.getByLabelText("Código"), "B-61");
     await user.click(screen.getByRole("button", { name: "Registar bicicleta" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    await expectMessage(detail);
   });
 });
 
@@ -501,5 +503,97 @@ describe("FleetManagementPage: achados da revisão", () => {
     release(Response.json(vehicle("B-33", "AVAILABLE")));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ativar B-05" })).toBeEnabled());
     expect(screen.getByRole("button", { name: "Abater B-17" })).toBeEnabled();
+  });
+});
+
+describe("FleetManagementPage: revisão do Rafael", () => {
+  it("a mensagem fica numa região role=status sempre montada, vazia no início, e só muda o texto", async () => {
+    const user = userEvent.setup();
+    api({
+      "PATCH /api/vehicles/B-33/activate": () => Response.json(vehicle("B-33", "AVAILABLE")),
+      "PATCH /api/vehicles/B-17/deactivate": () =>
+        rule(422, "VEHICLE_LIFECYCLE", "Transição inválida: X → Y"),
+    });
+    renderPage();
+    await table();
+
+    const region = screen.getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole("button", { name: "Ativar B-33" }));
+    await expectMessage("B-33 ativada.");
+    expect(screen.getByRole("status")).toBe(region);
+
+    await user.click(screen.getByRole("button", { name: "Desativar B-17" }));
+    await expectMessage("Transição inválida: X → Y");
+    expect(screen.getByRole("status")).toBe(region);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("o diálogo do abate não é modal: sem aria-modal", async () => {
+    const user = userEvent.setup();
+    api();
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+
+    expect(await screen.findByRole("alertdialog")).not.toHaveAttribute("aria-modal");
+  });
+
+  it("Escape no diálogo equivale a Cancelar: fecha, não chama a API e devolve o foco a «Abater B-33»", async () => {
+    const user = userEvent.setup();
+    const fetchMock = api();
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+    await screen.findByRole("alertdialog");
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(callTo(fetchMock, "PATCH", "/api/vehicles/B-33/retire")).toBeUndefined();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Abater B-33" })).toHaveFocus());
+  });
+
+  it("Cancelar devolve o foco ao botão «Abater X» dessa bicicleta", async () => {
+    const user = userEvent.setup();
+    api();
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-17" }));
+    await user.click(await screen.findByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Abater B-17" })).toHaveFocus());
+  });
+
+  it("depois de abater com sucesso o foco vai para a mensagem", async () => {
+    const user = userEvent.setup();
+    api({ "PATCH /api/vehicles/B-33/retire": () => Response.json(vehicle("B-33", "RETIRED")) });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+    await user.click(await screen.findByRole("button", { name: "Confirmar abate" }));
+
+    await expectMessage("B-33 abatida.");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveFocus());
+  });
+
+  it("se o abate falhar, o foco volta ao botão «Abater X» e a mensagem mostra o erro", async () => {
+    const user = userEvent.setup();
+    api({
+      "PATCH /api/vehicles/B-33/retire": () =>
+        rule(422, "VEHICLE_LIFECYCLE", "Transição inválida: Em uso → Abatida"),
+    });
+    renderPage();
+    await table();
+
+    await user.click(screen.getByRole("button", { name: "Abater B-33" }));
+    await user.click(await screen.findByRole("button", { name: "Confirmar abate" }));
+
+    await expectMessage("Transição inválida: Em uso → Abatida");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Abater B-33" })).toHaveFocus());
   });
 });
