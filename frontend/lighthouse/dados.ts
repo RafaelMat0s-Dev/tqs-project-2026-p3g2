@@ -6,7 +6,7 @@ import type { MyStay } from "../src/api/guests.ts";
 import type { TechnicalMetrics } from "../src/api/metrics.ts";
 import type { HubRoute } from "../src/api/route.ts";
 import type { StaffAccount, StaffRole } from "../src/api/staff.ts";
-import type { Ticket } from "../src/api/tickets.ts";
+import type { Technician, Ticket } from "../src/api/tickets.ts";
 import type { AvailableVehicle } from "../src/api/vehicles.ts";
 import type { GuestSession } from "../src/auth/session.ts";
 
@@ -190,6 +190,7 @@ const BILHETES: Ticket[] = [
     deadline: "2026-11-20T13:00:00Z",
     state: "OPEN",
     overdue: false,
+    assignee: { id: "t2", name: "Nídia Tavares" },
   },
   {
     id: "t-2",
@@ -200,6 +201,37 @@ const BILHETES: Ticket[] = [
     deadline: "2026-11-21T10:00:00Z",
     state: "OPEN",
     overdue: false,
+    assignee: null,
+  },
+];
+
+const TECNICOS: Technician[] = [
+  { id: "t3", name: "Bruno Reis" },
+  { id: "t2", name: "Nídia Tavares" },
+];
+
+const MEUS_BILHETES: Ticket[] = [
+  {
+    id: "t-1",
+    vehicleCode: "B-17",
+    severity: "CRITICAL",
+    description: "Travão traseiro sem resposta",
+    openedAt: "2026-11-20T09:00:00Z",
+    deadline: "2026-11-20T13:00:00Z",
+    state: "OPEN",
+    overdue: true,
+    assignee: { id: "t2", name: "Nídia Tavares" },
+  },
+  {
+    id: "t-3",
+    vehicleCode: "B-09",
+    severity: "NORMAL",
+    description: "Campainha partida",
+    openedAt: "2026-11-20T11:00:00Z",
+    deadline: "2999-11-21T11:00:00Z",
+    state: "OPEN",
+    overdue: false,
+    assignee: { id: "t2", name: "Nídia Tavares" },
   },
 ];
 
@@ -236,6 +268,8 @@ const RESPOSTAS_GET: Record<string, unknown> = {
     expiresAt: "2999-01-01T00:00:00Z",
   },
   "/api/tickets": BILHETES,
+  "/api/tickets/mine": MEUS_BILHETES,
+  "/api/tickets/technicians": TECNICOS,
   "/api/alerts": ALERTAS,
 };
 
