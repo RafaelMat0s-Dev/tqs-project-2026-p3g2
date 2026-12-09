@@ -45,6 +45,7 @@ export function FleetManagementPage() {
   const messageRef = useRef<HTMLParagraphElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const refocusId = useRef<string | null>(null);
 
   useEffect(() => {
     if (confirming) {
@@ -56,6 +57,15 @@ export function FleetManagementPage() {
   useEffect(() => {
     if (message && view === "loaded") messageRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [message, view]);
+
+  useEffect(() => {
+    const id = refocusId.current;
+    if (id === null || busy !== null || view !== "loaded") return;
+    refocusId.current = null;
+    const retired = vehicles.some((vehicle) => vehicle.id === id && vehicle.status === "RETIRED");
+    const button = retired ? null : document.getElementById(`abater-${id}`);
+    (button ?? messageRef.current)?.focus();
+  }, [confirming, busy, view, vehicles]);
 
   useEffect(() => {
     let active = true;
@@ -75,6 +85,20 @@ export function FleetManagementPage() {
       active = false;
     };
   }, [attempt]);
+
+  function cancelRetire() {
+    refocusId.current = confirming?.id ?? null;
+    setConfirming(null);
+  }
+
+  function confirmRetire(vehicle: FleetVehicle) {
+    refocusId.current = vehicle.id;
+    void run(
+      vehicle.id,
+      () => retireVehicle(vehicle.id),
+      () => `${vehicle.code} abatida.`,
+    );
+  }
 
   function retry() {
     setView("loading");
@@ -154,6 +178,14 @@ export function FleetManagementPage() {
         <h1 className="page-title">Gestão da frota</h1>
         <p className="lead">Registe bicicletas e ative, desative ou abata cada uma.</p>
       </div>
+      <p
+        ref={messageRef}
+        role="status"
+        tabIndex={-1}
+        className={`notice fleet-message ${message?.ok === false ? "form-error" : "form-ok"}`}
+      >
+        {message?.text}
+      </p>
       {view === "loading" && (
         <p role="status" className="loading">
           A carregar a frota…
@@ -171,15 +203,6 @@ export function FleetManagementPage() {
       )}
       {view === "loaded" && (
         <>
-          {message && (
-            <p
-              ref={messageRef}
-              role={message.ok ? "status" : "alert"}
-              className={`notice ${message.ok ? "form-ok" : "form-error"}`}
-            >
-              {message.text}
-            </p>
-          )}
           <section className="panel panel-spaced" aria-labelledby="registar-titulo">
             <h2 id="registar-titulo">Registar bicicleta</h2>
             <form className="fleet-filters" onSubmit={register} noValidate>
@@ -282,6 +305,7 @@ export function FleetManagementPage() {
                             </button>
                             <button
                               type="button"
+                              id={`abater-${vehicle.id}`}
                               className="button button-small button-quiet"
                               disabled={busy !== null}
                               onClick={() => setConfirming(vehicle)}
@@ -302,19 +326,16 @@ export function FleetManagementPage() {
                 role="alertdialog"
                 aria-label={`Abater ${confirming.code}?`}
                 className="notice fleet-error"
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") cancelRetire();
+                }}
               >
                 <p>Abater {confirming.code}? Esta ação não pode ser desfeita.</p>
                 <div className="actions">
                   <button
                     type="button"
                     className="button button-small"
-                    onClick={() =>
-                      run(
-                        confirming.id,
-                        () => retireVehicle(confirming.id),
-                        () => `${confirming.code} abatida.`,
-                      )
-                    }
+                    onClick={() => confirmRetire(confirming)}
                   >
                     Confirmar abate
                   </button>
@@ -322,7 +343,7 @@ export function FleetManagementPage() {
                     ref={cancelRef}
                     type="button"
                     className="button button-small button-quiet"
-                    onClick={() => setConfirming(null)}
+                    onClick={cancelRetire}
                   >
                     Cancelar
                   </button>
