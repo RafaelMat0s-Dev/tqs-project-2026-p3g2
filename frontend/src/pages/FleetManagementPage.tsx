@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../api/client";
 import { type FleetVehicle, listFleet, STATUS_NAMES } from "../api/fleet";
@@ -42,6 +42,11 @@ export function FleetManagementPage() {
   const [code, setCode] = useState("");
   const [type, setType] = useState(TYPES[0]);
   const [hub, setHub] = useState("");
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (message) messageRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [message]);
 
   useEffect(() => {
     let active = true;
@@ -161,6 +166,7 @@ export function FleetManagementPage() {
         <>
           {message && (
             <p
+              ref={messageRef}
               role={message.ok ? "status" : "alert"}
               className={`notice ${message.ok ? "form-ok" : "form-error"}`}
             >
