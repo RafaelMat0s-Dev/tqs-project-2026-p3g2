@@ -39,12 +39,22 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ],
   COORDINATOR: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
+    {
+      title: "Gestão da frota",
+      description: "Registar bicicletas e ativar, desativar ou abater.",
+      to: "/painel/frota/gestao",
+    },
     { title: "Contrato", description: "Valores em vigor para encargos e prazos.", to: "/painel/contrato" },
     { title: "Bilhetes de manutenção", description: "Chega com a US-E10-01." },
     METRICS_SHORTCUT,
   ],
   TECHNICIAN: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
+    {
+      title: "Gestão da frota",
+      description: "Registar bicicletas e ativar, desativar ou abater.",
+      to: "/painel/frota/gestao",
+    },
     { title: "Os meus bilhetes", description: "Chega com a US-E10-02." },
   ],
   CLIENT_MANAGER: [
