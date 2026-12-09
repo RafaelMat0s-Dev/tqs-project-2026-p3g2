@@ -54,8 +54,8 @@ export function FleetManagementPage() {
   }, [confirming]);
 
   useEffect(() => {
-    if (message) messageRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [message]);
+    if (message && view === "loaded") messageRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [message, view]);
 
   useEffect(() => {
     let active = true;
