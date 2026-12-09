@@ -1,0 +1,116 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { request, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Rota } from "./rotas.ts";
+import { criarServidor } from "./servidor.ts";
+
+const INDEX =
+  '<!doctype html><html><head><title>t</title></head><body><script type="module" src="/a.js"></script></body></html>';
+
+const SEGREDO = "conteudo-secreto-fora-do-dist";
+
+/** Pedido com o caminho tal como escrito, sem a normalização do fetch. */
+function pedirSemNormalizar(base: string, caminho: string): Promise<string> {
+  return new Promise((resolver, rejeitar) => {
+    request(base, { path: caminho }, (resposta) => {
+      let corpo = "";
+      resposta.on("data", (parte) => (corpo += parte));
+      resposta.on("end", () => resolver(corpo));
+    })
+      .on("error", rejeitar)
+      .end();
+  });
+}
+
+const ROTAS_TESTE: Rota[] = [
+  { padrao: "/painel", url: "/painel", sessao: "COORDINATOR" },
+  { padrao: "/reservas", url: "/reservas", sessao: "hospede" },
+  { padrao: "/", url: "/", sessao: "nenhuma" },
+];
+
+describe("servidor simulado do Lighthouse", () => {
+  let pai: string;
+  let pasta: string;
+  let servidor: Server;
+  let base: string;
+
+  beforeEach(async () => {
+    pai = mkdtempSync(join(tmpdir(), "lh-pai-"));
+    pasta = join(pai, "dist");
+    mkdirSync(pasta);
+    writeFileSync(join(pai, "segredo.txt"), SEGREDO);
+    writeFileSync(join(pasta, "index.html"), INDEX);
+    writeFileSync(join(pasta, "a.js"), "export {};");
+    servidor = criarServidor({ dist: pasta, rotas: ROTAS_TESTE });
+    await new Promise<void>((resolver) => servidor.listen(0, resolver));
+    base = `http://localhost:${(servidor.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    await new Promise<void>((resolver) => servidor.close(() => resolver()));
+    rmSync(pai, { recursive: true, force: true });
+  });
+
+  it("página de staff: devolve o index.html e o cookie do papel", async () => {
+    const r = await fetch(`${base}/painel`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("set-cookie")).toContain("lh_papel=COORDINATOR");
+    expect(await r.text()).toContain("<title>t</title>");
+  });
+
+  it("a sessão do staff vem do cookie", async () => {
+    const r = await fetch(`${base}/api/auth/session`, { headers: { cookie: "lh_papel=COORDINATOR" } });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { role: string }).role).toBe("COORDINATOR");
+  });
+
+  it("sem cookie, a sessão do staff responde 401", async () => {
+    expect((await fetch(`${base}/api/auth/session`)).status).toBe(401);
+  });
+
+  it("página do hóspede: a sessão é criada antes do script da aplicação e ainda não expirou", async () => {
+    const html = await (await fetch(`${base}/reservas`)).text();
+    const inicio = html.indexOf("marazul.session");
+    expect(inicio).toBeGreaterThan(-1);
+    expect(inicio).toBeLessThan(html.indexOf('type="module"'));
+    const literal = html.match(/setItem\("marazul\.session", (.+?)\);<\/script>/)![1];
+    const sessao = JSON.parse(JSON.parse(literal) as string) as { expiresAt: string };
+    expect(Date.parse(sessao.expiresAt)).toBeGreaterThan(Date.now() + 60 * 60 * 1000);
+  });
+
+  it("página pública: limpa o cookie do papel", async () => {
+    expect((await fetch(`${base}/`)).headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+
+  it("API sem simulação: 404 e aviso com o método e o caminho", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect((await fetch(`${base}/api/nao-existe?x=1`)).status).toBe(404);
+      expect(aviso).toHaveBeenCalledWith("[lighthouse] sem resposta simulada: GET /api/nao-existe?x=1");
+    } finally {
+      aviso.mockRestore();
+    }
+  });
+
+  it("serve os ficheiros do dist com o tipo certo", async () => {
+    const r = await fetch(`${base}/a.js`);
+    expect(r.headers.get("content-type")).toContain("javascript");
+  });
+
+  it.each(["/../segredo.txt", "/%2e%2e/segredo.txt", "/..%2fsegredo.txt", "/%2e%2e%2fsegredo.txt"])(
+    "não lê fora do dist: %s",
+    async (caminho) => {
+      expect(await pedirSemNormalizar(base, caminho)).not.toContain(SEGREDO);
+    },
+  );
+
+  it("caminho fora da lista: index.html sem cookie nem sessão", async () => {
+    const r = await fetch(`${base}/qualquer`);
+    expect(r.headers.get("set-cookie")).toBeNull();
+    expect(await r.text()).not.toContain("marazul.session");
+  });
+});
