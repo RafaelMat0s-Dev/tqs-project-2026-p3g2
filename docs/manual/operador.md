@@ -19,7 +19,7 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 3. Em «Frota agora», veja quantas bicicletas há em cada estado: «Disponíveis», «Reservadas», «Em uso», «Em manutenção» e «Inativas».
 4. Em «Disponíveis abaixo de N % de bateria», veja as bicicletas disponíveis com bateria abaixo do mínimo do contrato (N vem do contrato, regra BR1). Se não houver, aparece «Nenhuma bicicleta disponível está abaixo do mínimo do contrato.»
 5. Em «O que pode fazer», use o atalho «Contrato». O atalho «Bilhetes de manutenção» tem a etiqueta «Em breve» (chega com a US-E10-01).
-6. O painel completo da frota, com filtros, está descrito em [Painel da frota](painel-frota.md).
+6. O painel completo da frota, com filtros, está descrito em [Painel da frota](painel-frota.md). Os avisos de choque e como os confirmar estão em [Alertas de choque](painel-frota.md#alertas-de-choque).
 
 | Mensagem | O que significa | O que fazer |
 | :- | :- | :- |
