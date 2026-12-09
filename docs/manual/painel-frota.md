@@ -49,7 +49,7 @@ A faixa mostra o código da bicicleta, o nome do hub e, ao lado, há quanto temp
 - **Um alerta por bicicleta.** Enquanto um alerta estiver aberto, novos choques da mesma bicicleta não criam outro. Depois de confirmado, um novo choque abre um alerta novo.
 - **Quem vê e quem confirma.** O operador vê a faixa e o botão **Confirmar** (para os leitores de ecrã, «Confirmar alerta da B-17»). A técnica ou o técnico vê a faixa, mas não tem o botão. A administradora e a gestora do cliente não têm acesso aos alertas.
 - **Confirmar.** Escolha **Confirmar**: o botão fica desativado enquanto o pedido decorre, a faixa desaparece e fica registado o email de quem confirmou e a hora. O alerta confirmado não volta a aparecer.
-- **O aviso não retira a bicicleta de serviço.** Para a retirar, o operador abre um bilhete de manutenção (chega com a US-E10-01).
+- **O aviso não retira a bicicleta de serviço.** Para a retirar, o operador abre um bilhete de manutenção (ver [Abrir um bilhete de manutenção](operador.md#abrir-um-bilhete-de-manutenção)).
 
 ### Mensagens dos alertas
 
@@ -70,4 +70,4 @@ A faixa mostra o código da bicicleta, o nome do hub e, ao lado, há quanto temp
 | Administradora | Não (403) | Não (403) | Não (403) |
 | Gestora do cliente | Não (403) | Não (403) | Não (403) |
 
-Os bilhetes de manutenção por prazo chegam com a US-E10-01 e ainda não fazem parte deste painel.
+Os bilhetes de manutenção têm uma página própria, «Bilhetes de manutenção» (ver [Abrir um bilhete de manutenção](operador.md#abrir-um-bilhete-de-manutenção)), e não fazem parte deste painel.

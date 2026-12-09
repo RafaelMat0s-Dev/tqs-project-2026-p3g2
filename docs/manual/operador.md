@@ -1,6 +1,6 @@
 # Operador
 
-Esta página é para o papel «Operador» (COORDINATOR), por exemplo o Rui. Cobre o painel, o ciclo de vida das bicicletas, os hubs e pontos de interesse, os troços e a consulta do contrato.
+Esta página é para o papel «Operador» (COORDINATOR), por exemplo o Rui. Cobre o painel, os bilhetes de manutenção, o ciclo de vida das bicicletas, os hubs e pontos de interesse, os troços e a consulta do contrato.
 
 [Voltar ao índice do manual](README.md)
 
@@ -18,7 +18,7 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 2. No «Painel», o título é «Olá, » seguido do seu primeiro nome, com o texto «A frota de agora e o que precisa de si primeiro.»
 3. Em «Frota agora», veja quantas bicicletas há em cada estado: «Disponíveis», «Reservadas», «Em uso», «Em manutenção» e «Inativas».
 4. Em «Disponíveis abaixo de N % de bateria», veja as bicicletas disponíveis com bateria abaixo do mínimo do contrato (N vem do contrato, regra BR1). Se não houver, aparece «Nenhuma bicicleta disponível está abaixo do mínimo do contrato.»
-5. Em «O que pode fazer», use o atalho «Contrato». O atalho «Bilhetes de manutenção» tem a etiqueta «Em breve» (chega com a US-E10-01).
+5. Em «O que pode fazer», use os atalhos «Contrato» e «Bilhetes de manutenção» (ver [Abrir um bilhete de manutenção](#abrir-um-bilhete-de-manutenção)).
 6. O painel completo da frota, com filtros, está descrito em [Painel da frota](painel-frota.md). Os avisos de choque e como os confirmar estão em [Alertas de choque](painel-frota.md#alertas-de-choque).
 
 | Mensagem | O que significa | O que fazer |
@@ -26,6 +26,40 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 | A carregar a frota… | A frota está a carregar. | Aguarde. |
 | Não foi possível carregar a frota. | Falha ao ler a frota. | Recarregue a página. |
 | Sem acesso: O seu perfil não tem acesso a esta página. | A página é de outro papel (por exemplo, «Contas de staff»). | Escolha «Voltar ao painel». |
+
+## Abrir um bilhete de manutenção
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Operador | Atalho «Bilhetes de manutenção» do painel (`/painel/bilhetes`) | Sessão de staff com o papel «Operador» |
+
+Origem: US-E10-01 · SCRUM-33.
+
+Abrir um bilhete tira a bicicleta de serviço: passa a «Em manutenção» e deixa de aparecer aos hóspedes. Uma bicicleta «Em uso» só passa a «Em manutenção» quando a viagem terminar (regra BR16). O prazo conta em horas de operação e depende da severidade, com as horas do contrato em vigor (regra BR15).
+
+### Passos
+
+1. No painel, escolha «Bilhetes de manutenção».
+2. No campo «Bicicleta», escreva parte do código (por exemplo `17`, que encontra a B-17 e a B-117) ou o nome do hub (por exemplo `sao bras`; maiúsculas e acentos não contam). A lista abre por baixo do campo e, por baixo, aparece quantas bicicletas foram encontradas. Para ver todas, clique no campo ou na seta.
+3. Escolha a bicicleta na lista, com um clique, ou com as setas e Enter. Escrever não chega: é preciso escolher na lista. Se voltar a escrever no campo, a escolha anula-se. O Escape fecha a lista; um segundo Escape limpa o campo. Cada opção mostra o código, o hub, o tipo e o estado. Não aparecem as bicicletas «Abatidas», as que já estão «Em manutenção» nem as que já têm um bilhete aberto.
+4. Em «Severidade», escolha «Crítica», «Normal» ou «Planeada». Cada opção mostra o prazo em horas de operação, por exemplo «Crítica — prazo de 4 h de operação». Nenhuma vem escolhida.
+5. Em «Descrição da avaria», descreva o problema (até 500 caracteres; o contador mostra quantos já escreveu).
+6. Escolha «Abrir bilhete». Aparece, por exemplo, «Bilhete aberto para a B-17. A bicicleta saiu de serviço. Prazo: 10/12 às 11:00.» Se a bicicleta estiver em uso nesse momento, a mensagem diz «A bicicleta entra em manutenção quando a viagem terminar.» em vez de «A bicicleta saiu de serviço.» O formulário fica limpo e a bicicleta sai da lista.
+7. Em «Bilhetes abertos (N), por prazo», veja os bilhetes abertos, do prazo mais próximo para o mais distante. Cada um mostra a bicicleta, a severidade, o hub, o tipo e o estado atual da bicicleta, o prazo, a hora de abertura (hora de Lisboa) e a descrição. Se a bicicleta ainda estiver em uso, o bilhete diz «Entra em manutenção quando a viagem terminar.»; quando a viagem terminar, recarregue a página para ver o estado novo. Os que passaram o prazo têm a etiqueta «Fora do prazo».
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Escolha uma bicicleta da lista. | Não escolheu a bicicleta na lista (escrever não chega). Os erros aparecem a vermelho, com um ícone, junto ao campo, e o campo fica com a borda vermelha. | Escolha a bicicleta na lista do campo «Bicicleta». |
+| Escolha a severidade. | Nenhuma severidade escolhida. | Escolha uma das três. |
+| Descreva a avaria. | A descrição está vazia. | Escreva o que se passa com a bicicleta. |
+| Esta bicicleta já tem um bilhete aberto. | Já existe um bilhete aberto para esta bicicleta (regra BR16). | Veja o bilhete na lista «Bilhetes abertos». |
+| Esta bicicleta foi abatida e não pode receber bilhetes. | A bicicleta foi abatida entretanto. | Escolha outra bicicleta. |
+| Bicicleta não encontrada. | A bicicleta deixou de existir na frota. | Recarregue a página. |
+| Não foi possível abrir o bilhete. Tente novamente dentro de momentos. | Falha do servidor. | Tente outra vez daqui a pouco. |
+| Não há bilhetes abertos. | Nenhuma bicicleta está em manutenção com bilhete aberto. | Nada a fazer. |
+| Não foi possível carregar os bilhetes. / Não foi possível carregar as bicicletas e o contrato. | Falha ao ler os dados. | Escolha «Tentar de novo». |
 
 ## Ciclo de vida das bicicletas
 
