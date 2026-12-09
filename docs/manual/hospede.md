@@ -4,6 +4,8 @@ Esta página é para quem está alojado num hotel do Grupo Costa Alvina e quer u
 
 [Voltar ao índice do manual](README.md)
 
+Outras páginas para o hóspede: [reservar agora, reservar para mais tarde e cancelar](reservas.md) e [durante a viagem (aviso de carga)](viagem.md).
+
 ## Entrar com o código pessoal
 
 | Quem | Onde | Pré-requisitos |
