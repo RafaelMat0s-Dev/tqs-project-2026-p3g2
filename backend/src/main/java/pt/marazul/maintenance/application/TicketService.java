@@ -3,8 +3,10 @@ package pt.marazul.maintenance.application;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pt.marazul.maintenance.domain.Severity;
+import pt.marazul.maintenance.domain.Technician;
 import pt.marazul.maintenance.domain.Ticket;
 import pt.marazul.shared.domain.BusinessRuleConflict;
+import pt.marazul.shared.domain.BusinessRuleViolation;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -17,14 +19,16 @@ public class TicketService {
     private final MaintenanceFleet fleet;
     private final SlaHours slaHours;
     private final TicketEvents events;
+    private final TechnicianDirectory technicians;
     private final Clock clock;
 
     public TicketService(TicketRepository repository, MaintenanceFleet fleet, SlaHours slaHours,
-            TicketEvents events, Clock clock) {
+            TicketEvents events, TechnicianDirectory technicians, Clock clock) {
         this.repository = repository;
         this.fleet = fleet;
         this.slaHours = slaHours;
         this.events = events;
+        this.technicians = technicians;
         this.clock = clock;
     }
 
@@ -49,5 +53,28 @@ public class TicketService {
         return repository.findOpenOrderedByDeadline().stream()
                 .map(ticket -> new ListedTicket(ticket, ticket.overdue(now)))
                 .toList();
+    }
+
+    @Transactional
+    public ListedTicket assign(UUID ticketId, UUID technicianId) {
+        Ticket ticket = repository.findOpenById(ticketId).orElseThrow(() -> new TicketNotFound(ticketId));
+        Technician technician = technicians.findActive(technicianId)
+                .orElseThrow(() -> new BusinessRuleViolation("ASSIGNEE_NOT_TECHNICIAN",
+                        "Só se pode atribuir um bilhete a um técnico ativo."));
+        Ticket assigned = ticket.assignTo(technician);
+        repository.updateAssignee(assigned);
+        return new ListedTicket(assigned, assigned.overdue(clock.instant()));
+    }
+
+    public List<Technician> technicians() {
+        return technicians.active();
+    }
+
+    public List<ListedTicket> listMine(String email) {
+        Instant now = clock.instant();
+        return technicians.findActiveByEmail(email)
+                .map(technician -> repository.findOpenAssignedTo(technician.id()).stream()
+                        .map(ticket -> new ListedTicket(ticket, ticket.overdue(now))).toList())
+                .orElse(List.of());
     }
 }
