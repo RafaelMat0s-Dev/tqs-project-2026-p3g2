@@ -81,7 +81,7 @@ Origem: US-E4-01 · SCRUM-20 (registo e ciclo de vida do veículo) e SCRUM-337 (
 
 1. Na lista «Bicicletas da frota», cada linha mostra o código, o tipo, o hub e o estado, e tem sempre os botões «Ativar», «Desativar» e «Abater» (para leitores de ecrã: «Ativar B-12», «Desativar B-12» e «Abater B-12»).
 2. Depois de cada ação, a linha passa ao novo estado e aparece «B-12 ativada.», «B-12 desativada.» ou «B-12 abatida.».
-3. Para abater, escolha «Abater». Aparece «Abater B-12? Esta ação não pode ser desfeita.» com «Confirmar abate» e «Cancelar»; o foco fica em «Cancelar», que não altera nada. Enquanto um pedido corre, os botões de todas as linhas ficam desativados.
+3. Para abater, escolha «Abater». Aparece «Abater B-12? Esta ação não pode ser desfeita.» com «Confirmar abate» e «Cancelar»; o foco fica em «Cancelar», que não altera nada, tal como a tecla Esc. Depois de confirmar ou cancelar, o foco volta ao botão «Abater» dessa bicicleta; se a bicicleta foi abatida, vai para a mensagem «B-12 abatida.». Enquanto um pedido corre, os botões de todas as linhas ficam desativados.
 4. Os botões ficam sempre disponíveis: é o sistema que decide se a mudança é permitida (ver a tabela de estados abaixo). Se não for, a bicicleta não muda e aparece a mensagem da regra.
 
 ### Estados e o que o operador pode fazer
