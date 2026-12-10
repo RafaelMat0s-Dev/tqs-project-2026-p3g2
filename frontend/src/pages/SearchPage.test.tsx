@@ -173,25 +173,40 @@ describe("SearchPage", () => {
       ).toEqual(["Sem destino", "Praia da Ribeira", "São Brás"]);
     });
 
-    it("oferece como destino os hubs da rede devolvidos pela API", async () => {
+    it("oferece como destino os hubs e, a seguir, os pontos de interesse da rede com «(sem hub)»", async () => {
       answering((url) =>
         url === "/api/locations"
           ? Response.json([
               { code: HUB, name: "Hotel Alvina Mar", kind: "HUB" },
-              { code: "porto-velho", name: "Porto Velho", kind: "HUB" },
               { code: "miradouro", name: "Miradouro", kind: "POINT_OF_INTEREST" },
+              { code: "porto-velho", name: "Porto Velho", kind: "HUB" },
             ])
           : Response.json([B30]),
       );
       renderSearch();
 
       const select = screen.getByLabelText("Destino");
-      await within(select).findByRole("option", { name: "Porto Velho" });
+      await within(select).findByRole("option", { name: "Miradouro (sem hub)" });
       expect(
         within(select)
           .getAllByRole("option")
           .map((option) => option.textContent),
-      ).toEqual(["Sem destino", "Porto Velho"]);
+      ).toEqual(["Sem destino", "Porto Velho", "Miradouro (sem hub)"]);
+    });
+
+    it("se a rede não carregar, oferece só os hubs conhecidos e nenhum ponto de interesse", async () => {
+      answering((url) =>
+        url === "/api/locations"
+          ? new Response(JSON.stringify({ status: 500 }), { status: 500 })
+          : Response.json([B30]),
+      );
+      renderSearch();
+      await screen.findByText("B-30");
+
+      const options = within(screen.getByLabelText("Destino"))
+        .getAllByRole("option")
+        .map((option) => option.textContent);
+      expect(options).toEqual(["Sem destino", "Praia da Ribeira", "São Brás"]);
     });
 
     it("sem destino não pede o percurso nem envia destino", async () => {
@@ -338,6 +353,87 @@ describe("SearchPage", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Não foi possível carregar as bicicletas. Tente novamente dentro de momentos.",
       );
+    });
+
+    describe("ponto de interesse sem hub (US-E7-02, BR4)", () => {
+      const MIRADOURO = "miradouro-costa-norte";
+      const ROUND_TRIP = {
+        origin: HUB,
+        destination: MIRADOURO,
+        known: true,
+        consumptionPp: 43.2,
+        requiredBatteryPercentage: 59,
+      };
+      const B59 = { id: "v59", code: "B-59", type: "E_BIKE", batteryPercentage: 59 };
+
+      function withNetwork(route: object, eligible: object[]) {
+        return answering((url) => {
+          if (url === "/api/locations") {
+            return Response.json([
+              { code: HUB, name: "Hotel Alvina Mar", kind: "HUB" },
+              { code: "praia-da-ribeira", name: "Praia da Ribeira", kind: "HUB" },
+              { code: MIRADOURO, name: "Miradouro da Costa Norte", kind: "POINT_OF_INTEREST" },
+            ]);
+          }
+          if (url.includes("/percurso")) {
+            return Response.json(route);
+          }
+          return Response.json(url.includes("destino=") ? eligible : [B30, B17]);
+        });
+      }
+
+      async function chooseMiradouro() {
+        renderSearch();
+        await screen.findByText("B-17");
+        const select = screen.getByLabelText("Destino");
+        await within(select).findByRole("option", { name: "Miradouro da Costa Norte (sem hub)" });
+        await userEvent.selectOptions(select, "Miradouro da Costa Norte (sem hub)");
+      }
+
+      it("pede o percurso e as bicicletas com o código do ponto de interesse", async () => {
+        const fetchMock = withNetwork(ROUND_TRIP, [B59]);
+
+        await chooseMiradouro();
+
+        await screen.findByText(/Até Miradouro da Costa Norte e volta/);
+        expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/percurso?destino=${MIRADOURO}`, expect.anything());
+        expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles?destino=${MIRADOURO}`, expect.anything());
+      });
+
+      it("diz que a carga é de ida e volta, com o consumo e a carga mínima, anunciado como estado", async () => {
+        withNetwork(ROUND_TRIP, [B59]);
+
+        await chooseMiradouro();
+
+        const notice = await screen.findByText(
+          "Até Miradouro da Costa Norte e volta gasta 43,2 pp; precisa de pelo menos 59 % de carga. O destino não tem hub, por isso a carga inclui o regresso.",
+        );
+        expect(notice).toHaveAttribute("role", "status");
+        expect(screen.getByText("B-59")).toBeInTheDocument();
+        expect(screen.queryByText("B-17")).not.toBeInTheDocument();
+      });
+
+      it("sem bicicleta com carga para ir e voltar explica porque a lista está vazia", async () => {
+        withNetwork(ROUND_TRIP, []);
+
+        await chooseMiradouro();
+
+        expect(await screen.findByText(/Até Miradouro da Costa Norte e volta/)).toBeInTheDocument();
+        expect(screen.getByText("Nenhuma bicicleta tem carga suficiente para este destino.")).toBeInTheDocument();
+      });
+
+      it("um hub como destino continua a contar só a ida", async () => {
+        withNetwork(ROUTE, [B30]);
+        renderSearch();
+        await screen.findByText("B-17");
+
+        await userEvent.selectOptions(screen.getByLabelText("Destino"), "Praia da Ribeira");
+
+        expect(
+          await screen.findByText("Até Praia da Ribeira gasta 14,1 pp; precisa de pelo menos 30 % de carga."),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/e volta/)).not.toBeInTheDocument();
+      });
     });
   });
 });
