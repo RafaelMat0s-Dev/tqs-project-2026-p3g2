@@ -24,6 +24,12 @@ export function errorMessage(error: unknown): string {
         "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva."
       );
     }
+    if (error.status === 422 && error.rule === "BR5") {
+      return (
+        error.problem.detail ??
+        "O regresso previsto passa a hora-limite. Escolha um destino mais perto ou volte noutro dia."
+      );
+    }
     if (error.status === 403) {
       return "Esta reserva pertence a outro hóspede.";
     }
