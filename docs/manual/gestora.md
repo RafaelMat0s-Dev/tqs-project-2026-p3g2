@@ -86,7 +86,7 @@ Origem: US-E11-01 · SCRUM-42 (utilizações por dia e bilhetes resolvidos no pr
 2. Peça os indicadores de um período, com o primeiro e o último dia, ambos incluídos: `GET /api/metrics/business?from=2026-01-01&to=2026-01-31`. As datas têm o formato `AAAA-MM-DD`.
 3. Leia a resposta, que só tem valores agregados:
    - `from`, `to` e `days`: o período pedido e o número de dias que tem (31 para janeiro).
-   - `uses`: quantas bicicletas foram desbloqueadas e iniciaram viagem no período.
+   - `uses`: quantas viagens foram iniciadas no período.
    - `usesPerDay`: as utilizações por dia, com uma casa decimal. É `uses` a dividir por `days`. Por exemplo, 1271 utilizações em 31 dias dão `41.0`.
    - `ticketsClosed` e `ticketsOnTime`: quantos bilhetes de manutenção foram fechados no período e quantos deles dentro do prazo.
    - `ticketsOnTimePercent`: a percentagem de bilhetes resolvidos no prazo, com uma casa decimal. É `ticketsOnTime` a dividir por `ticketsClosed`. Por exemplo, 18 de 19 dão `94.7`. Se não houve bilhetes fechados, vem `null` (sem dados) e não 0 %.
@@ -102,6 +102,6 @@ Notas:
 | Mensagem | O que significa | O que fazer |
 | :- | :- | :- |
 | Estado 400 | Falta `from` ou `to`, ou uma data não está no formato `AAAA-MM-DD`. | Corrija o pedido. |
-| Estado 422, regra `PERIOD` | O fim do período é anterior ao início. | Troque as datas, com `from` antes de `to` (ou no mesmo dia). |
+| Estado 422, regra `PERIOD` | O fim do período é anterior ao início, ou uma data está fora de 2000-01-01 a 2100-12-31. | Corrija as datas, com `from` antes de `to` (ou no mesmo dia). |
 | Estado 401 | Sem sessão iniciada. | Entre na «Área reservada». |
 | Estado 403 | O perfil não tem acesso (técnico ou hóspede). | Use uma conta de gestora, operador ou administradora. |
