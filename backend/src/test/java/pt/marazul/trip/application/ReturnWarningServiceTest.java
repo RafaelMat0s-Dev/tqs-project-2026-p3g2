@@ -107,6 +107,21 @@ class ReturnWarningServiceTest {
         assertThat(trips.findById(latest.id()).orElseThrow().hasReturnWarning()).isTrue();
     }
 
+    @Test
+    void theLatestTripWithoutRequirementShieldsAnOlderTripThatStillAwaitsAWarning() {
+        Trip older = trips.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-17", "rui",
+                TripFixtures.STARTED_AT.minus(Duration.ofDays(1)), TripFixtures.HUB, TripFixtures.VIEWPOINT,
+                new BigDecimal("24.3"), null));
+        Trip latest = trips.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-17", "marta",
+                TripFixtures.STARTED_AT, TripFixtures.HUB, null, null, null));
+
+        service.onReading("B-17", 20, false, ORIGIN_AT);
+
+        assertThat(trips.findById(older.id()).orElseThrow().hasReturnWarning()).isFalse();
+        assertThat(trips.findById(latest.id()).orElseThrow().hasReturnWarning()).isFalse();
+        assertThat(latencies).isEmpty();
+    }
+
     @ParameterizedTest(name = "leitura de 20 % com a bicicleta trancada = {0} -> aviso: {1}")
     @CsvSource({"true, false", "false, true"})
     void aLockedBikeNeverWarnsBecauseItIsParkedAndNotOnTheTrip(boolean locked, boolean warns) {
