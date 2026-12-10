@@ -68,3 +68,19 @@
 .tickets-after-trip {
   color: var(--sea-deep);
 }
+.tickets-assign {
+  margin-top: 0.6rem;
+}
+.tickets-assignee {
+  font-weight: 600;
+}
+.tickets-assign-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tickets-assign-row select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}

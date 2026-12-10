@@ -9,17 +9,22 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
+import java.security.Principal;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import pt.marazul.maintenance.application.TicketNotFound;
 import pt.marazul.maintenance.application.TicketService;
 import pt.marazul.maintenance.application.TicketVehicleNotFound;
 import pt.marazul.maintenance.domain.Severity;
@@ -47,10 +52,42 @@ public class TicketController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('COORDINATOR','TECHNICIAN')")
+    @PreAuthorize("hasRole('COORDINATOR')")
     @Operation(summary = "Listar bilhetes abertos por prazo, com indicação de atraso")
     public List<TicketView> list() {
         return tickets.listOpen().stream().map(TicketView::of).toList();
+    }
+
+    @PutMapping("/{id}/assignee")
+    @PreAuthorize("hasRole('COORDINATOR')")
+    @Operation(summary = "Atribuir um bilhete aberto a um técnico (substitui a atribuição anterior)")
+    @ApiResponse(responseCode = "200", description = "Bilhete atribuído")
+    @ApiResponse(responseCode = "404", description = "Bilhete não encontrado ou fechado")
+    @ApiResponse(responseCode = "422", description = "Só técnicos ativos (ASSIGNEE_NOT_TECHNICIAN)")
+    public TicketView assign(@PathVariable UUID id, @Valid @RequestBody AssignRequest request) {
+        return TicketView.of(tickets.assign(id, request.technicianId()));
+    }
+
+    @GetMapping("/technicians")
+    @PreAuthorize("hasRole('COORDINATOR')")
+    @Operation(summary = "Listar os técnicos ativos, a quem se pode atribuir bilhetes")
+    public List<TechnicianView> technicians() {
+        return tickets.technicians().stream().map(t -> new TechnicianView(t.id(), t.name())).toList();
+    }
+
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('TECHNICIAN')")
+    @Operation(summary = "Listar os bilhetes abertos atribuídos ao técnico autenticado, por prazo")
+    public List<TicketView> mine(Principal principal) {
+        return tickets.listMine(principal.getName()).stream().map(TicketView::of).toList();
+    }
+
+    @ExceptionHandler(TicketNotFound.class)
+    ProblemDetail ticketNotFound(TicketNotFound exception, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Bilhete não encontrado");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return problem;
     }
 
     @ExceptionHandler(TicketVehicleNotFound.class)
@@ -63,4 +100,8 @@ public class TicketController {
 
     public record OpenTicketRequest(@NotNull @Pattern(regexp = "B-\\d{2,3}") String vehicleCode,
             @NotNull Severity severity, @NotBlank @Size(max = 500) String description) { }
+
+    public record AssignRequest(@NotNull UUID technicianId) { }
+
+    public record TechnicianView(UUID id, String name) { }
 }

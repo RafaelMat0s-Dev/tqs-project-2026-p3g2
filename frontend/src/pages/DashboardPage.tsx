@@ -67,7 +67,11 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       description: "Registar bicicletas e ativar, desativar ou abater.",
       to: "/painel/frota/gestao",
     },
-    { title: "Os meus bilhetes", description: "Chega com a US-E10-02." },
+    {
+      title: "Os meus bilhetes",
+      description: "Os bilhetes que lhe foram atribuídos, por prazo.",
+      to: "/painel/meus-bilhetes",
+    },
   ],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },

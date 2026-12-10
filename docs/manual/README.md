@@ -30,8 +30,8 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 | :- | :- | :- |
 | Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga e devolução), cartão «A minha estadia» na página inicial |
 | `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`, `/admin/estadias`; publicar contrato pela API |
-| `COORDINATOR` | Operador | `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/bilhetes`, `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`; hubs, pontos de interesse e troços pela API |
-| `TECHNICIAN` | Técnico | `/painel`, `/painel/frota/gestao`; hubs e pontos de interesse pela API; sem acesso ao contrato |
+| `COORDINATOR` | Operador | `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/bilhetes` (abrir e atribuir bilhetes; API `PUT /api/tickets/{id}/assignee` e `GET /api/tickets/technicians`, `GET /api/tickets` só do operador), `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`; hubs, pontos de interesse e troços pela API |
+| `TECHNICIAN` | Técnico | `/painel`, `/painel/frota/gestao`, `/painel/meus-bilhetes` (API `GET /api/tickets/mine`); hubs e pontos de interesse pela API; sem acesso ao contrato |
 | `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`, `/painel/indicadores`, `/painel/metricas`; sem acesso à frota |
 
 ## O que ainda não tem ecrã
@@ -44,8 +44,6 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Registar hubs e pontos de interesse e consultar a rede (`/api/hubs`, `/api/points-of-interest`, `/api/locations`) | Operador ou Técnico (registar); staff e hóspede com sessão (consultar) | [Operador](operador.md#hubs-e-pontos-de-interesse), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
-
-Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técnico (US-E10-02).
 
 ## Histórias documentadas
 
@@ -62,6 +60,7 @@ Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técn
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 | US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
+| US-E10-02 Atribuir bilhete a um técnico | SCRUM-36 | [Operador](operador.md#atribuir-um-bilhete-a-um-técnico), [Técnica](tecnica.md#os-meus-bilhetes) |
 | US-E11-01 Indicadores de negócio | SCRUM-42 e SCRUM-184 | [Gestora](gestora.md#indicadores-do-serviço) |
 | US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
 

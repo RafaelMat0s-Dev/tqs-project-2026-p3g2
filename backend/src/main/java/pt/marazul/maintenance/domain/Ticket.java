@@ -5,7 +5,7 @@ import java.time.ZoneId;
 import java.util.UUID;
 
 public record Ticket(UUID id, UUID vehicleId, String vehicleCode, Severity severity, String description,
-        Instant openedAt, Instant deadline, TicketState state) {
+        Instant openedAt, Instant deadline, TicketState state, Technician assignee) {
 
     private static final int MAX_DESCRIPTION = 500;
 
@@ -15,7 +15,11 @@ public record Ticket(UUID id, UUID vehicleId, String vehicleCode, Severity sever
             throw new IllegalArgumentException("A descrição da avaria deve ter entre 1 e " + MAX_DESCRIPTION + " caracteres.");
         }
         Instant deadline = OperatingHoursDeadline.add(openedAt, slaHours, zone);
-        return new Ticket(id, vehicleId, vehicleCode, severity, description, openedAt, deadline, TicketState.OPEN);
+        return new Ticket(id, vehicleId, vehicleCode, severity, description, openedAt, deadline, TicketState.OPEN, null);
+    }
+
+    public Ticket assignTo(Technician technician) {
+        return new Ticket(id, vehicleId, vehicleCode, severity, description, openedAt, deadline, state, technician);
     }
 
     public boolean overdue(Instant now) {

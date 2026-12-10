@@ -63,4 +63,29 @@ class TicketTest {
     void acceptsADescriptionOf500Characters() {
         assertThatCode(() -> open("a".repeat(500), "2026-12-07T08:00:00")).doesNotThrowAnyException();
     }
+
+    @Test
+    void assignToSetsTheTechnicianAndKeepsTheRest() {
+        Ticket ticket = open("Travão solto", "2026-12-07T08:00:00");
+        Technician technician = new Technician(UUID.randomUUID(), "Nídia Tavares");
+
+        Ticket assigned = ticket.assignTo(technician);
+
+        assertThat(ticket.assignee()).isNull();
+        assertThat(assigned.assignee()).isEqualTo(technician);
+        assertThat(assigned.id()).isEqualTo(ticket.id());
+        assertThat(assigned.deadline()).isEqualTo(ticket.deadline());
+        assertThat(assigned.state()).isEqualTo(ticket.state());
+        assertThat(assigned.description()).isEqualTo(ticket.description());
+    }
+
+    @Test
+    void assignToReplacesThePreviousTechnician() {
+        Technician first = new Technician(UUID.randomUUID(), "Nídia Tavares");
+        Technician second = new Technician(UUID.randomUUID(), "Bruno Reis");
+
+        Ticket assigned = open("Travão solto", "2026-12-07T08:00:00").assignTo(first).assignTo(second);
+
+        assertThat(assigned.assignee()).isEqualTo(second);
+    }
 }

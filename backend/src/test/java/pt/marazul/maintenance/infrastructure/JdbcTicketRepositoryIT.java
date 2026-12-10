@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import pt.marazul.maintenance.application.TicketRepository;
 import pt.marazul.maintenance.domain.Severity;
+import pt.marazul.maintenance.domain.Technician;
 import pt.marazul.maintenance.domain.Ticket;
 import pt.marazul.maintenance.domain.TicketState;
 import pt.marazul.shared.domain.BusinessRuleConflict;
@@ -27,7 +28,7 @@ class JdbcTicketRepositoryIT {
 
     private Ticket ticket(UUID vehicleId, String code, Instant deadline) {
         return new Ticket(UUID.randomUUID(), vehicleId, code, Severity.CRITICAL, "Travão avariado", OPENED,
-                deadline, TicketState.OPEN);
+                deadline, TicketState.OPEN, null);
     }
 
     @Test
@@ -67,5 +68,37 @@ class JdbcTicketRepositoryIT {
                 .isInstanceOf(BusinessRuleConflict.class)
                 .hasMessage("A bicicleta BIC-005 já tem um bilhete aberto.")
                 .extracting("rule").isEqualTo("TICKET_ALREADY_OPEN");
+    }
+
+    @Test
+    void updateAssigneeIsReadBack() {
+        Technician nidia = new Technician(UUID.randomUUID(), "Nídia Tavares");
+        Ticket saved = ticket(UUID.randomUUID(), "BIC-006", OPENED.plusSeconds(3600));
+        repository.save(saved);
+
+        repository.updateAssignee(saved.assignTo(nidia));
+
+        assertThat(repository.findOpenById(saved.id())).contains(saved.assignTo(nidia));
+        assertThat(repository.findOpenById(saved.id()).orElseThrow().assignee()).isEqualTo(nidia);
+    }
+
+    @Test
+    void findOpenAssignedToListsOnlyThatTechnicianByDeadline() {
+        Technician nidia = new Technician(UUID.randomUUID(), "Nídia Tavares");
+        Technician bruno = new Technician(UUID.randomUUID(), "Bruno Reis");
+        Ticket lateOpenedFirst = ticket(UUID.randomUUID(), "BIC-007", OPENED.plusSeconds(7200)).assignTo(nidia);
+        Ticket earlyOpenedLast = ticket(UUID.randomUUID(), "BIC-008", OPENED.plusSeconds(600)).assignTo(nidia);
+        Ticket other = ticket(UUID.randomUUID(), "BIC-009", OPENED.plusSeconds(1800)).assignTo(bruno);
+        for (Ticket t : List.of(lateOpenedFirst, earlyOpenedLast, other)) {
+            repository.save(t.assignTo(null));
+            repository.updateAssignee(t);
+        }
+
+        assertThat(repository.findOpenAssignedTo(nidia.id())).containsExactly(earlyOpenedLast, lateOpenedFirst);
+    }
+
+    @Test
+    void findOpenByIdIsEmptyForUnknownId() {
+        assertThat(repository.findOpenById(UUID.randomUUID())).isEmpty();
     }
 }

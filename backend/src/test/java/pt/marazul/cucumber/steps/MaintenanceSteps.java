@@ -34,6 +34,7 @@ public class MaintenanceSteps {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 7);
 
     private final Map<String, VehicleView> bikes = new HashMap<>();
+    private final Map<String, UUID> ticketIds = new HashMap<>();
     private final ApiSteps api;
     private final AuthSteps auth;
     private final MutableClock clock;
@@ -99,7 +100,16 @@ public class MaintenanceSteps {
         clock.set(at(time));
         Response response = post(severity, alias);
         assertThat(response.statusCode()).as(response.asPrettyString()).isEqualTo(201);
+        ticketIds.put(alias, UUID.fromString(response.jsonPath().getString("id")));
         api.respondWith(response);
+    }
+
+    UUID ticketId(String alias) {
+        return ticketIds.get(alias);
+    }
+
+    String code(String alias) {
+        return bikes.get(alias).code();
     }
 
     @Então("o prazo do bilhete termina às {string} do mesmo dia")

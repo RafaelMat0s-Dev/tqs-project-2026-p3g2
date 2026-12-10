@@ -90,6 +90,11 @@
     "sessao": "COORDINATOR"
   },
   {
+    "padrao": "/painel/meus-bilhetes",
+    "url": "/painel/meus-bilhetes",
+    "sessao": "TECHNICIAN"
+  },
+  {
     "padrao": "/painel/frota/gestao",
     "url": "/painel/frota/gestao",
     "sessao": "COORDINATOR"

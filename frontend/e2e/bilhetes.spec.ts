@@ -78,6 +78,9 @@ async function fakeBackend(page: Page, opening: { status: number; json: object }
       json: opened ? FLEET.map((v) => (v.code === "B-17" ? { ...v, status: "MAINTENANCE" } : v)) : FLEET,
     }),
   );
+  await page.route("**/api/tickets/technicians", (route) =>
+    route.fulfill({ json: [{ id: "u-nidia", name: "Nídia Tavares" }] }),
+  );
   await page.route("**/api/tickets", (route) => {
     if (route.request().method() === "POST") {
       opened = opening.status === 201;
@@ -144,7 +147,7 @@ test.describe("@US-E10-01 abrir bilhete de manutenção", () => {
     await expect(page.getByText("Hotel Alvina Mar · Elétrica · Em manutenção")).toBeVisible();
     await expectAccessible(page);
     await picker(page).click();
-    await expect(page.getByRole("option")).toHaveText([
+    await expect(page.getByRole("listbox", { name: "Bicicletas" }).getByRole("option")).toHaveText([
       "B-04 · São Brás · Elétrica · Disponível",
       "B-117 · Praia da Ribeira · Elétrica · Em uso",
     ]);

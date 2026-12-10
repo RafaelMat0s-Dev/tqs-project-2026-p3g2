@@ -133,6 +133,8 @@ describe("servidor simulado do Lighthouse", () => {
     "/api/guests/me/stay",
     "/api/trips/t-1",
     "/api/tickets",
+    "/api/tickets/mine",
+    "/api/tickets/technicians",
     "/api/alerts",
     "/actuator/health",
   ])("as páginas medidas têm resposta simulada: %s", (caminho) => {
