@@ -28,6 +28,8 @@ import pt.marazul.trip.application.UnknownDestination;
 import pt.marazul.trip.application.UnlockService;
 import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
+import pt.marazul.trip.application.TripSettlement;
+import pt.marazul.trip.domain.TripCharge;
 import pt.marazul.trip.domain.TripReturn;
 
 import java.math.BigDecimal;
@@ -64,13 +66,16 @@ public class TripController {
     @GetMapping("/{id}")
     public TripResponse get(@PathVariable UUID id, Authentication authentication) {
         Trip trip = trips.find(id, authentication.getName());
-        return TripResponse.from(trip, trips.returnOf(trip.id()).orElse(null));
+        return TripResponse.from(trip, trips.returnOf(trip.id())
+                .map(tripReturn -> TripReturnResponse.from(tripReturn, trips.settlementOf(trip.id()).orElse(null)))
+                .orElse(null));
     }
 
     @PostMapping("/{id}/return")
     public TripReturnResponse returnTrip(@PathVariable UUID id, @Valid @RequestBody ReturnRequest request,
                                          Authentication authentication) {
-        return TripReturnResponse.from(returns.returnTrip(id, authentication.getName(), request.hubCode()));
+        TripReturn tripReturn = returns.returnTrip(id, authentication.getName(), request.hubCode());
+        return TripReturnResponse.from(tripReturn, trips.settlementOf(tripReturn.tripId()).orElse(null));
     }
 
     @ExceptionHandler(ReturnTripNotFound.class)
@@ -141,22 +146,31 @@ public class TripController {
     public record TripResponse(UUID id, UUID reservationId, UUID vehicleId, String vehicleCode, Instant startedAt,
                                String originHubCode, String destinationCode, BigDecimal returnRequiredPercentage,
                                ReturnWarningResponse returnWarning, TripReturnResponse tripReturn) {
-        static TripResponse from(Trip trip, TripReturn tripReturn) {
+        static TripResponse from(Trip trip, TripReturnResponse tripReturn) {
             return new TripResponse(trip.id(), trip.reservationId(), trip.vehicleId(), trip.vehicleCode(), trip.startedAt(),
                     trip.originHubCode(), trip.destinationCode(), trip.returnRequiredPercentage(),
-                    ReturnWarningResponse.from(trip.returnWarning()),
-                    tripReturn == null ? null : TripReturnResponse.from(tripReturn));
+                    ReturnWarningResponse.from(trip.returnWarning()), tripReturn);
         }
     }
 
     public record TripReturnResponse(UUID tripId, String hubCode, Instant startedAt, Instant endedAt, long durationSeconds,
                                      int contractVersion, long chargedMinutes, long unlockFeeCents, long timeCents,
-                                     long chargeCents) {
-        static TripReturnResponse from(TripReturn tripReturn) {
+                                     long surchargeMinutes, long surchargeCents, long chargeCents,
+                                     SettlementResponse settlement) {
+        static TripReturnResponse from(TripReturn tripReturn, TripSettlement settlement) {
+            TripCharge charge = tripReturn.charge();
             return new TripReturnResponse(tripReturn.tripId(), tripReturn.hubCode(), tripReturn.startedAt(),
                     tripReturn.endedAt(), tripReturn.duration().toSeconds(), tripReturn.contractVersion(),
-                    tripReturn.charge().chargedMinutes(), tripReturn.charge().unlockFeeCents(),
-                    tripReturn.charge().timeCents(), tripReturn.chargeCents());
+                    charge.chargedMinutes(), charge.unlockFeeCents(), charge.timeCents(), charge.surchargeMinutes(),
+                    charge.surchargeCents(), tripReturn.chargeCents(), SettlementResponse.from(settlement));
+        }
+    }
+
+    public record SettlementResponse(long depositCents, long capturedCents, long releasedCents, long extraCents,
+                                     TripSettlement.Status status) {
+        static SettlementResponse from(TripSettlement settlement) {
+            return settlement == null ? null : new SettlementResponse(settlement.depositCents(),
+                    settlement.capturedCents(), settlement.releasedCents(), settlement.extraCents(), settlement.status());
         }
     }
 }

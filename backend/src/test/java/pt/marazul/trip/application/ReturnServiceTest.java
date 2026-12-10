@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.trip.application.ReturnableTripPort.ReturnableTrip;
 import pt.marazul.trip.domain.Fare;
-import pt.marazul.trip.domain.FareTest;
+import pt.marazul.trip.domain.FareFixtures;
 import pt.marazul.trip.domain.Surcharge;
 import pt.marazul.trip.domain.ReturnPolicy;
 import pt.marazul.trip.domain.TripReturn;
@@ -40,7 +40,7 @@ class ReturnServiceTest {
     private final FakeVehicles vehicles = new FakeVehicles();
     private final FakeEvents events = new FakeEvents();
     private final FakeReservationPort reservations = new FakeReservationPort();
-    private final Map<Integer, Fare> faresByVersion = new HashMap<>(Map.of(1, FareTest.CONTRACT_V1));
+    private final Map<Integer, Fare> faresByVersion = new HashMap<>(Map.of(1, FareFixtures.CONTRACT_V1));
     private UUID reservationId;
 
     @BeforeEach
@@ -93,7 +93,7 @@ class ReturnServiceTest {
 
     @Test
     void theFareComesFromTheContractVersionOfTheReservation() {
-        faresByVersion.put(2, new Fare(0, 7, FareTest.SURCHARGE_V1));
+        faresByVersion.put(2, new Fare(0, 7, FareFixtures.SURCHARGE_V1));
         martaReservedUnderContractVersion(2);
 
         TripReturn tripReturn = serviceAt(Duration.ofMinutes(10)).returnTrip(tripId, "marta", HOTEL);

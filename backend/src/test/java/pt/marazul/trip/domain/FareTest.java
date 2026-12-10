@@ -11,8 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FareTest {
-    static final Surcharge SURCHARGE_V1 = new Surcharge(240, 5, 10, 2500);
-    static final Fare CONTRACT_V1 = new Fare(100, 5, SURCHARGE_V1);
+    private static final Surcharge SURCHARGE_V1 = FareFixtures.SURCHARGE_V1;
+    private static final Fare CONTRACT_V1 = FareFixtures.CONTRACT_V1;
 
     @ParameterizedTest(name = "uma viagem de {0} s conta {1} minutos iniciados")
     @CsvSource({

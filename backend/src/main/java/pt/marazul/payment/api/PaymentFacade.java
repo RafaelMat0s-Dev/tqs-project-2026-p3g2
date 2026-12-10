@@ -3,13 +3,21 @@ package pt.marazul.payment.api;
 import org.springframework.stereotype.Component;
 import pt.marazul.payment.application.PaymentDeclined;
 import pt.marazul.payment.application.PaymentGateway;
+import pt.marazul.payment.application.SettleTrip;
+import pt.marazul.payment.application.TripSettlementService;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Component
 public class PaymentFacade {
     private final PaymentGateway gateway;
+    private final TripSettlementService settlements;
 
-    public PaymentFacade(PaymentGateway gateway) {
+    public PaymentFacade(PaymentGateway gateway, TripSettlementService settlements) {
         this.gateway = gateway;
+        this.settlements = settlements;
     }
 
     public String preAuthorizeDeposit(String guestId, long amountCents, String paymentMethod) {
@@ -22,5 +30,19 @@ public class PaymentFacade {
 
     public void releaseDeposit(String authorizationId) {
         gateway.release(authorizationId);
+    }
+
+    public TripChargeView settleTrip(TripSettlementRequest request) {
+        return TripChargeView.from(settlements.settle(new SettleTrip(request.tripId(), request.guestId(),
+                request.authorizationId(), request.depositCents(), request.chargeCents())));
+    }
+
+    public Optional<TripChargeView> chargeForTrip(UUID tripId) {
+        return settlements.forTrip(tripId).map(TripChargeView::from);
+    }
+
+    public GuestChargesView chargesOf(String guestId) {
+        List<TripChargeView> charges = settlements.ofGuest(guestId).stream().map(TripChargeView::from).toList();
+        return new GuestChargesView(charges, charges.stream().mapToLong(TripChargeView::pendingCents).sum());
     }
 }

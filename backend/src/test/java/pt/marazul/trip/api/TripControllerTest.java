@@ -41,7 +41,7 @@ import pt.marazul.trip.application.TripSettlement;
 import pt.marazul.trip.application.TripService;
 import pt.marazul.trip.application.UnlockService;
 import pt.marazul.trip.application.VehicleReturnPort;
-import pt.marazul.trip.domain.FareTest;
+import pt.marazul.trip.domain.FareFixtures;
 import pt.marazul.trip.domain.ReturnPolicy;
 import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
@@ -109,7 +109,7 @@ class TripControllerTest {
 
         @Bean
         FarePort farePort() {
-            return version -> FareTest.CONTRACT_V1;
+            return version -> FareFixtures.CONTRACT_V1;
         }
 
         @Bean
