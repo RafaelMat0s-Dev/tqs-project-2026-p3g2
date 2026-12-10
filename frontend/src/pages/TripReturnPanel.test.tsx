@@ -94,7 +94,7 @@ describe("Devolver a bicicleta", () => {
 
     await giveBackAt(ALVINA.code);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Viagem terminada" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem terminada" })).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent("A viagem terminou às 15:47.");
     expect(
       screen.getByText("Devolveu a bicicleta em Hotel Alvina Mar ao fim de 30 min 00 s."),
@@ -136,6 +136,7 @@ describe("Devolver a bicicleta", () => {
     expect(alert).toHaveTextContent(
       "O hub Praia da Ribeira não tem docas livres. O hub São Brás, a 650 m, tem docas livres.",
     );
+    expect(alert.closest("[aria-live]")).toBeNull();
     fireEvent.click(within(alert).getByRole("button", { name: "Devolver em São Brás (a 650 m)" }));
     await tick();
 
@@ -217,12 +218,31 @@ describe("Devolver a bicicleta", () => {
     renderTrip();
     await tick();
 
-    expect(screen.getByRole("heading", { level: 1, name: "Viagem terminada" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem terminada" })).not.toHaveFocus();
     expect(screen.getByText("Tempo (1 minuto iniciado)")).toBeInTheDocument();
     expect(screen.queryByLabelText("Em que hub vai deixar a bicicleta?")).not.toBeInTheDocument();
 
     await tick(TRIP_REFRESH_MS * 2);
 
     expect(fetchMock.mock.calls.filter(([url]) => url === "/api/trips/t1")).toHaveLength(1);
+  });
+
+  it("se os hubs não carregarem mostra um só alerta e tenta de novo", async () => {
+    stubRoutes({
+      [TRIP_ROUTE]: [json(TRIP_TO_MIRADOURO)],
+      "GET /api/locations": [problemReply(500, { detail: "erro" }), json(RETURN_LOCATIONS)],
+    });
+    renderTrip();
+    await tick();
+
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent("Não foi possível carregar os hubs para a devolução.");
+
+    fireEvent.click(within(alerts[0]).getByRole("button", { name: "Tentar de novo" }));
+    await tick();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Hotel Alvina Mar (6 docas livres)" })).toBeInTheDocument();
   });
 });

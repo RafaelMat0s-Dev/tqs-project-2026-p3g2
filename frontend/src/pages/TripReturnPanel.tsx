@@ -125,14 +125,12 @@ export function ReturnForm({ tripId, hubs, onReturned }: ReturnFormProps) {
           {outcome.kind === "sending" ? "A devolver…" : "Devolver a bicicleta"}
         </button>
       </form>
-      <div aria-live="polite">
-        {outcome.kind === "refused" && <Refusal outcome={outcome} onChoose={chooseAlternative} />}
-        {outcome.kind === "failed" && (
-          <p role="alert" className="form-error">
-            {outcome.message}
-          </p>
-        )}
-      </div>
+      {outcome.kind === "refused" && <Refusal outcome={outcome} onChoose={chooseAlternative} />}
+      {outcome.kind === "failed" && (
+        <p role="alert" className="form-error">
+          {outcome.message}
+        </p>
+      )}
     </section>
   );
 }

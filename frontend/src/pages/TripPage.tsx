@@ -90,20 +90,48 @@ function useTrip(tripId: string): [TripState, (tripReturn: TripReturn) => void] 
   return [state, returned];
 }
 
-function useLocations(): Location[] {
+interface LocationsState {
+  locations: Location[];
+  failed: boolean;
+  retry: () => void;
+}
+
+function useLocations(): LocationsState {
   const [locations, setLocations] = useState<Location[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     listLocations()
-      .then((loaded) => active && setLocations(loaded))
-      .catch(() => undefined);
+      .then((loaded) => {
+        if (active) {
+          setLocations(loaded);
+          setFailed(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setFailed(true);
+        }
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
-  return locations;
+  return { locations, failed, retry: () => setAttempt((current) => current + 1) };
+}
+
+function LocationsFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="form-error">
+      <p>Não foi possível carregar os hubs para a devolução.</p>
+      <button type="button" onClick={onRetry}>
+        Tentar de novo
+      </button>
+    </div>
+  );
 }
 
 function ReturnWarning({ trip, nameOf }: { trip: Trip; nameOf: (code: string) => string }) {
@@ -128,7 +156,15 @@ function ReturnWarning({ trip, nameOf }: { trip: Trip; nameOf: (code: string) =>
 export function TripPage() {
   const { tripId = "" } = useParams();
   const [state, returned] = useTrip(tripId);
-  const locations = useLocations();
+  const { locations, failed: locationsFailed, retry: retryLocations } = useLocations();
+  const [justReturned, setJustReturned] = useState(false);
+  const endedTitle = useRef<HTMLHeadingElement>(null);
+  const ended = state.kind === "ready" && Boolean(state.trip.tripReturn);
+  useEffect(() => {
+    if (ended && justReturned) {
+      endedTitle.current?.focus();
+    }
+  }, [ended, justReturned]);
   const nameOf = (code: string) => locations.find((location) => location.code === code)?.name ?? code;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const ready = state.kind === "ready";
@@ -157,7 +193,9 @@ export function TripPage() {
   if (tripReturn !== null) {
     return (
       <div className="trip-page">
-        <h1 className="page-title">Viagem terminada</h1>
+        <h1 className="page-title" tabIndex={-1} ref={endedTitle}>
+          Viagem terminada
+        </h1>
         <p className="lead" role="status">
           A viagem terminou às {timeFormat.format(new Date(tripReturn.endedAt))}. Obrigado por usar a MarAzul.
         </p>
@@ -177,7 +215,15 @@ export function TripPage() {
         <ReturnWarning trip={trip} nameOf={nameOf} />
       </div>
       <p role="status">{refreshFailed ? REFRESH_FAILED : ""}</p>
-      <ReturnForm tripId={trip.id} hubs={hubs} onReturned={returned} />
+      {locationsFailed && <LocationsFailed onRetry={retryLocations} />}
+      <ReturnForm
+        tripId={trip.id}
+        hubs={hubs}
+        onReturned={(tripReturn) => {
+          setJustReturned(true);
+          returned(tripReturn);
+        }}
+      />
     </div>
   );
 }
