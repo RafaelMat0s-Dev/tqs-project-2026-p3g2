@@ -1,39 +1,27 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../api/client";
 import { type Contract, getContract } from "../api/contract";
 import { type FleetVehicle, listFleet, STATUS_NAMES } from "../api/fleet";
 import {
   listOpenTickets,
+  listTechnicians,
   openTicket,
   type Severity,
   SEVERITY_NAMES,
   SEVERITY_ORDER,
+  type Technician,
   type Ticket,
 } from "../api/tickets";
 import { typeLabel } from "../api/vehicles";
 import { FieldError } from "../components/FieldError";
+import { formatWhen, TicketBadges } from "../components/TicketBadges";
 import { type VehicleChoice, VehicleCombobox } from "../components/VehicleCombobox";
 import { hubName, useHubs, type HubOption } from "../data/hubs";
+import { type Load, TicketAssign } from "./TicketAssign";
 import "./TicketsPage.css";
 
 const MAX_DESCRIPTION = 500;
-
-const lisbonParts = new Intl.DateTimeFormat("pt-PT", {
-  day: "2-digit",
-  month: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Europe/Lisbon",
-});
-
-function when(instant: string): string {
-  const parts = Object.fromEntries(
-    lisbonParts.formatToParts(new Date(instant)).map((part) => [part.type, part.value]),
-  );
-  return `${parts.day}/${parts.month} às ${parts.hour}:${parts.minute}`;
-}
 
 const OPEN_ERRORS: Record<number, string> = {
   404: "Bicicleta não encontrada.",
@@ -55,8 +43,6 @@ const SLA_HOURS: Record<Severity, (contract: Contract) => number> = {
   PLANNED: (contract) => contract.slaPlannedHours,
 };
 
-type Load<T> = { kind: "loading" } | { kind: "loaded"; value: T } | { kind: "failed" };
-
 function keepLoaded<T>(current: Load<T>): Load<T> {
   return current.kind === "loaded" ? current : { kind: "failed" };
 }
@@ -74,7 +60,17 @@ interface Message {
 export function TicketsPage() {
   const [tickets, setTickets] = useState<Load<Ticket[]>>({ kind: "loading" });
   const [formData, setFormData] = useState<Load<FormData>>({ kind: "loading" });
+  const [technicians, setTechnicians] = useState<Load<Technician[]>>({ kind: "loading" });
   const [version, setVersion] = useState(0);
+  const [techVersion, setTechVersion] = useState(0);
+  const [notOpen, setNotOpen] = useState(0);
+  const notOpenRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (notOpen > 0) {
+      notOpenRef.current?.focus();
+    }
+  }, [notOpen]);
   const network = useHubs();
 
   useEffect(() => {
@@ -91,6 +87,21 @@ export function TicketsPage() {
       active = false;
     };
   }, [version]);
+
+  useEffect(() => {
+    let active = true;
+    listTechnicians()
+      .then((value) => active && setTechnicians({ kind: "loaded", value }))
+      .catch(() => active && setTechnicians(keepLoaded));
+    return () => {
+      active = false;
+    };
+  }, [techVersion]);
+
+  function retryTechnicians() {
+    setTechnicians({ kind: "loading" });
+    setTechVersion((current) => current + 1);
+  }
 
   function reload() {
     setVersion((current) => current + 1);
@@ -138,6 +149,15 @@ export function TicketsPage() {
           state={tickets}
           vehicles={formData.kind === "loaded" ? formData.value.vehicles : []}
           network={network}
+          technicians={technicians}
+          onRetryTechnicians={retryTechnicians}
+          onChanged={reload}
+          onNotOpen={() => {
+            setNotOpen((current) => current + 1);
+            reload();
+          }}
+          notOpen={notOpen > 0}
+          notOpenRef={notOpenRef}
           onRetry={retry}
         />
       </div>
@@ -253,7 +273,11 @@ function TicketForm({
       const effect = await currentEffect(ticket.vehicleCode);
       setMessage({
         kind: "ok",
-        text: [`Bilhete aberto para a ${ticket.vehicleCode}.`, effect, `Prazo: ${when(ticket.deadline)}.`]
+        text: [
+          `Bilhete aberto para a ${ticket.vehicleCode}.`,
+          effect,
+          `Prazo: ${formatWhen(ticket.deadline)}.`,
+        ]
           .filter(Boolean)
           .join(" "),
       });
@@ -355,11 +379,23 @@ function OpenTickets({
   state,
   vehicles,
   network,
+  technicians,
+  onRetryTechnicians,
+  onChanged,
+  onNotOpen,
+  notOpen,
+  notOpenRef,
   onRetry,
 }: {
   state: Load<Ticket[]>;
   vehicles: FleetVehicle[];
   network: HubOption[];
+  technicians: Load<Technician[]>;
+  onRetryTechnicians: () => void;
+  onChanged: () => void;
+  onNotOpen: () => void;
+  notOpen: boolean;
+  notOpenRef: RefObject<HTMLParagraphElement | null>;
   onRetry: () => void;
 }) {
   return (
@@ -367,6 +403,11 @@ function OpenTickets({
       <h2 id="bilhetes-abertos">
         {state.kind === "loaded" ? `Bilhetes abertos (${state.value.length}), por prazo` : "Bilhetes abertos"}
       </h2>
+      {notOpen && (
+        <p ref={notOpenRef} tabIndex={-1} role="alert" className="notice form-error">
+          Este bilhete já não está aberto. A lista foi atualizada.
+        </p>
+      )}
       {state.kind === "loading" && (
         <p role="status" className="loading">
           A carregar os bilhetes…
@@ -386,24 +427,22 @@ function OpenTickets({
               <li key={ticket.id} className="tickets-card">
                 <div className="tickets-card-head">
                   <h3>{ticket.vehicleCode}</h3>
-                  <span className="badge">{SEVERITY_NAMES[ticket.severity]}</span>
-                  {ticket.overdue && (
-                    <span className="badge badge-off tickets-overdue">
-                      <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12">
-                        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
-                        <path d="M8 4v4.5l3 2" fill="none" stroke="currentColor" strokeWidth="2" />
-                      </svg>
-                      Fora do prazo
-                    </span>
-                  )}
+                  <TicketBadges ticket={ticket} />
                 </div>
                 {vehicle && <p className="tickets-vehicle">{vehicleLabel(vehicle, network)}</p>}
                 {vehicle?.status === "IN_USE" && <p className="tickets-after-trip">{CARD_AFTER_TRIP}</p>}
                 <p className="hint">
-                  Prazo: <time dateTime={ticket.deadline}>{when(ticket.deadline)}</time> · Aberto:{" "}
-                  <time dateTime={ticket.openedAt}>{when(ticket.openedAt)}</time>
+                  Prazo: <time dateTime={ticket.deadline}>{formatWhen(ticket.deadline)}</time> · Aberto:{" "}
+                  <time dateTime={ticket.openedAt}>{formatWhen(ticket.openedAt)}</time>
                 </p>
                 <p className="tickets-description">{ticket.description}</p>
+                <TicketAssign
+                  ticket={ticket}
+                  technicians={technicians}
+                  onRetryTechnicians={onRetryTechnicians}
+                  onChanged={onChanged}
+                  onNotOpen={onNotOpen}
+                />
               </li>
             );
           })}

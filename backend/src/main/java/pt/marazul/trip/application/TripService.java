@@ -11,10 +11,12 @@ import java.util.UUID;
 public class TripService {
     private final TripRepository trips;
     private final TripReturnRepository returns;
+    private final TripPaymentPort payments;
 
-    public TripService(TripRepository trips, TripReturnRepository returns) {
+    public TripService(TripRepository trips, TripReturnRepository returns, TripPaymentPort payments) {
         this.trips = trips;
         this.returns = returns;
+        this.payments = payments;
     }
 
     public Trip find(UUID tripId, String guestId) {
@@ -25,5 +27,9 @@ public class TripService {
 
     public Optional<TripReturn> returnOf(UUID tripId) {
         return returns.findByTripId(tripId);
+    }
+
+    public Optional<TripSettlement> settlementOf(UUID tripId) {
+        return payments.settlementOf(tripId);
     }
 }

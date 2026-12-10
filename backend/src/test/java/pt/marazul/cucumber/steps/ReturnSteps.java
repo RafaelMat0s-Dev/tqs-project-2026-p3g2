@@ -50,7 +50,7 @@ public class ReturnSteps {
     private final Map<String, Traveller> travellers = new HashMap<>();
     private final List<Response> simultaneous = new ArrayList<>();
 
-    private record Traveller(TripJourneys.GuestAccess guest, String tripId, UUID vehicleId) { }
+    public record Traveller(TripJourneys.GuestAccess guest, String tripId, UUID vehicleId, UUID reservationId) { }
 
     public ReturnSteps(ApiSteps api, MutableClock clock, FleetApi fleet, ApplicationEventPublisher events,
                        GuestDirectory directory, CodeHasher hasher, ReservationRepository reservations,
@@ -191,11 +191,14 @@ public class ReturnSteps {
         for (String name : names) {
             TripJourneys.GuestAccess guest = journeys.guest(name);
             VehicleView bike = journeys.bikeAt(origin);
-            Response unlocked = journeys.unlock(guest.token(), journeys.reservationOf(guest, bike), null);
+            UUID reservationId = journeys.reservationOf(guest, bike);
+            Response unlocked = journeys.unlock(guest.token(), reservationId, null);
             assertThat(unlocked.statusCode()).as(unlocked.asPrettyString()).isEqualTo(201);
-            travellers.put(name, new Traveller(guest, unlocked.jsonPath().getString("id"), bike.id()));
+            travellers.put(name, new Traveller(guest, unlocked.jsonPath().getString("id"), bike.id(), reservationId));
         }
         clock.set(SCENARIO_START.plus(elapsed));
+        travellers.replaceAll((name, traveller) -> new Traveller(journeys.signInAgain(traveller.guest()),
+                traveller.tripId(), traveller.vehicleId(), traveller.reservationId()));
     }
 
     private Response giveBack(Traveller traveller, String hubCode) {
@@ -204,15 +207,21 @@ public class ReturnSteps {
                 .post("/api/trips/{id}/return", traveller.tripId());
     }
 
+    public Traveller traveller(String name) {
+        Traveller traveller = travellers.get(name);
+        assertThat(traveller).as("o cenário não pôs " + name + " em viagem").isNotNull();
+        return traveller;
+    }
+
+    static long cents(String amount) {
+        String digits = amount.replace("€", "").replace(" ", "").replace(" ", "").strip();
+        String[] parts = digits.split(",");
+        return Long.parseLong(parts[0]) * 100 + (parts.length > 1 ? Long.parseLong(parts[1]) : 0);
+    }
+
     private String hub(String name) {
         String code = hubsByName.get(name);
         assertThat(code).as("o cenário não registou o hub " + name).isNotNull();
         return code;
-    }
-
-    private static long cents(String amount) {
-        String digits = amount.replace("€", "").replace(" ", "").replace(" ", "").strip();
-        String[] parts = digits.split(",");
-        return Long.parseLong(parts[0]) * 100 + (parts.length > 1 ? Long.parseLong(parts[1]) : 0);
     }
 }

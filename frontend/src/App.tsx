@@ -22,6 +22,7 @@ import { ScheduleReservePage } from "./pages/ScheduleReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
+import { MyTicketsPage } from "./pages/MyTicketsPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { TripPage } from "./pages/TripPage";
 import { UnlockPage } from "./pages/UnlockPage";
@@ -158,6 +159,15 @@ export function App() {
                   <TicketsPage />
                 ),
                 ["COORDINATOR"],
+              )}
+            />
+            <Route
+              path="/painel/meus-bilhetes"
+              element={staffOnly(
+                () => (
+                  <MyTicketsPage />
+                ),
+                ["TECHNICIAN"],
               )}
             />
             <Route path="*" element={<NotFoundPage />} />

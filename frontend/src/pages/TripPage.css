@@ -63,7 +63,20 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.trip-charge dt:last-of-type,
+.trip-charge-total-label,
 .trip-charge-total {
   font-weight: 700;
+}
+.trip-summary h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+}
+.trip-deposit-note,
+.trip-deposit-pending {
+  margin: 0;
+}
+.trip-deposit-pending {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--danger);
+  overflow-wrap: anywhere;
 }

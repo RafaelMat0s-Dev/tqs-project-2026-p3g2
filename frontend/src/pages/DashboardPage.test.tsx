@@ -101,7 +101,7 @@ describe("DashboardPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("o técnico vê a frota, o atalho da frota e os bilhetes como próximos, sem o contrato", async () => {
+  it("o técnico vê a frota e os atalhos da frota e dos seus bilhetes, sem o contrato", async () => {
     fakeApi(
       {
         "GET /api/vehicles": () => Response.json(FLEET),
@@ -117,6 +117,10 @@ describe("DashboardPage", () => {
     expect(shortcuts()).toHaveLength(3);
     expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
     expect(shortcuts()[2]).toHaveTextContent("Os meus bilhetes");
+    expect(screen.getByRole("link", { name: "Os meus bilhetes" })).toHaveAttribute(
+      "href",
+      "/painel/meus-bilhetes",
+    );
     expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
   });
 

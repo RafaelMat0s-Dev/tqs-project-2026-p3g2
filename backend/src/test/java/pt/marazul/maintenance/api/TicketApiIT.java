@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -128,5 +129,65 @@ class TicketApiIT {
 
         mvc.perform(get("/api/tickets").cookie(coordinator)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.vehicleCode=='" + bike.code() + "')]").isEmpty());
+    }
+
+    private Cookie sessionOf(String email, String name, StaffRole role) throws Exception {
+        accounts.create(email, name, PASSWORD, role);
+        MvcResult login = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk()).andReturn();
+        return login.getResponse().getCookie(IdentityController.AUTH_COOKIE);
+    }
+
+    private String openTicket(Cookie coordinator) throws Exception {
+        VehicleView bike = registerFresh();
+        fleet.activate(bike.id());
+        MvcResult created = mvc.perform(post("/api/tickets").with(csrf()).cookie(coordinator)
+                        .contentType(MediaType.APPLICATION_JSON).content(body(bike.code())))
+                .andExpect(status().isCreated()).andReturn();
+        return com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+    }
+
+    private String technicianIdOf(Cookie coordinator, String name) throws Exception {
+        MvcResult technicians = mvc.perform(get("/api/tickets/technicians").cookie(coordinator))
+                .andExpect(status().isOk()).andReturn();
+        java.util.List<String> ids = com.jayway.jsonpath.JsonPath.read(technicians.getResponse().getContentAsString(),
+                "$[?(@.name=='" + name + "')].id");
+        return ids.get(0);
+    }
+
+    @Test
+    void assignedTicketShowsUpInTheTechniciansList() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        String name = "Nídia Tavares " + suffix;
+        Cookie technician = sessionOf("nidia-" + suffix + "@marazul.test", name, StaffRole.TECHNICIAN);
+        String assigned = openTicket(coordinator);
+        openTicket(coordinator);
+
+        mvc.perform(put("/api/tickets/" + assigned + "/assignee").with(csrf()).cookie(coordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technicianId\":\"" + technicianIdOf(coordinator, name) + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignee.name").value(name));
+
+        mvc.perform(get("/api/tickets/mine").cookie(technician)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(assigned))
+                .andExpect(jsonPath("$[0].assignee.name").value(name));
+    }
+
+    @Test
+    void assigningToAClientManagerIs422() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        UUID managerId = accounts.create("gestor-" + suffix + "@marazul.test", "Rui Sampaio", PASSWORD,
+                StaffRole.CLIENT_MANAGER).id();
+        String ticketId = openTicket(coordinator);
+
+        mvc.perform(put("/api/tickets/" + ticketId + "/assignee").with(csrf()).cookie(coordinator)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"technicianId\":\"" + managerId + "\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("ASSIGNEE_NOT_TECHNICIAN"));
     }
 }

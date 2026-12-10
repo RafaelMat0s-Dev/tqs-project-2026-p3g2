@@ -2,6 +2,16 @@ import { apiFetch } from "./client";
 
 export type Severity = "CRITICAL" | "NORMAL" | "PLANNED";
 
+export interface TicketAssignee {
+  id: string;
+  name: string;
+}
+
+export interface Technician {
+  id: string;
+  name: string;
+}
+
 export interface Ticket {
   id: string;
   vehicleCode: string;
@@ -11,6 +21,7 @@ export interface Ticket {
   deadline: string;
   state: string;
   overdue: boolean;
+  assignee?: TicketAssignee | null;
 }
 
 export interface OpenTicketRequest {
@@ -33,4 +44,19 @@ export function listOpenTickets(): Promise<Ticket[]> {
 
 export function openTicket(request: OpenTicketRequest): Promise<Ticket> {
   return apiFetch<Ticket>("/api/tickets", { method: "POST", body: JSON.stringify(request) });
+}
+
+export function listTechnicians(): Promise<Technician[]> {
+  return apiFetch<Technician[]>("/api/tickets/technicians");
+}
+
+export function assignTicket(ticketId: string, technicianId: string): Promise<Ticket> {
+  return apiFetch<Ticket>(`/api/tickets/${encodeURIComponent(ticketId)}/assignee`, {
+    method: "PUT",
+    body: JSON.stringify({ technicianId }),
+  });
+}
+
+export function listMyTickets(): Promise<Ticket[]> {
+  return apiFetch<Ticket[]>("/api/tickets/mine");
 }

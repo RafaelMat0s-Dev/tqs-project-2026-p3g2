@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
 import type { Location } from "../api/locations";
-import { type ReturnRefusal, returnTrip, type TripReturn } from "../api/trips";
+import { type ReturnRefusal, returnTrip, type TripReturn, type TripSettlement } from "../api/trips";
 
 const meters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0 });
 
@@ -145,11 +145,75 @@ export function TripSummary({ tripReturn, hubName }: { tripReturn: TripReturn; h
       <dl className="trip-charge">
         <dt>Desbloqueio</dt>
         <dd>{formatCents(tripReturn.unlockFeeCents)}</dd>
-        <dt>{`Tempo (${tripReturn.chargedMinutes} ${tripReturn.chargedMinutes === 1 ? "minuto iniciado" : "minutos iniciados"})`}</dt>
+        <dt>{`Tempo (${minutes(tripReturn.chargedMinutes, "minuto iniciado", "minutos iniciados")})`}</dt>
         <dd>{formatCents(tripReturn.timeCents)}</dd>
-        <dt>Total</dt>
+        <dt>
+          {tripReturn.surchargeMinutes > 0
+            ? `Sobretaxa (${minutes(tripReturn.surchargeMinutes, "minuto", "minutos")} além da duração máxima)`
+            : "Sobretaxa"}
+        </dt>
+        <dd>{formatCents(tripReturn.surchargeCents)}</dd>
+        <dt className="trip-charge-total-label">Total</dt>
         <dd className="trip-charge-total">{formatCents(tripReturn.chargeCents)}</dd>
       </dl>
+      <DepositSummary settlement={tripReturn.settlement ?? null} />
     </section>
+  );
+}
+
+function minutes(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function DepositSummary({ settlement }: { settlement: TripSettlement | null }) {
+  if (settlement === null) {
+    return (
+      <p className="trip-deposit-note">
+        A liquidação da caução ainda não está disponível. Volte a abrir esta página dentro de momentos; se a
+        mensagem continuar, contacte o operador.
+      </p>
+    );
+  }
+  if (settlement.status === "SETTLING" || settlement.status === "FAILED") {
+    return (
+      <>
+        <h3>Caução</h3>
+        <p className="trip-deposit-pending">
+          {settlement.retrying
+            ? `A liquidação da caução está a ser tentada de novo automaticamente. A devolução já ficou registada; a caução de ${formatCents(settlement.depositCents)} ainda não foi capturada nem libertada.`
+            : `Não foi possível liquidar a caução automaticamente. A devolução ficou registada; contacte o operador.`}
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h3>Caução</h3>
+      <dl className="trip-charge">
+        <dt>Caução pré-autorizada</dt>
+        <dd>{formatCents(settlement.depositCents)}</dd>
+        <dt>Capturado da caução</dt>
+        <dd>{formatCents(settlement.capturedCents)}</dd>
+        <dt>Caução libertada</dt>
+        <dd>{formatCents(settlement.releasedCents)}</dd>
+        {settlement.status === "CHARGED" && (
+          <>
+            <dt>Cobrado à parte</dt>
+            <dd>{formatCents(settlement.extraCents)}</dd>
+          </>
+        )}
+        {settlement.status === "PENDING" && (
+          <>
+            <dt>Pendente</dt>
+            <dd>{formatCents(settlement.extraCents)}</dd>
+          </>
+        )}
+      </dl>
+      {settlement.status === "PENDING" && (
+        <p className="trip-deposit-pending">
+          {`A cobrança à parte de ${formatCents(settlement.extraCents)} foi recusada. A devolução ficou registada e o valor fica pendente no seu histórico de encargos.`}
+        </p>
+      )}
+    </>
   );
 }
