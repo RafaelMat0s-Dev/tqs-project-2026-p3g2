@@ -15,7 +15,7 @@ class FakeReservationPort implements ReservationPort {
 
     UUID add(String guestId, Instant startsAt, ReservationSnapshot.State state) {
         UUID id = UUID.randomUUID();
-        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state));
+        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state, 1));
         return id;
     }
 
