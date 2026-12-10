@@ -185,11 +185,15 @@ describe("ReservePage", () => {
     }
 
     it("aberta diretamente, carrega a bicicleta pelo endereço e mostra o formulário", async () => {
-      stubDirect(() => Response.json([{ ...B03, id: "B-30", code: "B-30" }, B03]));
+      let release: (response: Response) => void = () => {};
+      stubDirect(() => new Promise<Response>((resolve) => (release = resolve)));
       renderDirect();
 
-      expect(screen.getByRole("status")).toHaveTextContent("A carregar a bicicleta…");
+      // A região de estado existe vazia e recebe o texto logo a seguir, para os leitores de ecrã a anunciarem.
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(await screen.findByText("A carregar a bicicleta…")).toBe(screen.getByRole("status"));
       expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
+      release(Response.json([{ ...B03, id: "B-30", code: "B-30" }, B03]));
       expect(await screen.findByRole("heading", { name: "Reservar a B-03" })).toBeInTheDocument();
       expect(screen.getByText("São Brás")).toBeInTheDocument();
       expect(await screen.findByRole("button", { name: "Confirmar reserva" })).toBeInTheDocument();
