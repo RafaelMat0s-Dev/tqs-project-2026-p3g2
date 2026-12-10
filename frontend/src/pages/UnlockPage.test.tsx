@@ -1,9 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { saveSession } from "../auth/session";
+import { readSession, saveSession } from "../auth/session";
 import { MARTA_BOOKING } from "../test/bookingFixtures";
 import { apiCalls } from "../test/mockApi";
 import {
@@ -143,6 +143,36 @@ describe("UnlockPage", () => {
 
   it("avisa quando os destinos não carregam", async () => {
     stubRoutes({ [BOOKING_ROUTE]: [problemReply(500)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os destinos. Tente novamente dentro de momentos.",
+    );
+  });
+
+  it("mostra a mensagem da reserva inexistente quando a reserva não é encontrada", async () => {
+    stubRoutes({ [BOOKING_ROUTE]: [problemReply(404)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não encontrámos esta reserva, ou ela já foi desbloqueada.",
+    );
+    expect(screen.queryByLabelText("Para onde vai?")).not.toBeInTheDocument();
+  });
+
+  it("limpa a sessão e vai para o login quando a sessão expirou ao carregar a reserva", async () => {
+    stubRoutes({ [BOOKING_ROUTE]: [problemReply(401)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+
+    expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+    await waitFor(() => expect(readSession()).toBeNull());
+  });
+
+  it("mantém a mensagem de tentar de novo quando os destinos não carregam por falha de rede", async () => {
+    stubRoutes({
+      [BOOKING_ROUTE]: [() => Promise.reject(new TypeError("Failed to fetch"))],
+      "GET /api/locations": [json(LOCATIONS)],
+    });
     renderUnlock();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

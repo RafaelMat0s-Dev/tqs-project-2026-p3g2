@@ -4,14 +4,17 @@ import { getBooking } from "../api/bookings";
 import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
 import { unlockReservation } from "../api/trips";
+import { clearSession } from "../auth/session";
 import "./UnlockPage.css";
 
 type DestinationsState =
-  { kind: "loading" } | { kind: "ready"; destinations: Location[] } | { kind: "failed" };
+  { kind: "loading" } | { kind: "ready"; destinations: Location[] } | { kind: "failed"; message: string };
 
 type UnlockState = { kind: "idle" } | { kind: "loading" } | { kind: "failed"; message: string };
 
 const NO_HUB_SUFFIX = " (sem hub)";
+const RESERVATION_NOT_FOUND = "Não encontrámos esta reserva, ou ela já foi desbloqueada.";
+const DESTINATIONS_UNAVAILABLE = "Não foi possível carregar os destinos. Tente novamente dentro de momentos.";
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -25,7 +28,7 @@ export function errorMessage(error: unknown): string {
       return "Esta reserva pertence a outro hóspede.";
     }
     if (error.status === 404) {
-      return "Não encontrámos esta reserva, ou ela já foi desbloqueada.";
+      return RESERVATION_NOT_FOUND;
     }
     if (error.status === 400) {
       return "Escolha um destino da lista.";
@@ -39,6 +42,7 @@ function optionLabel(location: Location): string {
 }
 
 function useDestinations(reservationId: string): DestinationsState {
+  const navigate = useNavigate();
   const [state, setState] = useState<DestinationsState>({ kind: "loading" });
 
   useEffect(() => {
@@ -52,11 +56,27 @@ function useDestinations(reservationId: string): DestinationsState {
           });
         }
       })
-      .catch(() => active && setState({ kind: "failed" }));
+      .catch((failure: unknown) => {
+        if (!active) {
+          return;
+        }
+        if (failure instanceof ApiError && failure.status === 401) {
+          clearSession();
+          void navigate("/login", { replace: true });
+          return;
+        }
+        setState({
+          kind: "failed",
+          message:
+            failure instanceof ApiError && failure.status === 404
+              ? RESERVATION_NOT_FOUND
+              : DESTINATIONS_UNAVAILABLE,
+        });
+      });
     return () => {
       active = false;
     };
-  }, [reservationId]);
+  }, [reservationId, navigate]);
 
   return state;
 }
@@ -89,7 +109,7 @@ export function UnlockPage() {
       {destinations.kind === "loading" && <p role="status">A carregar os destinos…</p>}
       {destinations.kind === "failed" && (
         <p role="alert" className="form-error">
-          Não foi possível carregar os destinos. Tente novamente dentro de momentos.
+          {destinations.message}
         </p>
       )}
       {destinations.kind === "ready" && (
