@@ -43,7 +43,6 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
 | Registar hubs e pontos de interesse e consultar a rede (`/api/hubs`, `/api/points-of-interest`, `/api/locations`) | Operador ou Técnico (registar); staff e hóspede com sessão (consultar) | [Operador](operador.md#hubs-e-pontos-de-interesse), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
-| Pesquisar bicicletas para um ponto de interesse, com ida e volta (`/api/hubs/<hub>/vehicles?destino=…`) | Hóspede com sessão | [Hóspede](hospede.md#destino-sem-hub-ida-e-volta) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
 Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técnico (US-E10-02) e os indicadores do serviço (US-E11-01).
@@ -71,6 +70,7 @@ Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técn
 | Termo | Significado |
 | :- | :- |
 | Hub | Local onde as bicicletas ficam guardadas, por exemplo «Hotel Alvina Mar», «Praia da Ribeira» ou «São Brás» |
+| Ponto de interesse | Destino de passeio sem docas, por exemplo o «Miradouro da Costa Norte»: a bicicleta não pode ficar lá e tem de voltar a um hub |
 | Caução | Valor de garantia definido no contrato (regra BR9). A pré-autorização e a libertação ainda não estão implementadas; chegam com a US-E6-02 e a US-E9-01 |
 | Janela de levantamento | Tempo, a contar do início da reserva, em que o hóspede pode desbloquear a bicicleta; o valor está no contrato (regra BR6) |
 | BR1 | Só se reserva uma bicicleta «Disponível» com a bateria igual ou superior ao mínimo do contrato |

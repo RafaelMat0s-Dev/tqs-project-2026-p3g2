@@ -55,7 +55,7 @@ Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71; US-E
 
 ### Pesquisar com destino
 
-1. Na página «Bicicletas disponíveis», abra o campo «Destino» e escolha o hub para onde vai. «Sem destino» volta à pesquisa normal.
+1. Na página «Bicicletas disponíveis», abra o campo «Destino» e escolha o hub para onde vai (para um ponto de interesse, veja [Destino sem hub](#destino-sem-hub-ida-e-volta)). «Sem destino» volta à pesquisa normal.
 2. Leia o aviso acima da lista: «Até … gasta … pp; precisa de pelo menos … % de carga.» (pp são pontos percentuais da bateria).
 3. A lista passa a mostrar só as bicicletas com essa carga ou mais. Por exemplo, para a Praia da Ribeira com um consumo de 14,1 pp, uma bicicleta com 29 % não aparece e uma com 30 % aparece.
 
@@ -71,12 +71,20 @@ Um ponto de interesse, como o «Miradouro da Costa Norte», não tem docas: a bi
 
 O regresso é mais barato porque é a descer, e a descida não recupera carga. Se a rede não tiver o troço de regresso até ao hub, a lista fica vazia, porque não é possível garantir que a bicicleta volta.
 
-Ainda sem ecrã: o campo «Destino» da página «Bicicletas disponíveis» só lista hubs. A pesquisa para um ponto de interesse faz-se pela API, com o token do código pessoal:
+#### Passos
 
-1. `GET /api/hubs/<hub>/percurso?destino=<código do ponto de interesse>`: `consumptionPp` é o consumo de ida e volta (43,2 pp para o Miradouro) e `requiredBatteryPercentage` a carga mínima (59 %).
-2. `GET /api/hubs/<hub>/vehicles?destino=<código do ponto de interesse>`: só devolve as bicicletas com essa carga ou mais.
+1. Na página «Bicicletas disponíveis», abra o campo «Destino». Os pontos de interesse aparecem depois dos hubs, com «(sem hub)» a seguir ao nome, por exemplo «Miradouro da Costa Norte (sem hub)».
+2. Escolha o ponto de interesse.
+3. Leia o aviso acima da lista: «Até Miradouro da Costa Norte e volta gasta 43,2 pp; precisa de pelo menos 59 % de carga. O destino não tem hub, por isso a carga inclui o regresso.»
+4. A lista passa a mostrar só as bicicletas com essa carga ou mais.
 
-No ambiente de demonstração, o pedido do passo 2 é `GET /api/hubs/hotel-alvina-mar/vehicles?destino=miradouro-costa-norte`.
+Se a lista de locais não carregar, o campo «Destino» mostra só os hubs.
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Até … e volta gasta … pp; precisa de pelo menos … % de carga. O destino não tem hub, por isso a carga inclui o regresso. | O destino é um ponto de interesse: conta a ida, o regresso e a margem (regra BR4). | Escolha uma bicicleta da lista. |
+| Nenhuma bicicleta tem carga suficiente para este destino. | Nenhuma bicicleta do hub chega para ir e voltar. | Escolha outro destino ou volte mais tarde. |
+| Não há percurso conhecido até este destino. | Falta o troço de ida ou de regresso entre o hub e o ponto de interesse. | Escolha outro destino ou pergunte na receção. |
 
 Origem: US-E7-02 · SCRUM-38.
 
