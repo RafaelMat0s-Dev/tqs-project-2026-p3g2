@@ -48,7 +48,10 @@ function Refusal({ outcome, onChoose }: { outcome: Refused; onChoose: (code: str
 
 function refusalOf(error: unknown): Outcome {
   if (!(error instanceof ApiError)) {
-    return { kind: "failed", message: "Não foi possível devolver a bicicleta. Verifique a ligação e tente de novo." };
+    return {
+      kind: "failed",
+      message: "Não foi possível devolver a bicicleta. Verifique a ligação e tente de novo.",
+    };
   }
   const refusal = error.problem as ReturnRefusal;
   if (error.status === 422 && refusal.rule === "BR12") {
@@ -105,7 +108,12 @@ export function ReturnForm({ tripId, hubs, onReturned }: ReturnFormProps) {
       <h2 id="trip-return-title">Devolver a bicicleta</h2>
       <form className="trip-return-form" onSubmit={handleSubmit}>
         <label htmlFor="trip-return-hub">Em que hub vai deixar a bicicleta?</label>
-        <select id="trip-return-hub" required value={hubCode} onChange={(event) => setHubCode(event.target.value)}>
+        <select
+          id="trip-return-hub"
+          required
+          value={hubCode}
+          onChange={(event) => setHubCode(event.target.value)}
+        >
           <option value="">Escolha um hub</option>
           {hubs.map((hub) => (
             <option key={hub.code} value={hub.code}>

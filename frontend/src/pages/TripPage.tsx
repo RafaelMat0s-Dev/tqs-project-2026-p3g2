@@ -81,7 +81,9 @@ function useTrip(tripId: string): [TripState, (tripReturn: TripReturn) => void] 
   function returned(tripReturn: TripReturn) {
     stopRef.current();
     setState((current) =>
-      current.kind === "ready" ? { kind: "ready", trip: { ...current.trip, tripReturn }, refreshFailed: false } : current,
+      current.kind === "ready"
+        ? { kind: "ready", trip: { ...current.trip, tripReturn }, refreshFailed: false }
+        : current,
     );
   }
 

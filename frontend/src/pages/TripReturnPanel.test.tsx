@@ -34,7 +34,9 @@ async function tick(ms = 0) {
 }
 
 async function giveBackAt(hubCode: string) {
-  fireEvent.change(screen.getByLabelText("Em que hub vai deixar a bicicleta?"), { target: { value: hubCode } });
+  fireEvent.change(screen.getByLabelText("Em que hub vai deixar a bicicleta?"), {
+    target: { value: hubCode },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Devolver a bicicleta" }));
   await tick();
 }
@@ -69,7 +71,9 @@ describe("Devolver a bicicleta", () => {
     await tick();
 
     const select = screen.getByLabelText("Em que hub vai deixar a bicicleta?");
-    const options = within(select).getAllByRole("option").map((option) => option.textContent);
+    const options = within(select)
+      .getAllByRole("option")
+      .map((option) => option.textContent);
     expect(options).toEqual([
       "Escolha um hub",
       "Hotel Alvina Mar (6 docas livres)",
@@ -92,8 +96,11 @@ describe("Devolver a bicicleta", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Viagem terminada" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("A viagem terminou às 15:47.");
-    expect(screen.getByText("Devolveu a bicicleta em Hotel Alvina Mar ao fim de 30 min 00 s.")).toBeInTheDocument();
-    const charge = screen.getByRole("heading", { level: 2, name: "Encargo da viagem" }).parentElement as HTMLElement;
+    expect(
+      screen.getByText("Devolveu a bicicleta em Hotel Alvina Mar ao fim de 30 min 00 s."),
+    ).toBeInTheDocument();
+    const charge = screen.getByRole("heading", { level: 2, name: "Encargo da viagem" })
+      .parentElement as HTMLElement;
     expect(charge).toHaveTextContent("Desbloqueio1,00 €");
     expect(charge).toHaveTextContent("Tempo (30 minutos iniciados)1,50 €");
     expect(charge).toHaveTextContent("Total2,50 €");
@@ -126,7 +133,9 @@ describe("Devolver a bicicleta", () => {
     await giveBackAt("praia-da-ribeira");
 
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("O hub Praia da Ribeira não tem docas livres. O hub São Brás, a 650 m, tem docas livres.");
+    expect(alert).toHaveTextContent(
+      "O hub Praia da Ribeira não tem docas livres. O hub São Brás, a 650 m, tem docas livres.",
+    );
     fireEvent.click(within(alert).getByRole("button", { name: "Devolver em São Brás (a 650 m)" }));
     await tick();
 
@@ -165,7 +174,9 @@ describe("Devolver a bicicleta", () => {
     stubRoutes({
       [TRIP_ROUTE]: [json(TRIP_TO_MIRADOURO)],
       "GET /api/locations": [json(RETURN_LOCATIONS)],
-      [RETURN_ROUTE]: [problemReply(409, { rule: "TRIP_ALREADY_RETURNED", detail: "Esta viagem já foi devolvida." })],
+      [RETURN_ROUTE]: [
+        problemReply(409, { rule: "TRIP_ALREADY_RETURNED", detail: "Esta viagem já foi devolvida." }),
+      ],
     });
     renderTrip();
     await tick();
