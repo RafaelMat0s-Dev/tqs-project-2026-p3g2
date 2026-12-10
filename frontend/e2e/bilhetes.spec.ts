@@ -197,3 +197,64 @@ test.describe("@US-E10-01 abrir bilhete de manutenção", () => {
     await expectAccessible(page);
   });
 });
+
+const NIDIA = {
+  id: "u-nidia",
+  email: "nidia@marazul.test",
+  displayName: "Nídia Tavares",
+  role: "TECHNICIAN",
+  active: true,
+};
+
+const ASSIGNED = { ...OPENED, assignee: { id: "u-nidia", name: "Nídia Tavares" } };
+
+async function technicianBackend(page: Page, closing: { status: number; json: object }) {
+  let closed = false;
+  await page.route("**/actuator/health", (route) => route.fulfill({ json: { status: "UP" } }));
+  await page.route("**/api/auth/csrf", (route) =>
+    route.fulfill({ json: { headerName: "X-XSRF-TOKEN", token: "csrf" } }),
+  );
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: NIDIA }));
+  await page.route("**/api/vehicles", (route) => route.fulfill({ json: FLEET }));
+  await page.route("**/api/tickets/mine", (route) => route.fulfill({ json: closed ? [] : [ASSIGNED] }));
+  await page.route("**/api/tickets/t2/close", (route) => {
+    closed = closing.status === 200;
+    return route.fulfill(closing);
+  });
+}
+
+test.describe("@US-E10-03 fechar bilhete no terreno", () => {
+  test("a Nídia fecha a B-17 no cartão e vê a mensagem", async ({ page }) => {
+    await technicianBackend(page, {
+      status: 200,
+      json: { ...ASSIGNED, state: "CLOSED", closedAt: "2026-12-09T12:00:00Z", closedOnTime: true },
+    });
+    await page.goto("/painel/meus-bilhetes");
+
+    await expect(page.getByRole("heading", { name: "Bilhetes atribuídos (1)" })).toBeVisible();
+    await page.getByRole("button", { name: "Fechar bilhete da B-17" }).click();
+    await expect(page.getByRole("textbox", { name: "O que fez?" })).toBeFocused();
+    await expectAccessible(page);
+
+    await page.getByRole("textbox", { name: "O que fez?" }).fill("Substituí o travão traseiro");
+    await page.getByRole("button", { name: "Confirmar fecho" }).click();
+
+    const done = page.getByRole("status").filter({ hasText: "Bilhete da B-17 fechado no prazo." });
+    await expect(done).toBeVisible();
+    await expect(done).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Bilhetes atribuídos (0)" })).toBeVisible();
+    await expectAccessible(page);
+  });
+
+  test("com o formulário aberto não há deslocamento horizontal", async ({ page }) => {
+    await technicianBackend(page, { status: 200, json: ASSIGNED });
+    await page.goto("/painel/meus-bilhetes");
+
+    await page.getByRole("button", { name: "Fechar bilhete da B-17" }).click();
+    await page.getByRole("textbox", { name: "O que fez?" }).fill("x".repeat(500));
+    await page.getByRole("button", { name: "Confirmar fecho" }).scrollIntoViewIfNeeded();
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+  });
+});

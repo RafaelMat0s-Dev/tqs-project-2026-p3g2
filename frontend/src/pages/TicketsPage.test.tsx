@@ -681,6 +681,34 @@ describe("TicketsPage", () => {
       expect(screen.queryByText("B-17")).not.toBeInTheDocument();
     });
 
+    it("o aviso «Este bilhete já não está aberto…» desaparece depois de uma atribuição bem-sucedida", async () => {
+      let state: "initial" | "gone" | "back" = "initial";
+      serve([], {
+        "GET /api/tickets": () =>
+          Response.json(state === "gone" ? [ticket("B-09")] : [ticket("B-17"), ticket("B-09")]),
+        "PUT /api/tickets/t-B-17/assignee": () => {
+          state = "gone";
+          return problem(404);
+        },
+        "PUT /api/tickets/t-B-09/assignee": () =>
+          Response.json(ticket("B-09", { assignee: { id: "u-nidia", name: "Nídia Tavares" } })),
+      });
+
+      const selects = await screen.findAllByRole("combobox", { name: "Técnico" });
+      await userEvent.selectOptions(selects[0], "u-nidia");
+      await userEvent.click(screen.getAllByRole("button", { name: "Atribuir" })[0]);
+      const alert = await screen.findByText("Este bilhete já não está aberto. A lista foi atualizada.");
+      await waitFor(() => expect(alert).toHaveFocus());
+
+      await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Técnico" }), "u-nidia");
+      await userEvent.click(screen.getByRole("button", { name: "Atribuir" }));
+
+      await screen.findByText("Bilhete da B-09 atribuído a Nídia Tavares.");
+      expect(
+        screen.queryByText("Este bilhete já não está aberto. A lista foi atualizada."),
+      ).not.toBeInTheDocument();
+    });
+
     it("mantém a mensagem de sucesso depois de a lista recarregar com o bilhete atribuído", async () => {
       let putDone = false;
       serve([], {
