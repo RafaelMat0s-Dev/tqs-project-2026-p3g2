@@ -14,8 +14,12 @@ class FakeReservationPort implements ReservationPort {
     final List<UUID> expired = new ArrayList<>();
 
     UUID add(String guestId, Instant startsAt, ReservationSnapshot.State state) {
+        return add(guestId, startsAt, state, 1);
+    }
+
+    UUID add(String guestId, Instant startsAt, ReservationSnapshot.State state, int contractVersion) {
         UUID id = UUID.randomUUID();
-        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state, 1));
+        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state, contractVersion));
         return id;
     }
 
