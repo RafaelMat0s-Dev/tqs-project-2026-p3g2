@@ -9,6 +9,7 @@ import pt.marazul.payment.domain.DepositSettlement;
 import pt.marazul.payment.domain.GuestCharge;
 
 import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,7 +42,7 @@ public class TripSettlementService {
         }
         boolean extraCharged = settlement.extraCents() == 0 || chargeSeparately(trip, settlement.extraCents());
         GuestCharge charge = charges.insert(GuestCharge.settled(trip.tripId(), trip.guestId(), settlement, extraCharged,
-                clock.instant()));
+                clock.instant().truncatedTo(ChronoUnit.MICROS)));
         log.atInfo().addKeyValue("tripId", trip.tripId()).addKeyValue("capturedCents", settlement.capturedCents())
                 .addKeyValue("extraCents", settlement.extraCents()).addKeyValue("status", charge.status())
                 .log("Encargo da viagem liquidado");
