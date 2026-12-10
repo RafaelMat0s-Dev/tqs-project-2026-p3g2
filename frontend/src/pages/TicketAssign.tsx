@@ -2,8 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { assignTicket, type Technician, type Ticket, type TicketAssignee } from "../api/tickets";
 import { FieldError } from "../components/FieldError";
-
-export type Load<T> = { kind: "loading" } | { kind: "loaded"; value: T } | { kind: "failed" };
+import { type Load } from "./load";
 
 interface Message {
   kind: "ok" | "error";
