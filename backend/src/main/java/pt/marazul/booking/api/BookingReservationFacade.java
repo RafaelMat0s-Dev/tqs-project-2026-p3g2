@@ -39,6 +39,7 @@ public class BookingReservationFacade implements ReservationFacade {
 
     private static ReservationView view(Reservation reservation) {
         return new ReservationView(reservation.id(), reservation.vehicleId(), reservation.guestId(),
-                reservation.startsAt(), ReservationView.State.valueOf(reservation.status().name()));
+                reservation.startsAt(), ReservationView.State.valueOf(reservation.status().name()),
+                reservation.contractVersion());
     }
 }
