@@ -29,7 +29,7 @@ Origem: US-E2-01 · SCRUM-25 (contrato base) e US-E1-01 · SCRUM-21 (contas de s
 | Publicar uma nova versão do contrato | Não | Só a administradora ([como](administradora.md#publicar-uma-nova-versão-do-contrato)) |
 | Ver o painel da frota ou gerir bicicletas | Não | A API de bicicletas devolve 403; o painel não mostra a frota a este papel |
 | Consultar as métricas técnicas | Sim | Painel, «Métricas técnicas»; pela API, `GET /api/metrics/technical` |
-| Indicadores do serviço | Ainda não existe | Chega com a US-E11-01 |
+| Consultar os indicadores do serviço | Só pela API | `GET /api/metrics/business`; a página ainda não existe (ver [Indicadores do serviço](#indicadores-do-serviço)) |
 
 ### Mensagens
 
@@ -71,3 +71,37 @@ Notas:
 | Acima de 1 % / Acima de 5 s | O valor ultrapassa o limite do SLO. | Avise a equipa técnica. |
 | Não foi possível carregar as métricas. | Falha ao ler as métricas. | Recarregue a página. |
 | Sem acesso: O seu perfil não tem acesso a esta página. | Um técnico tentou abrir `/painel/metricas`. | Escolha «Voltar ao painel». |
+
+## Indicadores do serviço
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Gestora do cliente; também a administradora e o operador | Só pela API: `GET /api/metrics/business` (a página ainda não existe) | Sessão de staff ativa com um destes papéis |
+
+Origem: US-E11-01 · SCRUM-42 (utilizações por dia e bilhetes resolvidos no prazo).
+
+### Passos
+
+1. Entre na «Área reservada» como gestora do cliente (ver [Entrar e consultar o contrato](#entrar-e-consultar-o-contrato)).
+2. Peça os indicadores de um período, com o primeiro e o último dia, ambos incluídos: `GET /api/metrics/business?from=2026-01-01&to=2026-01-31`. As datas têm o formato `AAAA-MM-DD`.
+3. Leia a resposta, que só tem valores agregados:
+   - `from`, `to` e `days`: o período pedido e o número de dias que tem (31 para janeiro).
+   - `uses`: quantas bicicletas foram desbloqueadas e iniciaram viagem no período.
+   - `usesPerDay`: as utilizações por dia, com uma casa decimal. É `uses` a dividir por `days`. Por exemplo, 1271 utilizações em 31 dias dão `41.0`.
+   - `ticketsClosed` e `ticketsOnTime`: quantos bilhetes de manutenção foram fechados no período e quantos deles dentro do prazo.
+   - `ticketsOnTimePercent`: a percentagem de bilhetes resolvidos no prazo, com uma casa decimal. É `ticketsOnTime` a dividir por `ticketsClosed`. Por exemplo, 18 de 19 dão `94.7`. Se não houve bilhetes fechados, vem `null` (sem dados) e não 0 %.
+
+Notas:
+- Os dias contam-se no calendário de Lisboa: o dia começa e acaba à meia-noite de Lisboa.
+- A resposta nunca traz hóspedes, viagens individuais nem trajetos, só totais.
+- Os bilhetes ainda não se podem fechar (chega com a SCRUM-40). Até lá, `ticketsClosed` e `ticketsOnTime` vêm a 0 e `ticketsOnTimePercent` vem `null`.
+- O operador e a administradora veem os mesmos números. O técnico e o hóspede não têm acesso.
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Estado 400 | Falta `from` ou `to`, ou uma data não está no formato `AAAA-MM-DD`. | Corrija o pedido. |
+| Estado 422, regra `PERIOD` | O fim do período é anterior ao início. | Troque as datas, com `from` antes de `to` (ou no mesmo dia). |
+| Estado 401 | Sem sessão iniciada. | Entre na «Área reservada». |
+| Estado 403 | O perfil não tem acesso (técnico ou hóspede). | Use uma conta de gestora, operador ou administradora. |

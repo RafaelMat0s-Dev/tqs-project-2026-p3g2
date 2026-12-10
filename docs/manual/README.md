@@ -43,9 +43,10 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
 | Registar hubs e pontos de interesse e consultar a rede (`/api/hubs`, `/api/points-of-interest`, `/api/locations`) | Operador ou Técnico (registar); staff e hóspede com sessão (consultar) | [Operador](operador.md#hubs-e-pontos-de-interesse), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
+| Consultar os indicadores de negócio (`GET /api/metrics/business`) | Gestora, Operador ou Administradora | [Gestora](gestora.md#indicadores-do-serviço) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
-Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técnico (US-E10-02) e os indicadores do serviço (US-E11-01).
+Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técnico (US-E10-02).
 
 ## Histórias documentadas
 
@@ -62,6 +63,7 @@ Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técn
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 | US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
+| US-E11-01 Indicadores de negócio | SCRUM-42 | [Gestora](gestora.md#indicadores-do-serviço) |
 | US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
 
 ## Glossário
