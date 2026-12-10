@@ -20,6 +20,7 @@ get() {
 get / > /dev/null || fail "GET / failed"
 grep -q '"status":"UP"' <<< "$(get /actuator/health/readiness)" || fail "GET /actuator/health/readiness is not UP"
 get /v3/api-docs > /dev/null || fail "GET /v3/api-docs failed"
+curl -fsSL --max-time 5 "$BASE/swagger-ui.html" | grep -q "Swagger UI" || fail "GET /swagger-ui.html does not open the Swagger UI"
 
 TIMEOUT="${SMOKE_TIMEOUT:-60}"
 DEADLINE=$((SECONDS + TIMEOUT))
