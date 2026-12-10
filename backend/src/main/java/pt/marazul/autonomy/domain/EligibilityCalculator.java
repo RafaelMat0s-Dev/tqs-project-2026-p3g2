@@ -1,6 +1,9 @@
 package pt.marazul.autonomy.domain;
 
-/** BR3: a vehicle reaches a hub destination if its charge covers the outbound consumption plus the margin. */
+/**
+ * BR3: a vehicle reaches a hub destination if its charge covers the outbound consumption plus the margin.
+ * BR4: for a point of interest without a hub, the charge must also cover the return.
+ */
 public final class EligibilityCalculator {
     private EligibilityCalculator() {
     }
@@ -17,6 +20,18 @@ public final class EligibilityCalculator {
             throw new IllegalArgumentException("battery percentage out of range: " + batteryPercentage);
         }
         return batteryPercentage * 10 >= consumptionTenthsPp + marginTenthsPp;
+    }
+
+    /** BR4: for a point of interest, the charge must cover the outbound and the return consumption plus the margin. */
+    public static int requiredRoundTripPercentage(int outboundTenthsPp, int returnTenthsPp, int marginTenthsPp) {
+        requireNotNegative(outboundTenthsPp, returnTenthsPp);
+        return requiredBatteryPercentage(outboundTenthsPp + returnTenthsPp, marginTenthsPp);
+    }
+
+    public static boolean isEligibleForRoundTrip(int batteryPercentage, int outboundTenthsPp, int returnTenthsPp,
+                                                 int marginTenthsPp) {
+        requireNotNegative(outboundTenthsPp, returnTenthsPp);
+        return isEligible(batteryPercentage, outboundTenthsPp + returnTenthsPp, marginTenthsPp);
     }
 
     public static boolean isBreached(int batteryPercentage, int requirementTenthsPp) {
