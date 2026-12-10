@@ -16,7 +16,7 @@ class ServiceAutonomyApiTest {
     private static final String VIEWPOINT = "miradouro-costa-norte";
 
     private final AutonomyApi api = new ServiceAutonomyApi(
-            new AutonomyService((from, to) -> Optional.empty(), () -> 150),
+            new AutonomyService((from, to) -> Optional.empty(), () -> 150, code -> Optional.empty()),
             new ReturnRequirementService(code -> Optional.of(new DestinationPort.Destination(code, false)),
                     (from, to) -> Optional.of(93), () -> 150));
 
