@@ -26,6 +26,7 @@ import pt.marazul.support.TripJourneys.GuestAccess;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -130,7 +131,8 @@ class ReturnApiIT {
     void theReturnUsesTheContractVersionOfTheReservationEvenAfterANewVersionIsPublished() {
         StartedTrip trip = tripOf("Marta");
         String hotel = network.hub("Hotel Alvina Mar", 12, 3);
-        contracts.publish(new ContractTerms(500, 50, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 240, 16, 18, 150, 6, 150),
+        contracts.publish(new ContractTerms(500, 50, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 240, 16, 18, 150, 6, 150,
+                LocalTime.of(18, 0), 15),
                 clock.instant().plus(Duration.ofMinutes(1)));
         clock.set(clock.instant().plus(Duration.ofMinutes(30)));
 
