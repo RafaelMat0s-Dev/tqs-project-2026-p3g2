@@ -24,8 +24,8 @@ class AutonomyConfiguration {
     }
 
     @Bean
-    AutonomyService autonomyService(RouteConsumptionPort consumption, MarginPort margin) {
-        return new AutonomyService(consumption, margin);
+    AutonomyService autonomyService(RouteConsumptionPort consumption, MarginPort margin, DestinationPort destinations) {
+        return new AutonomyService(consumption, margin, destinations);
     }
 
     @Bean
