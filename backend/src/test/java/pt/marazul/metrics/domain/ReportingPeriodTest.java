@@ -82,4 +82,21 @@ class ReportingPeriodTest {
         assertThatThrownBy(() -> new ReportingPeriod(LocalDate.parse("2026-01-01"), null))
                 .isInstanceOf(BusinessRuleViolation.class);
     }
+
+    @ParameterizedTest
+    @CsvSource({"1999-12-31,2026-01-31", "2000-01-01,2101-01-01", "2020-01-01,+999999999-12-31",
+            "-999999999-01-01,+999999999-12-31"})
+    void datesOutsideTheSupportedYearsViolateThePeriodRule(String from, String to) {
+        assertThatThrownBy(() -> period(from, to))
+                .isInstanceOf(BusinessRuleViolation.class)
+                .satisfies(e -> assertThat(((BusinessRuleViolation) e).rule()).isEqualTo("PERIOD"));
+    }
+
+    @Test
+    void theFirstAndLastSupportedDaysAreAccepted() {
+        ReportingPeriod period = period("2000-01-01", "2100-12-31");
+
+        assertThat(period.days()).isEqualTo(36890);
+        assertThat(period.endExclusive(LISBON)).isEqualTo(Instant.parse("2101-01-01T00:00:00Z"));
+    }
 }
