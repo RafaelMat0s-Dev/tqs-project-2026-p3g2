@@ -115,7 +115,7 @@ test.describe("@US-E7-03 aviso de carga em viagem", () => {
     await expect(page.getByText("Destino: Miradouro")).toBeVisible();
     await expect(page.getByRole("alert")).toContainText(WARNING_TEXT, { timeout: WARNING_TIMEOUT_MS });
     await expect(page.getByRole("alert")).toContainText(
-      "A bateria está a 24 % e o regresso a Hotel Alvina Mar precisa de 24,3 % (inclui a margem de segurança). Volte agora.",
+      "A bateria está a 24 % e o regresso ao hub de origem (Hotel Alvina Mar) precisa de 24,3 % (inclui a margem de segurança). Volte agora.",
     );
     await expectNoViolations(page);
     await expectNoHorizontalScroll(page);
@@ -141,7 +141,8 @@ test.describe("@US-E7-03 aviso de carga em viagem", () => {
     await expect.poll(polls, { timeout: POLLS_TIMEOUT_MS }).toBeGreaterThanOrEqual(2);
 
     await expect(page.getByText("Destino: São Brás")).toBeVisible();
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toBeEmpty();
+    await expect(page.getByText(WARNING_TEXT)).toHaveCount(0);
     await expectNoViolations(page);
     await expectNoHorizontalScroll(page);
   });

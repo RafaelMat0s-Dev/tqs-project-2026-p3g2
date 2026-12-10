@@ -38,6 +38,11 @@ class JdbcLocationRepository implements LocationRepository {
     }
 
     @Override
+    public Optional<Location> lockByCode(String code) {
+        return jdbc.query(SELECT + "WHERE code = ? FOR UPDATE", JdbcLocationRepository::map, code).stream().findFirst();
+    }
+
+    @Override
     public void save(Location location) {
         try {
             jdbc.update("""
@@ -49,6 +54,15 @@ class JdbcLocationRepository implements LocationRepository {
             throw new BusinessRuleConflict(LocationService.LOCATION_EXISTS,
                     "Já existe um local com o código " + location.code() + ".");
         }
+    }
+
+    @Override
+    public void update(Location location) {
+        jdbc.update("""
+                UPDATE network_location SET name = ?, kind = ?, latitude = ?, longitude = ?, docks = ?
+                WHERE code = ?
+                """, location.name(), location.kind().name(), location.latitude(), location.longitude(),
+                location.docks(), location.code());
     }
 
     @Override

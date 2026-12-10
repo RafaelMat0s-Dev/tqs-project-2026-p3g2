@@ -61,7 +61,11 @@ public final class TripJourneys {
         }
     }
 
-    public record GuestAccess(UUID guestId, String token) { }
+    public record GuestAccess(UUID guestId, String token, String code) {
+        public GuestAccess(UUID guestId, String token) {
+            this(guestId, token, null);
+        }
+    }
 
     public record Network(String hub, String viewpoint, String beach) { }
 
@@ -110,13 +114,21 @@ public final class TripJourneys {
         Guest guest = new Guest(UUID.randomUUID(), stay.id(), name.toLowerCase() + "-" + UUID.randomUUID(), name,
                 LocalDate.of(1990, 4, 12), hasher.hash(code), null, null);
         directory.save(guest);
+        return signIn(guest.id(), code);
+    }
+
+    public GuestAccess signInAgain(GuestAccess guest) {
+        return signIn(guest.guestId(), guest.code());
+    }
+
+    private GuestAccess signIn(UUID guestId, String code) {
         Response csrf = given().get("/api/auth/csrf");
         Response login = given().cookies(csrf.getCookies())
                 .header(csrf.jsonPath().getString("headerName"), csrf.jsonPath().getString("token"))
                 .header("X-Forwarded-For", "192.0.2." + ORIGINS.incrementAndGet())
                 .contentType(ContentType.JSON).body("{\"code\":\"" + code + "\"}").post("/api/auth/guest");
         assertThat(login.statusCode()).as(login.asPrettyString()).isEqualTo(200);
-        return new GuestAccess(guest.id(), login.jsonPath().getString("token"));
+        return new GuestAccess(guestId, login.jsonPath().getString("token"), code);
     }
 
     public VehicleView bikeAt(String hub) {

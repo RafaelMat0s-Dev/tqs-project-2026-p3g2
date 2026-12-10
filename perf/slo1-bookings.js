@@ -11,12 +11,15 @@ const GUEST_CODES = (__ENV.GUEST_CODES || "").split(",").filter(Boolean);
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 499 }));
 
 export const options = {
+  // O k6 apaga os cookies no início de cada iteração; sem isto o cookie do CSRF desaparece e os POST seguintes levam 403.
+  noCookiesReset: true,
   scenarios: {
     bookings: { executor: "constant-vus", vus: 50, duration: __ENV.DURATION || "3m" },
   },
   thresholds: {
     "http_req_duration{name:POST /api/bookings}": ["p(95)<500"],
     http_req_failed: ["rate<0.01"],
+    checks: ["rate>0.99"],
   },
 };
 

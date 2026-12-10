@@ -1,9 +1,13 @@
 package pt.marazul.network.application;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import pt.marazul.network.domain.AlternativeHubs;
 import pt.marazul.network.domain.Location;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,8 +32,37 @@ public class LocationService {
         return location;
     }
 
+    public boolean registerOrUpdate(Location location) {
+        Optional<Location> existing = locations.findByCode(location.code());
+        if (existing.isEmpty()) {
+            register(location);
+            return true;
+        }
+        if (existing.get().equals(location)) {
+            return false;
+        }
+        locations.update(location);
+        return true;
+    }
+
     public Optional<Location> find(String code) {
         return locations.findByCode(code);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<LocationAvailability> lockForReturn(String code) {
+        return locations.lockByCode(code).map(location -> new LocationAvailability(location, location.acceptsReturns()
+                ? location.freeDocks(parkedVehicles.parkedByHub().getOrDefault(location.code(), 0))
+                : null));
+    }
+
+    public Optional<AlternativeHubs.AlternativeHub> nearestWithFreeDocks(String code, long radiusMeters) {
+        return locations.findByCode(code).flatMap(full -> {
+            Map<Location, Integer> freeDocks = new HashMap<>();
+            network().stream().filter(LocationAvailability::acceptsReturns)
+                    .forEach(availability -> freeDocks.put(availability.location(), availability.freeDocks()));
+            return AlternativeHubs.nearestWithFreeDocks(full, freeDocks, radiusMeters);
+        });
     }
 
     public List<LocationAvailability> network() {

@@ -2,9 +2,13 @@ package pt.marazul.telemetry.domain;
 
 import java.time.Instant;
 import java.util.UUID;
+import pt.marazul.shared.domain.BusinessRuleConflict;
 
 public record Alert(UUID id, String vehicleCode, String hubId, Instant detectedAt,
                     String acknowledgedBy, Instant acknowledgedAt) {
+
+    public static final String ACKNOWLEDGED_RULE = "ALERT_ACKNOWLEDGED";
+    public static final String ACKNOWLEDGED_MESSAGE = "O alerta já foi confirmado.";
 
     public Alert {
         if (vehicleCode == null || vehicleCode.isBlank()) {
@@ -28,7 +32,7 @@ public record Alert(UUID id, String vehicleCode, String hubId, Instant detectedA
             throw new IllegalArgumentException("Quem confirma é obrigatório.");
         }
         if (!isOpen()) {
-            throw new AlertAlreadyAcknowledged("O alerta já foi confirmado.");
+            throw new BusinessRuleConflict(ACKNOWLEDGED_RULE, ACKNOWLEDGED_MESSAGE);
         }
         return new Alert(id, vehicleCode, hubId, detectedAt, by, at);
     }

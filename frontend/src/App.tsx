@@ -10,6 +10,7 @@ import { ContractPage } from "./pages/ContractPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { FleetManagementPage } from "./pages/FleetManagementPage";
 import { FleetPage } from "./pages/FleetPage";
+import { IndicatorsPage } from "./pages/IndicatorsPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MetricsPage } from "./pages/MetricsPage";
@@ -21,6 +22,7 @@ import { ScheduleReservePage } from "./pages/ScheduleReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
+import { MyTicketsPage } from "./pages/MyTicketsPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { TripPage } from "./pages/TripPage";
 import { UnlockPage } from "./pages/UnlockPage";
@@ -114,6 +116,15 @@ export function App() {
               )}
             />
             <Route
+              path="/painel/indicadores"
+              element={staffOnly(
+                () => (
+                  <IndicatorsPage />
+                ),
+                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
               path="/painel/frota"
               element={staffOnly(
                 () => (
@@ -138,6 +149,15 @@ export function App() {
                   <TicketsPage />
                 ),
                 ["COORDINATOR"],
+              )}
+            />
+            <Route
+              path="/painel/meus-bilhetes"
+              element={staffOnly(
+                () => (
+                  <MyTicketsPage />
+                ),
+                ["TECHNICIAN"],
               )}
             />
             <Route path="*" element={<NotFoundPage />} />

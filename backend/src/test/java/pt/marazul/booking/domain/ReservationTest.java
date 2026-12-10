@@ -154,4 +154,16 @@ class ReservationTest {
         assertThatThrownBy(() -> reservation(Reservation.Status.CONVERTED).cancelBy(OTHER_GUEST, STARTS_AT))
                 .isInstanceOf(NotReservationOwner.class);
     }
+
+    @Test
+    void aTripInProgressIsCompletedWhenTheBikeIsReturned() {
+        assertThat(reservation(Reservation.Status.CONVERTED).complete().status()).isEqualTo(Reservation.Status.COMPLETED);
+        assertThat(reservation(Reservation.Status.COMPLETED).occupiesCalendar()).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Reservation.Status.class, names = {"RESERVED", "EXPIRED", "CANCELLED", "COMPLETED"})
+    void onlyATripInProgressCanBeCompleted(Reservation.Status status) {
+        assertThatThrownBy(() -> reservation(status).complete()).isInstanceOf(ReservationLifecycleConflict.class);
+    }
 }

@@ -58,8 +58,16 @@ marazul:
     code-pepper: ${CODE_PEPPER:}
   booking:
     activation-interval: 30s
+  payment:
+    settlement:
+      retry-interval: ${SETTLEMENT_RETRY_INTERVAL:60s}
+      retry-delay: ${SETTLEMENT_RETRY_DELAY:2m}
+      max-attempts: ${SETTLEMENT_MAX_ATTEMPTS:10}
   trip:
     expiry-interval: 30s
+    returns:
+      alternative-hub-radius-meters: ${ALTERNATIVE_HUB_RADIUS_METERS:1000}
+      operator-contact: ${OPERATOR_CONTACT:operacoes@marazul.test}
   gbfs:
     system-id: marazul
     name: MarAzul

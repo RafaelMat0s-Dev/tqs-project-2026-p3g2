@@ -95,6 +95,16 @@ class ReservationConcurrencyIT {
         public void release(String authorizationId) {
             released.add(authorizationId);
         }
+
+        @Override
+        public void captureAndReleaseRest(String authorizationId, long amountCents, String idempotencyKey) {
+            throw new UnsupportedOperationException("As reservas não capturam a caução.");
+        }
+
+        @Override
+        public void chargeApart(String customerRef, String authorizationId, long amountCents, String idempotencyKey) {
+            throw new UnsupportedOperationException("As reservas não cobram à parte.");
+        }
     }
 
     @Autowired ReservationService service;

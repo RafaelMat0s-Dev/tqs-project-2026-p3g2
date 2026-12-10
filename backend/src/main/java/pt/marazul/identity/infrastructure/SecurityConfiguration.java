@@ -54,6 +54,8 @@ public class SecurityConfiguration {
 
     static final String[] GUEST_TRIP_ENDPOINTS = {"/api/trips", "/api/trips/**"};
 
+    static final String GUEST_CHARGES_ENDPOINT = "/api/charges";
+
     static final String[] GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN = {"/api/telemetry/**"};
 
     @Bean
@@ -83,6 +85,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(GUEST_BOOKING_ENDPOINTS).hasRole("GUEST")
                         .requestMatchers(GUEST_TRIP_ENDPOINTS).hasRole("GUEST")
+                        .requestMatchers(GUEST_CHARGES_ENDPOINT).hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
                         .requestMatchers(HttpMethod.GET, GUEST_SEARCH_ENDPOINTS).authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/contract").hasRole("ADMINISTRATOR")
@@ -115,6 +118,7 @@ public class SecurityConfiguration {
         for (String pattern : GUEST_TRIP_ENDPOINTS) {
             matchers.add(paths.matcher(pattern));
         }
+        matchers.add(paths.matcher(HttpMethod.GET, GUEST_CHARGES_ENDPOINT));
         return new OrRequestMatcher(matchers);
     }
 

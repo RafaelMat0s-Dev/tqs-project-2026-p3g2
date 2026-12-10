@@ -88,4 +88,49 @@ class LocationServiceTest {
         assertThat(new LocationAvailability(HOTEL, 12).acceptsReturns()).isTrue();
         assertThat(new LocationAvailability(VIEWPOINT, null).acceptsReturns()).isFalse();
     }
+
+    @Test
+    void aReturnLocksTheHubBeforeCountingItsFreeDocks() {
+        service.register(HOTEL);
+        parked.put(HOTEL.code(), 9);
+
+        assertThat(service.lockForReturn(HOTEL.code())).hasValueSatisfying(availability -> {
+            assertThat(availability.location()).isEqualTo(HOTEL);
+            assertThat(availability.freeDocks()).isEqualTo(3);
+        });
+        assertThat(locations.locked()).containsExactly(HOTEL.code());
+    }
+
+    @Test
+    void aPointOfInterestLockedForAReturnHasNoDocks() {
+        service.register(VIEWPOINT);
+
+        assertThat(service.lockForReturn(VIEWPOINT.code())).hasValueSatisfying(availability -> {
+            assertThat(availability.acceptsReturns()).isFalse();
+            assertThat(availability.freeDocks()).isNull();
+        });
+    }
+
+    @Test
+    void anUnknownHubCannotBeLockedForAReturn() {
+        assertThat(service.lockForReturn("hub-desconhecido")).isEmpty();
+    }
+
+    @Test
+    void theNearestHubWithFreeDocksWithinTheRadiusIsProposed() {
+        Location beach = Location.hub("praia-da-ribeira", "Praia da Ribeira", 37.0861, -8.2562, 12);
+        Location saoBras = Location.hub("sao-bras", "São Brás", 37.09195, -8.2562, 12);
+        service.register(beach);
+        service.register(saoBras);
+        service.register(VIEWPOINT);
+        parked.put(beach.code(), 12);
+        parked.put(saoBras.code(), 9);
+
+        assertThat(service.nearestWithFreeDocks(beach.code(), 1000)).hasValueSatisfying(alternative -> {
+            assertThat(alternative.hub()).isEqualTo(saoBras);
+            assertThat(alternative.distanceMeters()).isEqualTo(650);
+        });
+        assertThat(service.nearestWithFreeDocks(beach.code(), 649)).isEmpty();
+        assertThat(service.nearestWithFreeDocks("hub-desconhecido", 1000)).isEmpty();
+    }
 }

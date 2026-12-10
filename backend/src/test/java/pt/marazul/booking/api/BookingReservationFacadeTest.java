@@ -7,8 +7,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import pt.marazul.booking.application.DepositPort;
 import pt.marazul.booking.application.ReservationActivationService;
+import pt.marazul.booking.application.ReservationNotFound;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.domain.Reservation;
+import pt.marazul.booking.domain.ReservationLifecycleConflict;
 import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
@@ -169,5 +171,26 @@ class BookingReservationFacadeTest {
             assertThatThrownBy(transition).isInstanceOf(action == Action.UNLOCK
                     ? pt.marazul.shared.domain.BusinessRuleConflict.class : IllegalStateException.class);
         }
+    }
+
+    @Test
+    void aReturnedTripCompletesTheReservationAndShowsItsContractVersion() {
+        facade.markUnlocked(reservationId);
+
+        facade.complete(reservationId);
+        facade.complete(reservationId);
+
+        assertThat(facade.find(reservationId)).hasValueSatisfying(view -> {
+            assertThat(view.state()).isEqualTo(ReservationView.State.COMPLETED);
+            assertThat(view.contractVersion()).isEqualTo(1);
+        });
+        assertThat(service.mine("marta")).isEmpty();
+        verify(deposit, never()).release(any());
+    }
+
+    @Test
+    void aReservationThatWasNotUnlockedCannotBeCompleted() {
+        assertThatThrownBy(() -> facade.complete(reservationId)).isInstanceOf(ReservationLifecycleConflict.class);
+        assertThatThrownBy(() -> facade.complete(UUID.randomUUID())).isInstanceOf(ReservationNotFound.class);
     }
 }

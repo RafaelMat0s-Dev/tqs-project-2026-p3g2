@@ -10,4 +10,6 @@ public interface ReservationFacade {
     List<ReservationView> findReservedStartedBefore(Instant instant);
     void markUnlocked(UUID reservationId);
     void expire(UUID reservationId);
+
+    void complete(UUID reservationId);
 }

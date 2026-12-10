@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.IllegalTransactionStateException;
+import pt.marazul.network.application.LocationService;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,6 +30,9 @@ class JdbcLocationRepositoryIT {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    LocationService locationService;
+
     private final String suffix = UUID.randomUUID().toString().substring(0, 8);
     private final String hotel = "hotel-alvina-mar-" + suffix;
     private final String viewpoint = "miradouro-da-costa-norte-" + suffix;
@@ -46,6 +51,24 @@ class JdbcLocationRepositoryIT {
         assertThat(repository.findByCode(hotel)).contains(hub);
         assertThat(repository.exists(hotel)).isTrue();
         assertThat(repository.findAll()).contains(hub);
+    }
+
+    @Test
+    void lockingAHubForAReturnOutsideATransactionIsRefused() {
+        repository.save(Location.hub(hotel, "Hotel Alvina Mar", 32.65, -16.91, 12));
+
+        assertThatThrownBy(() -> locationService.lockForReturn(hotel))
+                .isInstanceOf(IllegalTransactionStateException.class);
+    }
+
+    @Test
+    void aHubIsUpdatedWithNewCoordinatesAndDocks() {
+        repository.save(Location.hub(hotel, "Hotel Alvina Mar", 32.65, -16.91, 12));
+        Location moved = Location.hub(hotel, "Hotel Alvina Mar", 32.66, -16.92, 20);
+
+        repository.update(moved);
+
+        assertThat(repository.findByCode(hotel)).contains(moved);
     }
 
     @Test

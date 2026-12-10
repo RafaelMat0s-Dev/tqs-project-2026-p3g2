@@ -1,5 +1,7 @@
 # MarAzul
 
+[![CI](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/ci.yml) [![CD](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/cd.yml/badge.svg)](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions/workflows/cd.yml)
+
 Plataforma de gestão de bicicletas elétricas partilhadas, entregue como serviço pela MarAzul Mobility ao Grupo Costa Alvina (três hotéis fictícios na Ilha de Santa Clara). Os hóspedes entram com um código pessoal recebido no check-in, sem criar conta. O diferenciador é o **motor de autonomia**: só propõe bicicletas com carga para chegar ao destino e, se o destino não tiver hub, também para voltar.
 
 Projeto da unidade curricular Teste e Qualidade de Software (45426), Universidade de Aveiro.
@@ -53,11 +55,13 @@ MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD='12-char-password' \
 docker compose up --build
 ```
 
-As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `HttpOnly`, `Secure` e `SameSite=Strict` (`POST /api/auth/login`). Defina `MARAZUL_SECURITY_JWT_SECRET` para as sessões sobreviverem a um reinício.
+As contas do staff usam palavras-passe com Argon2id e sessões JWT num cookie `HttpOnly`, `Secure` e `SameSite=Strict` (`POST /api/auth/login`). Na VM, que é HTTP, o `Secure` é desligado com `MARAZUL_SECURITY_COOKIE_SECURE=false` (ver [docs/deploy.md](docs/deploy.md)). Defina `MARAZUL_SECURITY_JWT_SECRET` para as sessões sobreviverem a um reinício.
 
 Os hóspedes entram com o código pessoal (`POST /api/auth/guest`) e recebem um JWT próprio, assinado com `JWT_SECRET`. Sem esse valor, o backend gera um segredo aleatório no arranque e as sessões de hóspede caem ao reiniciar; em produção tem de vir do ambiente (`openssl rand -base64 32`).
 
 Os códigos pessoais guardam-se só como HMAC com o `CODE_PEPPER`. Sem esse valor, o backend gera um pepper aleatório no arranque e os códigos das estadias já importadas deixam de funcionar ao reiniciar; com o perfil `prod` o arranque falha se faltar (`openssl rand -base64 32`). A importação de estadias (`POST /api/stays`) exige uma sessão de staff com o papel `ADMINISTRATOR`.
+
+O Grafana (`/grafana/`) arranca com o utilizador `admin` e a palavra-passe `admin` só em local. Em qualquer instalação acessível a outras pessoas, como a VM da demonstração, o `.env` tem de definir `GRAFANA_ADMIN_PASSWORD` (e, se quiser, `GRAFANA_ADMIN_USER`) com um valor próprio; sem ele, o painel fica com a palavra-passe `admin`.
 ### Entrar para testar
 
 A página inicial (`/`) é pública. Para ver as bicicletas de um hub o hóspede entra primeiro em `/login`; o staff entra em `/entrar`. O `docker compose up` arranca o backend com o perfil `demo`, que carrega os hóspedes e a frota de demonstração:
@@ -107,11 +111,13 @@ cd backend && ../mvnw -B verify
 | Cobertura | JaCoCo: ≥ 80 % no total e ≥ 90 % em cada pacote `domain` (o build falha abaixo disso) | `cd backend && ../mvnw verify` |
 | Frontend | ESLint, Prettier, TypeScript, Vitest + Testing Library (≥ 80 %) | `cd frontend && npm run lint && npm run test:coverage` |
 | Ponta a ponta | Playwright + axe (WCAG 2.1 AA), desktop e 360 px | `cd frontend && npm run e2e` (com a aplicação a correr) |
-| Acessibilidade | Lighthouse CI, pontuação ≥ 90 (SLO6) | `cd frontend && npm run build && npm run lighthouse` |
+| Acessibilidade | Lighthouse CI, pontuação ≥ 90 em todas as páginas (SLO6) | `cd frontend && npm run build && npm run lighthouse` |
 | Carga | k6 com limiares de SLO1, SLO2 e SLO4 | `k6 run -e BASE_URL=http://localhost:5173 perf/smoke.js` |
 | Alertas do Prometheus | `promtool test rules` com séries sintéticas (SLO3 e SLO4) | `./scripts/test-alerts.sh` |
 | Análise estática | SonarQube com o quality gate «MarAzul» | `./scripts/quality.sh` |
 | Dependências | Trivy e Dependabot | job `dependencias` do CI |
+
+Uma página nova precisa de uma entrada em `frontend/lighthouse/rotas.json` e das respostas da API em `frontend/lighthouse/dados.ts`; o teste `lighthouse/rotas.test.ts` falha se a página faltar em `rotas.json` ou se a sessão indicada não tiver acesso a ela. Uma resposta da API em falta em `dados.ts` faz falhar o passo do Lighthouse, que lista as respostas em falta (também em `.lighthouseci/sem-resposta.txt`, no artefacto `frontend-reports`). O `npm run lighthouse` precisa de Node 22.18 ou superior, porque corre os ficheiros `.ts` diretamente.
 
 Os scripts de carga em `perf/` falham (código de saída 99) quando um limiar é ultrapassado: SLO1 `POST /api/bookings` com p95 < 500 ms, SLO2 pesquisa com p95 < 800 ms e SLO4 menos de 1 % de respostas 5xx (as 4xx não contam). A SLO1 e a SLO2 entram como hóspede e precisam de códigos de acesso em `GUEST_CODES`, por exemplo os do perfil demo: `k6 run -e BASE_URL=http://localhost:5173 -e GUEST_CODES=MARTA-2026,PEDRO-2026 perf/slo2-search.js`. No workflow `Performance`, os códigos vêm do secret `K6_GUEST_CODES`.
 
@@ -129,7 +135,8 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | Arquitetura | [docs/architecture.md](docs/architecture.md) |
 | Manual de Qualidade | [PDF](docs/MarAzul_Manual_Qualidade_TQS.pdf) |
 | Pipeline | [GitHub Actions](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions) |
-| Documentação da API | http://localhost:5173/swagger-ui.html com a aplicação a correr |
+| Documentação da API | http://deti-tqs-14.ua.pt/swagger-ui.html (na VM) ou http://localhost:5173/swagger-ui.html com a aplicação a correr |
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |
-| Observabilidade | a acrescentar (Prometheus e Grafana, SCRUM-237) |
-| Aplicação implantada | a acrescentar (entrega contínua na VM, SCRUM-232) |
+| Observabilidade | Painel de SLO do Grafana: http://deti-tqs-14.ua.pt/grafana/ (na VM; password com o Rafael) ou http://localhost:5173/grafana/ com a aplicação a correr |
+| Aplicação implantada | http://deti-tqs-14.ua.pt (rede da UA ou [VPN da UA](docs/vpn-ua.md)) |
+| Entrega contínua | [docs/deploy.md](docs/deploy.md): como funciona o deploy na VM, repor os dados da demo, logs e o que fazer se falhar |

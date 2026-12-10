@@ -10,4 +10,8 @@ public interface NetworkApi {
     Optional<Integer> distanceMeters(String fromCode, String toCode);
 
     Optional<NetworkLocation> location(String code);
+
+    Optional<HubOccupancy> lockForReturn(String code);
+
+    Optional<NearbyHub> nearestHubWithFreeDocks(String code, long radiusMeters);
 }

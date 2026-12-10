@@ -140,7 +140,7 @@ class AlertControllerIT {
     }
 
     @Test
-    void secondAcknowledgementIs409ProblemDetailWithoutRule() throws Exception {
+    void secondAcknowledgementIs409ProblemDetailWithRule() throws Exception {
         Alert alert = newAlert();
         Cookie coordinator = sessionOf(StaffRole.COORDINATOR);
         mvc.perform(patch("/api/alerts/" + alert.id() + "/ack").with(csrf()).cookie(coordinator))
@@ -149,7 +149,8 @@ class AlertControllerIT {
         mvc.perform(patch("/api/alerts/" + alert.id() + "/ack").with(csrf()).cookie(coordinator))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.rule").doesNotExist());
+                .andExpect(jsonPath("$.rule").value("ALERT_ACKNOWLEDGED"))
+                .andExpect(jsonPath("$.detail").value("O alerta já foi confirmado."));
     }
 
     @Test

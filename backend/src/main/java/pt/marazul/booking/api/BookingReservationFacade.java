@@ -37,9 +37,14 @@ public class BookingReservationFacade implements ReservationFacade {
         service.expire(reservationId);
     }
 
+    @Override
+    public void complete(UUID reservationId) {
+        service.complete(reservationId);
+    }
+
     private static ReservationView view(Reservation reservation) {
         return new ReservationView(reservation.id(), reservation.vehicleId(), reservation.guestId(),
                 reservation.startsAt(), ReservationView.State.valueOf(reservation.status().name()),
-                reservation.contractVersion());
+                reservation.contractVersion(), reservation.depositCents(), reservation.paymentAuthorizationId());
     }
 }

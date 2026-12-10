@@ -15,10 +15,10 @@ Origem: US-E2-01 · SCRUM-25 (contrato base) e US-E1-01 · SCRUM-21 (contas de s
 ### Passos
 
 1. Escolha «Área reservada» no topo. Preencha «Email profissional» e «Palavra-passe» e escolha «Entrar» (mensagens de erro na [página da administradora](administradora.md#entrar-na-área-reservada)).
-2. No «Painel», o texto é «O contrato acordado e, em breve, os indicadores do serviço.»
+2. No «Painel», o texto é «O contrato acordado e os indicadores do serviço.»
 3. Em «O que pode fazer», escolha «Contrato» («Verificar os valores acordados.»).
 4. Em «Contrato em vigor», leia a versão e a data de entrada em vigor e verifique os grupos «Tarifário», «Sobretaxa», «Prazos de reparação» e «Regras de uso».
-5. O atalho «Indicadores» tem a etiqueta «Em breve» (chega com a US-E11-01). O atalho «Métricas técnicas» abre as [métricas técnicas](#métricas-técnicas).
+5. O atalho «Indicadores» abre os [indicadores do serviço](#indicadores-do-serviço). O atalho «Métricas técnicas» abre as [métricas técnicas](#métricas-técnicas).
 
 ### O que a gestora pode e não pode fazer
 
@@ -29,7 +29,7 @@ Origem: US-E2-01 · SCRUM-25 (contrato base) e US-E1-01 · SCRUM-21 (contas de s
 | Publicar uma nova versão do contrato | Não | Só a administradora ([como](administradora.md#publicar-uma-nova-versão-do-contrato)) |
 | Ver o painel da frota ou gerir bicicletas | Não | A API de bicicletas devolve 403; o painel não mostra a frota a este papel |
 | Consultar as métricas técnicas | Sim | Painel, «Métricas técnicas»; pela API, `GET /api/metrics/technical` |
-| Indicadores do serviço | Ainda não existe | Chega com a US-E11-01 |
+| Consultar os indicadores do serviço | Sim | Painel, «Indicadores» (`/painel/indicadores`); pela API, `GET /api/metrics/business` (ver [Indicadores do serviço](#indicadores-do-serviço)) |
 
 ### Mensagens
 
@@ -71,3 +71,40 @@ Notas:
 | Acima de 1 % / Acima de 5 s | O valor ultrapassa o limite do SLO. | Avise a equipa técnica. |
 | Não foi possível carregar as métricas. | Falha ao ler as métricas. | Recarregue a página. |
 | Sem acesso: O seu perfil não tem acesso a esta página. | Um técnico tentou abrir `/painel/metricas`. | Escolha «Voltar ao painel». |
+
+## Indicadores do serviço
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Gestora do cliente; também a administradora e o operador | Atalho «Indicadores» do «Painel» (`/painel/indicadores`); pela API, `GET /api/metrics/business` | Sessão de staff ativa com um destes papéis |
+
+Origem: US-E11-01 · SCRUM-42 e SCRUM-184 (utilizações por dia e bilhetes resolvidos no prazo).
+
+### Passos
+
+1. Entre na «Área reservada» como gestora do cliente (ver [Entrar e consultar o contrato](#entrar-e-consultar-o-contrato)) e escolha «Indicadores» no «Painel» («Utilizações por dia e bilhetes resolvidos no prazo por período.»).
+2. Ao abrir, a página mostra os indicadores do mês atual (de dia 1 até hoje).
+3. Para mudar de período, escolha «Início» e «Fim» (ambos incluídos) e carregue em «Consultar», ou use um dos atalhos «Este mês», «Mês anterior» ou «Últimos 30 dias».
+4. Leia os dois cartões, que só mostram totais agregados:
+   - «Utilizações por dia»: média diária do período até uma casa decimal, seguida do total de utilizações e do número de dias (por exemplo, `1 271 utilizações em 31 dias` dá `41`).
+   - «Bilhetes resolvidos no prazo»: percentagem de bilhetes fechados dentro do prazo (por exemplo, `18 de 19 bilhetes fechados no prazo` dá `94,7 %`), ou «Sem bilhetes fechados no período» quando ainda não há bilhetes fechados nesse intervalo.
+5. Pela API, pode pedir diretamente `GET /api/metrics/business?from=2026-01-01&to=2026-01-31` (`AAAA-MM-DD`).
+
+Notas:
+- Os dias contam-se no calendário de Lisboa: o dia começa e acaba à meia-noite de Lisboa.
+- A página e a resposta nunca trazem hóspedes, viagens individuais nem trajetos, só totais.
+- O fecho de bilhetes chega com a SCRUM-40. Enquanto não houver bilhetes fechados no período, o cartão mostra «Sem bilhetes fechados no período» (na API, `ticketsClosed` e `ticketsOnTime` vêm a 0 e `ticketsOnTimePercent` vem `null`).
+- O operador e a administradora veem os mesmos números. O técnico e o hóspede não têm acesso.
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| A carregar os indicadores… | Os indicadores estão a carregar. | Aguarde. |
+| Sem bilhetes fechados no período | Ainda não foram fechados bilhetes de manutenção no intervalo escolhido. | Escolha outro período ou aguarde pelo fecho de bilhetes. |
+| Indique a data de início e a data de fim. | Falta preencher «Início» ou «Fim». | Preencha ambas as datas e volte a tentar. |
+| Escolha datas entre 2000-01-01 e 2100-12-31. | Uma das datas está fora do intervalo permitido. | Corrija as datas para o intervalo 2000-01-01 a 2100-12-31. |
+| A data de fim não pode ser anterior à data de início. | O fim do período é anterior ao início (ou regra `PERIOD` pela API). | Corrija as datas, com «Início» antes ou igual a «Fim». |
+| Não foi possível carregar os indicadores. | Falha ao ler os indicadores. | Recarregue a página ou tente novamente. |
+| Sem acesso: O seu perfil não tem acesso a esta página. | Um técnico tentou abrir `/painel/indicadores`. | Escolha «Voltar ao painel». |
+| API: estados 400, 401, 403 ou 422 (regra `PERIOD`) | Pedido direto a `GET /api/metrics/business` com datas em falta/formato inválido (400), sem sessão (401), papel sem acesso (403) ou intervalo inválido (422). | Corrija os parâmetros `from` e `to` (`AAAA-MM-DD`) ou autentique-se com um papel autorizado. |

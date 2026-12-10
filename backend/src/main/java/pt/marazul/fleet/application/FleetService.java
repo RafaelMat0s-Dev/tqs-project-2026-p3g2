@@ -64,6 +64,15 @@ public class FleetService {
         return vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
     }
 
+    public Vehicle endTripAt(UUID id, String hubCode) {
+        Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+        vehicle.apply(VehicleOperation.END_TRIP);
+        if (!vehicles.finishTripAt(id, hubCode)) {
+            throw stateChanged(vehicle);
+        }
+        return vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+    }
+
     public Vehicle takeOutOfService(UUID id) {
         Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
         if (vehicle.status() == VehicleStatus.MAINTENANCE) {

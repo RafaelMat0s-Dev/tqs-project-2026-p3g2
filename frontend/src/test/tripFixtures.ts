@@ -1,5 +1,5 @@
 import type { Location } from "../api/locations";
-import type { Trip } from "../api/trips";
+import type { Trip, TripReturn } from "../api/trips";
 import { CSRF_URL } from "./mockApi";
 import { MARTA_BOOKING } from "./bookingFixtures";
 import { vi } from "vitest";
@@ -56,6 +56,57 @@ export const TRIP_TO_HUB: Trip = {
   ...TRIP_TO_MIRADOURO,
   destinationCode: SAO_BRAS.code,
   returnRequiredPercentage: null,
+};
+
+export const PRAIA: Location = {
+  ...SAO_BRAS,
+  code: "praia-da-ribeira",
+  name: "Praia da Ribeira",
+  freeDocks: 0,
+};
+
+export const RETURN_LOCATIONS: Location[] = [ALVINA, PRAIA, SAO_BRAS, MIRADOURO];
+
+export const RETURN_AT_ALVINA: TripReturn = {
+  tripId: "t1",
+  hubCode: ALVINA.code,
+  startedAt: "2026-12-01T15:17:00Z",
+  endedAt: "2026-12-01T15:47:00Z",
+  durationSeconds: 1800,
+  contractVersion: 1,
+  chargedMinutes: 30,
+  unlockFeeCents: 100,
+  timeCents: 150,
+  surchargeMinutes: 0,
+  surchargeCents: 0,
+  chargeCents: 250,
+  settlement: {
+    depositCents: 2500,
+    capturedCents: 250,
+    releasedCents: 2250,
+    extraCents: 0,
+    status: "CAPTURED",
+    retrying: false,
+  },
+};
+
+export const RETURN_AFTER_TEN_HOURS: TripReturn = {
+  ...RETURN_AT_ALVINA,
+  endedAt: "2026-12-02T01:17:00Z",
+  durationSeconds: 36000,
+  chargedMinutes: 600,
+  timeCents: 3000,
+  surchargeMinutes: 355,
+  surchargeCents: 2500,
+  chargeCents: 5600,
+  settlement: {
+    depositCents: 2500,
+    capturedCents: 2500,
+    releasedCents: 0,
+    extraCents: 3100,
+    status: "CHARGED",
+    retrying: false,
+  },
 };
 
 type Reply = () => Response | Promise<Response>;

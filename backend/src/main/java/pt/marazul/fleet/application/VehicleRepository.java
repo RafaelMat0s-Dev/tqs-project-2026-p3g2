@@ -27,5 +27,7 @@ public interface VehicleRepository {
 
     boolean finishTrip(UUID id);
 
+    boolean finishTripAt(UUID id, String hubCode);
+
     boolean updateBatteryIfNewer(String code, int pct, Instant readingAt);
 }

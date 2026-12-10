@@ -61,6 +61,36 @@ Abrir um bilhete tira a bicicleta de serviço: passa a «Em manutenção» e dei
 | Não há bilhetes abertos. | Nenhuma bicicleta está em manutenção com bilhete aberto. | Nada a fazer. |
 | Não foi possível carregar os bilhetes. / Não foi possível carregar as bicicletas e o contrato. | Falha ao ler os dados. | Escolha «Tentar de novo». |
 
+## Atribuir um bilhete a um técnico
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Operador | Lista «Bilhetes abertos» da página «Bilhetes de manutenção» (`/painel/bilhetes`) | Sessão de staff com o papel «Operador», um bilhete aberto e pelo menos um técnico ativo |
+
+Origem: US-E10-02 · SCRUM-36.
+
+Cada bilhete aberto pode ter um técnico. O técnico só vê os bilhetes que lhe foram atribuídos, em «Os meus bilhetes» (ver [Técnica](tecnica.md#os-meus-bilhetes)). Só fica guardado o técnico atual: ao reatribuir, o anterior é substituído. O técnico não recebe aviso.
+
+### Passos
+
+1. Na página «Bilhetes de manutenção», em «Bilhetes abertos (N), por prazo», procure o cartão do bilhete. Cada cartão mostra «Técnico: » seguido do nome, ou «Técnico: Sem técnico».
+2. Num bilhete sem técnico, abre-se o campo «Técnico», que começa em «Escolher técnico…». Escolha um técnico na lista (os técnicos ativos, por ordem alfabética do nome).
+3. Escolha «Atribuir». Aparece, por exemplo, «Bilhete da B-17 atribuído a Nídia Tavares.» O cartão passa a mostrar «Técnico: Nídia Tavares», o campo desaparece e fica o botão «Reatribuir».
+4. Para mudar de técnico, escolha «Reatribuir». O campo «Técnico» abre no técnico atual, com os botões «Atribuir» e «Cancelar». Escolha outro técnico e «Atribuir»; ou «Cancelar» para ficar como estava.
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Bilhete da B-17 atribuído a Nídia Tavares. | O bilhete foi atribuído (se o nome não estiver disponível, diz só «Bilhete da B-17 atribuído.»). | Nada a fazer. |
+| Escolha um técnico. | Escolheu «Atribuir» sem escolher um técnico. O erro aparece a vermelho, junto ao campo, e o campo fica com a borda vermelha. | Escolha um técnico na lista e volte a escolher «Atribuir». |
+| Esta conta já não é de um técnico ativo. A lista foi atualizada. | A conta escolhida foi desativada ou deixou de ser técnica (erro 422). | Escolha outro técnico da lista atualizada. |
+| Este bilhete já não está aberto. A lista foi atualizada. | O bilhete foi fechado ou deixou de existir (erro 404). | Nada a fazer; veja a lista de bilhetes atualizada. |
+| Não foi possível atribuir o bilhete. Tente novamente dentro de momentos. | Falha do servidor. | Tente outra vez daqui a pouco. |
+| A carregar os técnicos… | A lista de técnicos está a carregar. | Aguarde. |
+| Não foi possível carregar os técnicos. | Falha ao ler a lista de técnicos. | Escolha «Tentar de novo». |
+| Não há técnicos ativos. Peça à administradora para criar a conta. | Não existe nenhuma conta de técnico ativa, por isso não há campo «Técnico». | Peça à administradora para criar a conta de um técnico (ver [Administradora](administradora.md)). |
+
 ## Ciclo de vida das bicicletas
 
 Na página «Gestão da frota» o operador regista bicicletas novas e muda o estado de cada uma: ativar, desativar ou abater. O técnico usa a mesma página; a administradora e a gestora do cliente não têm acesso.
