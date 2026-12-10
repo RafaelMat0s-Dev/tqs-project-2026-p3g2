@@ -75,6 +75,11 @@
     "sessao": "CLIENT_MANAGER"
   },
   {
+    "padrao": "/painel/indicadores",
+    "url": "/painel/indicadores",
+    "sessao": "CLIENT_MANAGER"
+  },
+  {
     "padrao": "/painel/frota",
     "url": "/painel/frota",
     "sessao": "COORDINATOR"

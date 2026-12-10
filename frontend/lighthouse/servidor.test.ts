@@ -124,6 +124,7 @@ describe("servidor simulado do Lighthouse", () => {
     "/api/vehicles/low-battery-threshold",
     "/api/contract",
     "/api/metrics/technical",
+    "/api/metrics/business?from=2026-11-01&to=2026-11-30",
     "/api/auth/staff",
     "/api/hubs/sao-bras/vehicles?tipo=E_BIKE",
     "/api/bookings/terms",

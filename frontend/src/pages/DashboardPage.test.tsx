@@ -124,12 +124,12 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
   });
 
-  it("a gestora do cliente vê o contrato e os indicadores como próximos", async () => {
+  it("a gestora do cliente vê o contrato e os indicadores com ligação, sem a frota", async () => {
     fakeApi({}, HELENA);
     renderAt("/painel");
 
     expect(await screen.findByRole("link", { name: "Contrato" })).toBeInTheDocument();
-    expect(shortcuts()[1]).toHaveTextContent("Indicadores");
+    expect(screen.getByRole("link", { name: "Indicadores" })).toHaveAttribute("href", "/painel/indicadores");
     expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
   });
 
@@ -200,14 +200,38 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Métricas técnicas")).not.toBeInTheDocument();
   });
 
-  it("a gestora mantém os indicadores como próximos, sem ligação", async () => {
-    fakeApi({}, HELENA);
+  it.each([
+    ["administradora", SOFIA],
+    ["coordenador", RUI],
+    ["gestora do cliente", HELENA],
+  ])("mostra o atalho dos indicadores a: %s", async (_name, account) => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+      },
+      account,
+    );
     renderAt("/painel");
 
-    await screen.findByRole("link", { name: "Métricas técnicas" });
-    expect(shortcuts().find((item) => item.textContent?.includes("Indicadores"))).toHaveTextContent(
-      "IndicadoresChega com a US-E11-01.Em breve",
+    expect(await screen.findByRole("link", { name: "Indicadores" })).toHaveAttribute(
+      "href",
+      "/painel/indicadores",
     );
-    expect(screen.queryByRole("link", { name: "Indicadores" })).not.toBeInTheDocument();
+  });
+
+  it("o técnico não tem o atalho dos indicadores", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/contract": () => problem(403),
+      },
+      NIDIA,
+    );
+    renderAt("/painel");
+
+    await screen.findByRole("list", { name: "Frota por estado" });
+    expect(screen.queryByText("Indicadores")).not.toBeInTheDocument();
   });
 });
