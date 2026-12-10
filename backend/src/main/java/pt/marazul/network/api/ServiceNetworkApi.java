@@ -29,6 +29,15 @@ public class ServiceNetworkApi implements NetworkApi {
     }
 
     @Override
+    public Optional<Integer> distanceMeters(String fromCode, String toCode) {
+        try {
+            return Optional.of(segments.find(fromCode, toCode).distanceMeters());
+        } catch (SegmentNotFound notFound) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
     public Optional<NetworkLocation> location(String code) {
         return locations.find(code)
                 .map(location -> new NetworkLocation(location.code(), location.name(), location.acceptsReturns()));

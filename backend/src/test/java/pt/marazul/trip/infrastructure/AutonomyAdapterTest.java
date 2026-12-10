@@ -7,6 +7,9 @@ import pt.marazul.autonomy.api.AutonomyApi;
 import pt.marazul.autonomy.application.Route;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +34,12 @@ class AutonomyAdapterTest {
         @Override
         public boolean returnBreached(int requirementTenthsPp, int batteryPercentage) {
             return batteryPercentage * 10 < requirementTenthsPp;
+        }
+
+        @Override
+        public void requireReturnBeforeDeadline(String originHubCode, String destinationCode, Instant unlockAt,
+                                                LocalTime deadline, int speedKmh, ZoneId zone) {
+            // A BR5 não é usada por estes testes.
         }
     };
 

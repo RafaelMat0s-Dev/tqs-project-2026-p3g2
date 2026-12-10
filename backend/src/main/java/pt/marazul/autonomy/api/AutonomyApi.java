@@ -2,6 +2,9 @@ package pt.marazul.autonomy.api;
 
 import pt.marazul.autonomy.application.Route;
 
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 public interface AutonomyApi {
@@ -18,4 +21,11 @@ public interface AutonomyApi {
     Optional<Integer> returnRequirementTenthsPp(String destinationCode, String originHubCode);
 
     boolean returnBreached(int requirementTenthsPp, int batteryPercentage);
+
+    /**
+     * BR5: recusa com {@code BusinessRuleViolation} se, para um ponto de interesse, o regresso previsto à velocidade dada
+     * passar a hora-limite (lida no fuso indicado). Um hub ou um percurso desconhecido não é recusado.
+     */
+    void requireReturnBeforeDeadline(String originHubCode, String destinationCode, Instant unlockAt, LocalTime deadline,
+                                     int speedKmh, ZoneId zone);
 }
