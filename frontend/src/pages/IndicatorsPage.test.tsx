@@ -225,12 +225,15 @@ describe("IndicatorsPage", () => {
     await user.clear(fromInput);
     await user.click(screen.getByRole("button", { name: "Consultar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Indique a data de início e a data de fim.");
+    expect(screen.getByRole("heading", { name: "Utilizações por dia" })).toBeInTheDocument();
+    expect(screen.getByText("41")).toBeInTheDocument();
 
     await user.type(fromInput, "1999-12-31");
     await user.click(screen.getByRole("button", { name: "Consultar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Escolha datas entre 2000-01-01 e 2100-12-31.",
     );
+    expect(screen.getByText("41")).toBeInTheDocument();
 
     await user.clear(fromInput);
     await user.type(fromInput, "2026-02-10");
@@ -240,6 +243,7 @@ describe("IndicatorsPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "A data de fim não pode ser anterior à data de início.",
     );
+    expect(screen.getByText("41")).toBeInTheDocument();
 
     expect(fetchMock.mock.calls).toHaveLength(callsAfterMount);
   });
