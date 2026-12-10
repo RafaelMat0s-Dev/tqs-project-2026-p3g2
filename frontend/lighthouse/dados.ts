@@ -118,6 +118,8 @@ const CONTRATO: Contract = {
   maxDurationMinutes: 240,
   minimumAge: 16,
   adultAge: 18,
+  returnDeadline: "18:00",
+  roundTripSpeedKmh: 15,
 };
 
 const HISTORICO_CONTRATO: ContractHistoryEntry[] = [

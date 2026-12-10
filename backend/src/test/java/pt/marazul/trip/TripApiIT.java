@@ -27,7 +27,8 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "marazul.trip.expiry-interval=1h")
-@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class})
+@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class,
+        TripJourneys.BeforeTheReturnDeadline.class})
 class TripApiIT {
     private static final String PASSWORD = "uma-palavra-passe-segura";
 

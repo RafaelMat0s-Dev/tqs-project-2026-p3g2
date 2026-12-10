@@ -121,7 +121,7 @@ Origem: US-E2-02 · SCRUM-39 (regras de uso editáveis, lotação dos hubs e his
 ### Passos
 
 1. No «Painel», escolha «Regras de uso» («Editar duração máxima, idades, lotação dos hubs e consultar o histórico.»).
-2. Em «Regras de uso», ajuste «Duração máxima da reserva (min)» (entre `30` e `480`, regra BR11), «Idade mínima para reservar (anos)» e «Idade adulta (anos)» (regra BR14), e carregue em «Guardar regras». A nova versão aplica-se apenas às reservas criadas depois.
+2. Em «Regras de uso», ajuste «Duração máxima da reserva (min)» (entre `30` e `480`, regra BR11), «Idade mínima para reservar (anos)» e «Idade adulta (anos)» (regra BR14), «Hora-limite de regresso (HH:mm)» e «Velocidade de ida e volta (km/h)» (entre `1` e `100`, regra BR5), e carregue em «Guardar regras». A nova versão aplica-se apenas às reservas criadas depois.
 3. Em «Lotação dos hubs», veja quantas bicicletas estão estacionadas e quantas docas livres tem cada hub, ajuste «Lotação (docas)» (entre `4` e `40`, regra BR12) e carregue em «Guardar». Não é possível reduzir a lotação abaixo do número de bicicletas estacionadas nesse hub.
 4. Em «Histórico de versões», consulte cada versão publicada com a data e hora de publicação, o autor e os campos alterados face à versão anterior.
 5. Pela API, estão disponíveis `PATCH /api/contract/usage-rules`, `PATCH /api/hubs/{code}/capacity` e `GET /api/contract/versions`.
@@ -133,6 +133,8 @@ Origem: US-E2-02 · SCRUM-39 (regras de uso editáveis, lotação dos hubs e his
 | Versão N publicada. Só se aplica às reservas criadas depois. | As novas regras ficaram gravadas numa nova versão do contrato. | As reservas já confirmadas mantêm as regras com que foram criadas. |
 | A duração máxima da reserva tem de estar entre 30 e 480 minutos (regra BR11). | O valor está fora do intervalo permitido. | Indique um valor inteiro entre `30` e `480`. |
 | A idade adulta não pode ser inferior à idade mínima para reservar (regra BR14). | A idade adulta é inferior à idade mínima. | Ajuste uma das idades. |
+| Indique a hora-limite de regresso no formato HH:MM (regra BR5). | A hora-limite de regresso está num formato inválido. | Indique a hora no formato `HH:MM`, por exemplo `18:00`. |
+| A velocidade de ida e volta tem de estar entre 1 e 100 km/h (regra BR5). | A velocidade de ida e volta está fora do intervalo permitido. | Indique um valor inteiro entre `1` e `100`. |
 | Um hub tem de ter entre 4 e 40 docas (regra BR12). | A lotação do hub está fora do intervalo permitido. | Indique entre `4` e `40` docas. |
 | A lotação não pode ser inferior às N bicicletas estacionadas neste hub. (regra BR12) | Existem `N` bicicletas estacionadas no hub. | Escolha uma lotação igual ou superior a `N`. |
 | Sem acesso: O seu perfil não tem acesso a esta página. | Um operador ou técnico tentou abrir `/painel/regras`. | Escolha «Voltar ao painel». |

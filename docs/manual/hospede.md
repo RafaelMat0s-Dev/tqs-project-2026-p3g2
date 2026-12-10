@@ -55,11 +55,48 @@ Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71; US-E
 
 ### Pesquisar com destino
 
-1. Na página «Bicicletas disponíveis», abra o campo «Destino» e escolha o hub para onde vai. «Sem destino» volta à pesquisa normal.
+1. Na página «Bicicletas disponíveis», abra o campo «Destino» e escolha o hub para onde vai (para um ponto de interesse, veja [Destino sem hub](#destino-sem-hub-ida-e-volta)). «Sem destino» volta à pesquisa normal.
 2. Leia o aviso acima da lista: «Até … gasta … pp; precisa de pelo menos … % de carga.» (pp são pontos percentuais da bateria).
 3. A lista passa a mostrar só as bicicletas com essa carga ou mais. Por exemplo, para a Praia da Ribeira com um consumo de 14,1 pp, uma bicicleta com 29 % não aparece e uma com 30 % aparece.
 
 A carga exigida é o consumo estimado a partir da distância e da subida do percurso (regra BR2) mais a margem definida no contrato (regra BR3). O mínimo para reservar (regra BR1) continua a aplicar-se.
+
+### Destino sem hub: ida e volta
+
+Um ponto de interesse, como o «Miradouro da Costa Norte», não tem docas: a bicicleta tem de voltar ao hub onde foi levantada. Por isso, a carga exigida conta a ida, o regresso e a margem do contrato (regra BR4).
+
+| Percurso desde o «Hotel Alvina Mar» | Ida | Regresso | Margem | Carga exigida |
+| :- | :- | :- | :- | :- |
+| «Miradouro da Costa Norte» (6,2 km, 410 m de subida) | 33,9 pp | 9,3 pp | 15 pp | 58,2 pp: uma bicicleta com 58 % não aparece e uma com 59 % aparece |
+
+O regresso é mais barato porque é a descer, e a descida não recupera carga. Se a rede não tiver o troço de regresso até ao hub, a lista fica vazia, porque não é possível garantir que a bicicleta volta.
+
+#### Hora-limite de regresso
+
+Ao desbloquear uma bicicleta para um ponto de interesse, a aplicação calcula quanto tempo demora a ida e volta à velocidade do contrato, arredondado para cima ao minuto. Se o regresso previsto passar a hora-limite do contrato, o desbloqueio é recusado (regra BR5). Os destinos com hub não têm hora-limite.
+
+| Percurso desde o «Hotel Alvina Mar» | Ida e volta a 15 km/h | Hora-limite | Desbloqueio |
+| :- | :- | :- | :- |
+| «Miradouro da Costa Norte» (6,2 km para cada lado) | 50 minutos | 18h00 | Às 17h10 é aceite (regressa às 18h00); às 17h11 é recusado |
+
+A hora-limite e a velocidade são as da versão do contrato em vigor quando a reserva foi feita. Se mudarem depois, a reserva já feita continua com os valores antigos; só as reservas novas usam os valores novos.
+
+#### Passos
+
+1. Na página «Bicicletas disponíveis», abra o campo «Destino». Os pontos de interesse aparecem depois dos hubs, com «(sem hub)» a seguir ao nome, por exemplo «Miradouro da Costa Norte (sem hub)».
+2. Escolha o ponto de interesse.
+3. Leia o aviso acima da lista: «Até Miradouro da Costa Norte e volta gasta 43,2 pp; precisa de pelo menos 59 % de carga. O destino não tem hub, por isso a carga inclui o regresso.»
+4. A lista passa a mostrar só as bicicletas com essa carga ou mais.
+
+Se a lista de locais não carregar, o campo «Destino» mostra só os hubs.
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Até … e volta gasta … pp; precisa de pelo menos … % de carga. O destino não tem hub, por isso a carga inclui o regresso. | O destino é um ponto de interesse: conta a ida, o regresso e a margem (regra BR4). | Escolha uma bicicleta da lista. |
+| Nenhuma bicicleta tem carga suficiente para este destino. | Nenhuma bicicleta do hub chega para ir e voltar. | Escolha outro destino ou volte mais tarde. |
+| Não há percurso conhecido até este destino. | Falta o troço de ida ou de regresso entre o hub e o ponto de interesse. | Escolha outro destino ou pergunte na receção. |
+
+Origem: US-E7-02 · SCRUM-38.
 
 Os hubs que a interface lista hoje são «Hotel Alvina Mar», «Praia da Ribeira» e «São Brás».
 
@@ -113,6 +150,7 @@ A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim d
 | :- | :- | :- |
 | A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva. | Regra BR6: a janela fechou. O número de minutos vem do contrato. | Faça uma nova reserva. |
 | A janela de levantamento abre a dd/MM às HH:mm. Tente novamente a essa hora. | Regra BR6: ainda é cedo. A mensagem vem do servidor e aparece tal como é enviada. | Volte à hora indicada. |
+| O regresso previsto às HH:mm passa a hora-limite das HH:mm. | Regra BR5: com o ponto de interesse escolhido, a bicicleta não volta ao hub antes da hora-limite do contrato. A mensagem vem do servidor. | Escolha um destino mais perto ou um hub, ou volte noutro dia. |
 | Esta reserva pertence a outro hóspede. | A reserva não é sua. | Entre com o seu código ou confirme o endereço. |
 | Não encontrámos esta reserva, ou ela já foi desbloqueada. | A reserva não existe ou já tem viagem. | Confirme o endereço; se já desbloqueou, a viagem está em curso. |
 | O pedido não é válido. Abra de novo a página da sua reserva. | O endereço não tem um identificador válido. | Abra outra vez a ligação da reserva. |

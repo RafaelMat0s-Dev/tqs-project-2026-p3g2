@@ -3,6 +3,7 @@ package pt.marazul.contract.domain;
 import pt.marazul.shared.domain.BusinessRuleViolation;
 
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 public final class ContractHistory {
+    private static final DateTimeFormatter HOUR_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     private static final List<TermField> FIELDS = List.of(
             new TermField("unlockFeeCents", t -> Integer.toString(t.unlockFeeCents())),
             new TermField("perMinuteCents", t -> Integer.toString(t.perMinuteCents())),
@@ -29,7 +31,9 @@ public final class ContractHistory {
             new TermField("consumptionHundredthsPerKm", t -> Integer.toString(t.consumptionHundredthsPerKm())),
             new TermField("consumptionHundredthsPerClimbMeter",
                     t -> Integer.toString(t.consumptionHundredthsPerClimbMeter())),
-            new TermField("autonomyMarginTenthsPp", t -> Integer.toString(t.autonomyMarginTenthsPp())));
+            new TermField("autonomyMarginTenthsPp", t -> Integer.toString(t.autonomyMarginTenthsPp())),
+            new TermField("returnDeadline", t -> HOUR_FORMAT.format(t.returnDeadline())),
+            new TermField("roundTripSpeedKmh", t -> Integer.toString(t.roundTripSpeedKmh())));
 
     private final List<ContractVersion> versions;
 

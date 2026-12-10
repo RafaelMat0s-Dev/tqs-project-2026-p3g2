@@ -20,16 +20,19 @@ public class UnlockService {
     private final FleetVehiclePort fleet;
     private final DestinationPort destinations;
     private final AutonomyPort autonomy;
+    private final ReturnDeadlinePort deadlines;
     private final Clock clock;
 
     public UnlockService(ReservationPort reservations, PickupWindowPort contract, TripRepository trips,
-                         FleetVehiclePort fleet, DestinationPort destinations, AutonomyPort autonomy, Clock clock) {
+                         FleetVehiclePort fleet, DestinationPort destinations, AutonomyPort autonomy,
+                         ReturnDeadlinePort deadlines, Clock clock) {
         this.reservations = reservations;
         this.contract = contract;
         this.trips = trips;
         this.fleet = fleet;
         this.destinations = destinations;
         this.autonomy = autonomy;
+        this.deadlines = deadlines;
         this.clock = clock;
     }
 
@@ -56,6 +59,7 @@ public class UnlockService {
         }
         FleetVehiclePort.TripVehicle vehicle = fleet.find(reservation.vehicleId())
                 .orElseThrow(() -> new IllegalStateException("A bicicleta da reserva " + reservationId + " não existe na frota."));
+        requireReturnBeforeDeadline(reservation, vehicle.baseHubCode(), destinationCode, now);
         BigDecimal returnRequired = returnRequirement(destinationCode, vehicle.baseHubCode()).orElse(null);
         reservations.markUnlocked(reservationId);
         return trips.save(new Trip(UUID.randomUUID(), reservationId, reservation.vehicleId(), vehicle.code(), guestId, now,
@@ -66,6 +70,16 @@ public class UnlockService {
         if (destinationCode != null && !destinations.exists(destinationCode)) {
             throw new UnknownDestination();
         }
+    }
+
+    private void requireReturnBeforeDeadline(ReservationSnapshot reservation, String originHubCode,
+                                             String destinationCode, Instant now) {
+        if (destinationCode == null) {
+            return;
+        }
+        ReturnDeadlinePort.Terms terms = deadlines.termsFor(reservation.contractVersion());
+        autonomy.requireReturnBeforeDeadline(originHubCode, destinationCode, now, terms.deadline(),
+                terms.roundTripSpeedKmh(), clock.getZone());
     }
 
     private Optional<BigDecimal> returnRequirement(String destinationCode, String originHubCode) {

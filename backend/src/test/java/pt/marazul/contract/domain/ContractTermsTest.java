@@ -9,6 +9,7 @@ import pt.marazul.support.ContractFixtures;
 import pt.marazul.support.ContractFixtures.Builder;
 
 import java.time.Duration;
+import java.time.LocalTime;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -38,6 +39,8 @@ class ContractTermsTest {
         assertThat(terms.consumptionHundredthsPerKm()).isEqualTo(150);
         assertThat(terms.consumptionHundredthsPerClimbMeter()).isEqualTo(6);
         assertThat(terms.autonomyMarginTenthsPp()).isEqualTo(150);
+        assertThat(terms.returnDeadline()).isEqualTo(LocalTime.of(18, 0));
+        assertThat(terms.roundTripSpeedKmh()).isEqualTo(15);
     }
 
     @Test
@@ -47,8 +50,15 @@ class ContractTermsTest {
         assertThat(updated.maxDurationMinutes()).isEqualTo(180);
         assertThat(updated.minimumAge()).isEqualTo(14);
         assertThat(updated.adultAge()).isEqualTo(18);
+        assertThat(updated.returnDeadline()).isEqualTo(LocalTime.of(18, 0));
+        assertThat(updated.roundTripSpeedKmh()).isEqualTo(15);
         assertThat(updated.unlockFeeCents()).isEqualTo(100);
         assertThat(updated.depositCents()).isEqualTo(2500);
+
+        ContractTerms withDeadlineAndSpeed = ContractFixtures.v1Terms()
+                .withUsageRules(180, 14, 18, LocalTime.of(19, 0), 20);
+        assertThat(withDeadlineAndSpeed.returnDeadline()).isEqualTo(LocalTime.of(19, 0));
+        assertThat(withDeadlineAndSpeed.roundTripSpeedKmh()).isEqualTo(20);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -84,7 +94,12 @@ class ContractTermsTest {
                 Arguments.of("consumo por metro de subida 0", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(0)),
                 Arguments.of("margem de autonomia 0", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(0)),
                 Arguments.of("margem de autonomia 150 (15 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(150)),
-                Arguments.of("margem de autonomia 1000 (100 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1000)));
+                Arguments.of("margem de autonomia 1000 (100 pp)", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1000)),
+                Arguments.of("hora-limite 00:00", (Consumer<Builder>) b -> b.returnDeadline(LocalTime.MIDNIGHT)),
+                Arguments.of("hora-limite 19:00", (Consumer<Builder>) b -> b.returnDeadline(LocalTime.of(19, 0))),
+                Arguments.of("hora-limite 23:59", (Consumer<Builder>) b -> b.returnDeadline(LocalTime.of(23, 59))),
+                Arguments.of("velocidade de ida e volta 1 km/h", (Consumer<Builder>) b -> b.roundTripSpeedKmh(1)),
+                Arguments.of("velocidade de ida e volta 100 km/h", (Consumer<Builder>) b -> b.roundTripSpeedKmh(100)));
     }
 
     @ParameterizedTest(name = "{0} viola {2}")
@@ -119,6 +134,9 @@ class ContractTermsTest {
                 Arguments.of("consumo por km -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerKm(-1), "BR2"),
                 Arguments.of("consumo por metro de subida -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerClimbMeter(-1), "BR2"),
                 Arguments.of("margem de autonomia -1", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(-1), "BR3"),
-                Arguments.of("margem de autonomia 1001", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1001), "BR3"));
+                Arguments.of("margem de autonomia 1001", (Consumer<Builder>) b -> b.autonomyMarginTenthsPp(1001), "BR3"),
+                Arguments.of("sem hora-limite", (Consumer<Builder>) b -> b.returnDeadline(null), "BR5"),
+                Arguments.of("velocidade de ida e volta 0 km/h", (Consumer<Builder>) b -> b.roundTripSpeedKmh(0), "BR5"),
+                Arguments.of("velocidade de ida e volta 101 km/h", (Consumer<Builder>) b -> b.roundTripSpeedKmh(101), "BR5"));
     }
 }

@@ -208,7 +208,8 @@ class UsageRulesIT {
                 .patch("/api/contract/usage-rules").statusCode()).isEqualTo(201);
 
         clock.set(Instant.parse("2026-11-22T14:15:00Z"));
-        assertThat(staffRequest(helena, "{\"maxDurationMinutes\":210,\"minimumAge\":15,\"adultAge\":19}")
+        assertThat(staffRequest(helena,
+                "{\"maxDurationMinutes\":210,\"minimumAge\":15,\"adultAge\":19,\"returnDeadline\":\"19:00\",\"roundTripSpeedKmh\":20}")
                 .patch("/api/contract/usage-rules").statusCode()).isEqualTo(201);
 
         Response history = given().cookies(helena).get("/api/contract/versions");
@@ -218,7 +219,7 @@ class UsageRulesIT {
         assertThat(Instant.parse(history.jsonPath().getString("[0].publishedAt")))
                 .isEqualTo(Instant.parse("2026-11-22T14:15:00Z"));
         assertThat(history.jsonPath().getList("[0].changes.field", String.class))
-                .containsExactly("maxDurationMinutes", "adultAge");
+                .containsExactly("maxDurationMinutes", "adultAge", "returnDeadline", "roundTripSpeedKmh");
         assertThat(history.jsonPath().getString("[2].changes[0].field")).isEqualTo("maxDurationMinutes");
         assertThat(history.jsonPath().getString("[2].changes[0].previousValue")).isEqualTo("240");
         assertThat(history.jsonPath().getString("[2].changes[0].newValue")).isEqualTo("180");

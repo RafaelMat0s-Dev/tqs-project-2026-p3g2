@@ -60,6 +60,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 e SCRUM-337 (interface) | [Operador](operador.md#ciclo-de-vida-das-bicicletas), [Técnica](tecnica.md) |
 | US-E5-02 Alerta de choque | SCRUM-45 | [Painel da frota](painel-frota.md#alertas-de-choque) |
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
+| US-E7-02 Pontos de interesse com ida e volta, e hora-limite | SCRUM-38 | [Hóspede](hospede.md#destino-sem-hub-ida-e-volta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 | US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
 | US-E10-02 Atribuir bilhete a um técnico | SCRUM-36 | [Operador](operador.md#atribuir-um-bilhete-a-um-técnico), [Técnica](tecnica.md#os-meus-bilhetes) |
@@ -71,9 +72,13 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Termo | Significado |
 | :- | :- |
 | Hub | Local onde as bicicletas ficam guardadas, por exemplo «Hotel Alvina Mar», «Praia da Ribeira» ou «São Brás» |
+| Ponto de interesse | Destino de passeio sem docas, por exemplo o «Miradouro da Costa Norte»: a bicicleta não pode ficar lá e tem de voltar a um hub |
 | Caução | Valor de garantia definido no contrato (regra BR9). A pré-autorização e a libertação ainda não estão implementadas; chegam com a US-E6-02 e a US-E9-01 |
+| Hora-limite de regresso | Hora do contrato até à qual a bicicleta tem de voltar de um ponto de interesse; vale a da versão do contrato em que a reserva foi feita (regra BR5) |
 | Janela de levantamento | Tempo, a contar do início da reserva, em que o hóspede pode desbloquear a bicicleta; o valor está no contrato (regra BR6) |
 | BR1 | Só se reserva uma bicicleta «Disponível» com a bateria igual ou superior ao mínimo do contrato |
+| BR4 | Para um ponto de interesse sem hub, a carga tem de chegar para a ida, o regresso e a margem do contrato |
+| BR5 | Para um ponto de interesse sem hub, o desbloqueio é recusado se o regresso previsto passar a hora-limite do contrato |
 | BR13 | O código do hóspede vale do check-in até 2 horas depois do check-out |
 | BR14 | Um menor só reserva com a autorização de um adulto da mesma estadia e acima da idade mínima do contrato |
 | BR10 | Uma nova versão do contrato não pode entrar em vigor no passado |

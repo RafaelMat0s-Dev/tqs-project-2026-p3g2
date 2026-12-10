@@ -20,9 +20,30 @@ export function hubName(code: string, hubs: HubOption[] = HUBS): string {
   return hubs.find((hub) => hub.code === code)?.name ?? code;
 }
 
-async function fetchHubs(): Promise<HubOption[]> {
+async function fetchLocations(kind: NetworkLocation["kind"]): Promise<HubOption[]> {
   const locations = await apiFetch<NetworkLocation[]>("/api/locations");
-  return locations.filter((location) => location.kind === "HUB").map(({ code, name }) => ({ code, name }));
+  return locations.filter((location) => location.kind === kind).map(({ code, name }) => ({ code, name }));
+}
+
+function fetchHubs(): Promise<HubOption[]> {
+  return fetchLocations("HUB");
+}
+
+/** Pontos de interesse sem hub (BR4); vazio enquanto a rede não carrega ou se falhar. */
+export function usePointsOfInterest(): HubOption[] {
+  const [points, setPoints] = useState<HubOption[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchLocations("POINT_OF_INTEREST")
+      .then((real) => active && setPoints(real))
+      .catch(() => active && setPoints([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return points;
 }
 
 export function useHubs(): HubOption[] {

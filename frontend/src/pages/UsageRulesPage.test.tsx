@@ -60,6 +60,8 @@ describe("UsageRulesPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Regras de uso e histórico" })).toBeInTheDocument();
     expect(screen.getByLabelText("Idade mínima para reservar (anos)")).toHaveValue(16);
     expect(screen.getByLabelText("Idade adulta (anos)")).toHaveValue(18);
+    expect(screen.getByLabelText("Hora-limite de regresso (HH:mm)")).toHaveValue("18:00");
+    expect(screen.getByLabelText("Velocidade de ida e volta (km/h)")).toHaveValue(15);
 
     const hubsList = within(screen.getByRole("list", { name: "Hubs registados" }));
     expect(hubsList.getByText("Hotel Alvina Mar")).toBeInTheDocument();
@@ -82,14 +84,24 @@ describe("UsageRulesPage", () => {
 
   it("permite à gestora alterar as regras de uso e atualiza o histórico", async () => {
     const user = userEvent.setup();
-    const v2 = { ...CONTRACT_V1, version: 2, maxDurationMinutes: 180 };
+    const v2 = {
+      ...CONTRACT_V1,
+      version: 2,
+      maxDurationMinutes: 180,
+      returnDeadline: "19:00",
+      roundTripSpeedKmh: 20,
+    };
     const historyV2: ContractHistoryEntry[] = [
       {
         version: 2,
         effectiveFrom: "2026-11-10T10:00:00Z",
         publishedAt: "2026-11-10T10:00:00Z",
         author: "helena@marazul.test",
-        changes: [{ field: "maxDurationMinutes", previousValue: "240", newValue: "180" }],
+        changes: [
+          { field: "maxDurationMinutes", previousValue: "240", newValue: "180" },
+          { field: "returnDeadline", previousValue: "18:00", newValue: "19:00" },
+          { field: "roundTripSpeedKmh", previousValue: "15", newValue: "20" },
+        ],
         contract: v2,
       },
       ...HISTORY_V1,
@@ -105,8 +117,14 @@ describe("UsageRulesPage", () => {
     renderAt("/painel/regras");
 
     const durationInput = await screen.findByLabelText("Duração máxima da reserva (min)");
+    const deadlineInput = screen.getByLabelText("Hora-limite de regresso (HH:mm)");
+    const speedInput = screen.getByLabelText("Velocidade de ida e volta (km/h)");
     await user.clear(durationInput);
     await user.type(durationInput, "180");
+    await user.clear(deadlineInput);
+    await user.type(deadlineInput, "19:00");
+    await user.clear(speedInput);
+    await user.type(speedInput, "20");
     await user.click(screen.getByRole("button", { name: "Guardar regras" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -116,12 +134,16 @@ describe("UsageRulesPage", () => {
       maxDurationMinutes: 180,
       minimumAge: 16,
       adultAge: 18,
+      returnDeadline: "19:00",
+      roundTripSpeedKmh: 20,
     });
 
     const historyList = within(screen.getByRole("list", { name: "Versões do contrato" }));
     expect(historyList.getByText("Versão 2")).toBeInTheDocument();
     expect(historyList.getByText(/helena@marazul\.test/)).toBeInTheDocument();
     expect(historyList.getByText(/240 min para 180 min/)).toBeInTheDocument();
+    expect(historyList.getByText(/18:00 para 19:00/)).toBeInTheDocument();
+    expect(historyList.getByText(/15 km\/h para 20 km\/h/)).toBeInTheDocument();
   });
 
   it("valida localmente duração fora de 30-480 (BR11) e idade adulta abaixo da mínima (BR14)", async () => {
@@ -147,6 +169,23 @@ describe("UsageRulesPage", () => {
     await user.click(screen.getByRole("button", { name: "Guardar regras" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("regra BR14");
+
+    await user.clear(adultAgeInput);
+    await user.type(adultAgeInput, "18");
+    const deadlineInput = screen.getByLabelText("Hora-limite de regresso (HH:mm)");
+    await user.clear(deadlineInput);
+    await user.type(deadlineInput, "25:00");
+    await user.click(screen.getByRole("button", { name: "Guardar regras" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("regra BR5");
+
+    await user.clear(deadlineInput);
+    await user.type(deadlineInput, "18:00");
+    const speedInput = screen.getByLabelText("Velocidade de ida e volta (km/h)");
+    await user.clear(speedInput);
+    await user.type(speedInput, "101");
+    await user.click(screen.getByRole("button", { name: "Guardar regras" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("regra BR5");
+
     expect(callTo(fetchMock, "PATCH", "/api/contract/usage-rules")).toBeUndefined();
   });
 

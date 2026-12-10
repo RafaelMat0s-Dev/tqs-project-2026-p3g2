@@ -10,6 +10,7 @@ import pt.marazul.shared.domain.BusinessRuleViolation;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -73,11 +74,19 @@ public class ContractService {
     }
 
     public ContractVersion updateUsageRules(int maxDurationMinutes, int minimumAge, int adultAge, String author) {
+        return updateUsageRules(maxDurationMinutes, minimumAge, adultAge, null, null, author);
+    }
+
+    public ContractVersion updateUsageRules(int maxDurationMinutes, int minimumAge, int adultAge,
+                                            LocalTime returnDeadline, Integer roundTripSpeedKmh, String author) {
         Instant now = clock.instant();
         try {
             ContractHistory currentHistory = history();
             ContractTerms base = currentHistory.versions().getLast().terms();
-            ContractTerms updated = base.withUsageRules(maxDurationMinutes, minimumAge, adultAge);
+            LocalTime resolvedDeadline = returnDeadline == null ? base.returnDeadline() : returnDeadline;
+            int resolvedSpeed = roundTripSpeedKmh == null ? base.roundTripSpeedKmh() : roundTripSpeedKmh;
+            ContractTerms updated = base.withUsageRules(maxDurationMinutes, minimumAge, adultAge,
+                    resolvedDeadline, resolvedSpeed);
             ContractVersion version = currentHistory.publish(updated, nextMillisecond(now), now, author);
             versions.save(version);
             metrics.published();

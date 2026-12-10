@@ -55,6 +55,8 @@ export const CONTRACT_V1 = {
   consumptionHundredthsPerKm: 150,
   consumptionHundredthsPerClimbMeter: 6,
   autonomyMarginTenthsPp: 150,
+  returnDeadline: "18:00",
+  roundTripSpeedKmh: 15,
 };
 
 export function problem(status: number, detail?: string): Response {

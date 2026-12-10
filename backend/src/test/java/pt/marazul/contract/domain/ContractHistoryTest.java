@@ -8,6 +8,7 @@ import pt.marazul.support.ContractFixtures;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -91,9 +92,9 @@ class ContractHistoryTest {
     void diffDetectsChangesAcrossAllContractFields() {
         ContractTerms base = ContractFixtures.v1Terms();
         ContractTerms modified = new ContractTerms(200, 8, 3000, 15, 10, 3000, 5, 25, 75, 30, 20, 180, 15, 19,
-                160, 7, 180);
+                160, 7, 180, LocalTime.of(19, 0), 20);
 
-        assertThat(ContractHistory.diff(base, modified)).hasSize(17);
+        assertThat(ContractHistory.diff(base, modified)).hasSize(19);
         assertThat(ContractHistory.diff(base, base)).isEmpty();
     }
 

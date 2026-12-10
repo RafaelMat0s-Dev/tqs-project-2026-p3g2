@@ -87,4 +87,44 @@ class EligibilityCalculatorTest {
     void theReturnRequirementOf93IsBreachedBelow10Percent(int battery, boolean breached) {
         assertThat(EligibilityCalculator.isBreached(battery, 93)).isEqualTo(breached);
     }
+
+    @ParameterizedTest(name = "ida {0} + regresso {1} + margem {2} exige {3} %")
+    @CsvSource({
+            "339, 93, 150, 59",
+            "340, 110, 150, 60",
+            "341, 110, 150, 61",
+            "0, 0, 150, 15",
+            "339, 0, 150, 49"
+    })
+    void roundTripRequiresTheCeilingOfOutboundPlusReturnPlusMargin(int outbound, int back, int margin, int expected) {
+        assertThat(EligibilityCalculator.requiredRoundTripPercentage(outbound, back, margin)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "Miradouro (33,9 + 9,3 + 15 = 58,2 pp) com {0} %: {1}")
+    @CsvSource({"57, false", "58, false", "59, true", "60, true"})
+    void boundaryAt58And59PercentForTheMiradouroRoundTrip(int battery, boolean expected) {
+        assertThat(EligibilityCalculator.isEligibleForRoundTrip(battery, 339, 93, 150)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "ida e volta de 60,0 pp com {0} %: {1}")
+    @CsvSource({"59, false", "60, true"})
+    void roundTripExactIntegerLimitAcceptsEqual(int battery, boolean expected) {
+        assertThat(EligibilityCalculator.isEligibleForRoundTrip(battery, 340, 110, 150)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "ida {0}, regresso {1}, margem {2}")
+    @CsvSource({"-1, 93, 150", "339, -1, 150", "339, 93, -1"})
+    void roundTripRejectsNegativeValues(int outbound, int back, int margin) {
+        assertThatThrownBy(() -> EligibilityCalculator.requiredRoundTripPercentage(outbound, back, margin))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> EligibilityCalculator.isEligibleForRoundTrip(59, outbound, back, margin))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest(name = "bateria {0} %")
+    @CsvSource({"-1", "101"})
+    void roundTripBatteryOutsideZeroToHundredIsRejected(int battery) {
+        assertThatThrownBy(() -> EligibilityCalculator.isEligibleForRoundTrip(battery, 339, 93, 150))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

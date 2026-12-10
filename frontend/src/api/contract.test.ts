@@ -25,11 +25,23 @@ describe("contract usage rules api", () => {
   });
 
   it("updateUsageRules faz PATCH a /api/contract/usage-rules", async () => {
-    const updated = { ...CONTRACT_V1, version: 2, maxDurationMinutes: 180 };
+    const updated = {
+      ...CONTRACT_V1,
+      version: 2,
+      maxDurationMinutes: 180,
+      returnDeadline: "19:00",
+      roundTripSpeedKmh: 20,
+    };
     const fetchMock = stubApi(() => Response.json(updated));
 
     await expect(
-      updateUsageRules({ maxDurationMinutes: 180, minimumAge: 16, adultAge: 18 }),
+      updateUsageRules({
+        maxDurationMinutes: 180,
+        minimumAge: 16,
+        adultAge: 18,
+        returnDeadline: "19:00",
+        roundTripSpeedKmh: 20,
+      }),
     ).resolves.toEqual(updated);
     const patchCall = apiCalls(fetchMock).find(([url]) => url === "/api/contract/usage-rules");
     expect(patchCall?.[1]?.method).toBe("PATCH");
@@ -37,6 +49,8 @@ describe("contract usage rules api", () => {
       maxDurationMinutes: 180,
       minimumAge: 16,
       adultAge: 18,
+      returnDeadline: "19:00",
+      roundTripSpeedKmh: 20,
     });
   });
 

@@ -20,6 +20,7 @@ import pt.marazul.contract.domain.ContractTerms;
 import pt.marazul.contract.domain.ContractVersion;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -73,13 +74,16 @@ public class ContractController {
                                          Authentication authentication) {
         String author = authentication == null ? null : authentication.getName();
         return ContractView.from(service.updateUsageRules(
-                request.maxDurationMinutes(), request.minimumAge(), request.adultAge(), author));
+                request.maxDurationMinutes(), request.minimumAge(), request.adultAge(),
+                request.returnDeadline(), request.roundTripSpeedKmh(), author));
     }
 
     public record UpdateUsageRulesRequest(
             @NotNull Integer maxDurationMinutes,
             @NotNull Integer minimumAge,
-            @NotNull Integer adultAge) {
+            @NotNull Integer adultAge,
+            LocalTime returnDeadline,
+            Integer roundTripSpeedKmh) {
     }
 
     public record PublishContractRequest(
@@ -100,13 +104,16 @@ public class ContractController {
             @NotNull Integer adultAge,
             @NotNull Integer consumptionHundredthsPerKm,
             @NotNull Integer consumptionHundredthsPerClimbMeter,
-            @NotNull Integer autonomyMarginTenthsPp) {
+            @NotNull Integer autonomyMarginTenthsPp,
+            @NotNull LocalTime returnDeadline,
+            @NotNull Integer roundTripSpeedKmh) {
 
         ContractTerms toTerms() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaNormalHours, slaPlannedHours,
                     minimumBatteryPercentage, pickupWindowMinutes, maxDurationMinutes, minimumAge, adultAge,
-                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp);
+                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp,
+                    returnDeadline, roundTripSpeedKmh);
         }
     }
 }

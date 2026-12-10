@@ -45,6 +45,8 @@ const FIELD_LABELS: Record<string, { label: string; format: (value: string) => s
     format: (v) => v,
   },
   autonomyMarginTenthsPp: { label: "Margem de autonomia (décimos de pp)", format: (v) => v },
+  returnDeadline: { label: "Hora-limite de regresso", format: (v) => v },
+  roundTripSpeedKmh: { label: "Velocidade de ida e volta", format: (v) => `${v} km/h` },
 };
 
 function parseWholeNumber(text: string): number | undefined {
@@ -80,6 +82,8 @@ export function UsageRulesPage() {
   const [maxDuration, setMaxDuration] = useState("");
   const [minimumAge, setMinimumAge] = useState("");
   const [adultAge, setAdultAge] = useState("");
+  const [returnDeadline, setReturnDeadline] = useState("");
+  const [roundTripSpeed, setRoundTripSpeed] = useState("");
   const [hubDocks, setHubDocks] = useState<Record<string, string>>({});
   const [rulesNotice, setRulesNotice] = useState<Notice | null>(null);
   const [hubsNotice, setHubsNotice] = useState<Notice | null>(null);
@@ -97,6 +101,8 @@ export function UsageRulesPage() {
         setMaxDuration(String(contract.maxDurationMinutes));
         setMinimumAge(String(contract.minimumAge));
         setAdultAge(String(contract.adultAge));
+        setReturnDeadline(contract.returnDeadline ?? "18:00");
+        setRoundTripSpeed(String(contract.roundTripSpeedKmh ?? 15));
         setVersions(history);
         setHubs(onlyHubs);
         setHubDocks(Object.fromEntries(onlyHubs.map((hub) => [hub.code, String(hub.docks)])));
@@ -137,6 +143,22 @@ export function UsageRulesPage() {
       });
       return;
     }
+    const trimmedDeadline = returnDeadline.trim();
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trimmedDeadline)) {
+      setRulesNotice({
+        kind: "error",
+        text: "Indique a hora-limite de regresso no formato HH:MM (regra BR5).",
+      });
+      return;
+    }
+    const parsedSpeed = parseWholeNumber(roundTripSpeed);
+    if (parsedSpeed === undefined || parsedSpeed < 1 || parsedSpeed > 100) {
+      setRulesNotice({
+        kind: "error",
+        text: "A velocidade de ida e volta tem de estar entre 1 e 100 km/h (regra BR5).",
+      });
+      return;
+    }
 
     setSavingRules(true);
     setRulesNotice(null);
@@ -145,12 +167,16 @@ export function UsageRulesPage() {
         maxDurationMinutes: parsedDuration,
         minimumAge: parsedMinAge,
         adultAge: parsedAdultAge,
+        returnDeadline: trimmedDeadline,
+        roundTripSpeedKmh: parsedSpeed,
       });
       const history = await getContractVersions();
       setVersions(history);
       setMaxDuration(String(published.maxDurationMinutes));
       setMinimumAge(String(published.minimumAge));
       setAdultAge(String(published.adultAge));
+      setReturnDeadline(published.returnDeadline ?? trimmedDeadline);
+      setRoundTripSpeed(String(published.roundTripSpeedKmh ?? parsedSpeed));
       setRulesNotice({
         kind: "ok",
         text: `Versão ${published.version} publicada. Só se aplica às reservas criadas depois.`,
@@ -272,6 +298,32 @@ export function UsageRulesPage() {
                   value={adultAge}
                   onChange={(event) => setAdultAge(event.target.value)}
                 />
+              </div>
+              <div className="field">
+                <label htmlFor="regra-hora-limite">Hora-limite de regresso (HH:mm)</label>
+                <input
+                  id="regra-hora-limite"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="18:00"
+                  required
+                  value={returnDeadline}
+                  onChange={(event) => setReturnDeadline(event.target.value)}
+                />
+                <p className="hint">Formato HH:MM (regra BR5).</p>
+              </div>
+              <div className="field">
+                <label htmlFor="regra-velocidade">Velocidade de ida e volta (km/h)</label>
+                <input
+                  id="regra-velocidade"
+                  type="number"
+                  min={1}
+                  max={100}
+                  required
+                  value={roundTripSpeed}
+                  onChange={(event) => setRoundTripSpeed(event.target.value)}
+                />
+                <p className="hint">Intervalo permitido: 1 a 100 km/h (regra BR5).</p>
               </div>
               <div className="form-actions">
                 <button type="submit" disabled={savingRules}>

@@ -91,6 +91,11 @@ describe("UnlockPage", () => {
       { rule: "BR6" },
       "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva.",
     ],
+    [
+      422,
+      { rule: "BR5" },
+      "O regresso previsto passa a hora-limite. Escolha um destino mais perto ou volte noutro dia.",
+    ],
     [403, {}, "Esta reserva pertence a outro hóspede."],
     [404, {}, "Não encontrámos esta reserva, ou ela já foi desbloqueada."],
     [500, {}, "Não foi possível desbloquear a bicicleta. Tente novamente dentro de momentos."],
@@ -106,6 +111,16 @@ describe("UnlockPage", () => {
   it("mostra o texto do servidor quando recusa o desbloqueio antes de a janela abrir", async () => {
     const detail = "A janela de levantamento abre a 01/12 às 15:02. Tente novamente a essa hora.";
     stubUnlock(problemReply(422, { rule: "BR6", detail }));
+    renderUnlock();
+
+    await chooseAndUnlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+  });
+
+  it("mostra a hora do regresso e a hora-limite enviadas pelo servidor quando recusa com a BR5", async () => {
+    const detail = "O regresso previsto às 18:01 passa a hora-limite das 18:00.";
+    stubUnlock(problemReply(422, { rule: "BR5", detail }));
     renderUnlock();
 
     await chooseAndUnlock();

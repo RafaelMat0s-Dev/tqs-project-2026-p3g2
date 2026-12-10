@@ -20,6 +20,8 @@ export interface ContractTerms {
 export interface Contract extends ContractTerms {
   version: number;
   effectiveFrom: string;
+  returnDeadline: string;
+  roundTripSpeedKmh: number;
 }
 
 export const MAX_INTEGER = 2147483647;
@@ -127,6 +129,8 @@ export interface UsageRulesUpdate {
   maxDurationMinutes: number;
   minimumAge: number;
   adultAge: number;
+  returnDeadline?: string;
+  roundTripSpeedKmh?: number;
 }
 
 export function getContractVersions(): Promise<ContractHistoryEntry[]> {

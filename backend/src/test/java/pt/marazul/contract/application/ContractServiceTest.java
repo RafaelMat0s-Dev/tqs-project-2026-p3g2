@@ -11,6 +11,7 @@ import pt.marazul.support.InMemoryContractVersionRepository;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -148,6 +149,15 @@ class ContractServiceTest {
         assertThat(v2.terms().adultAge()).isEqualTo(19);
         assertThat(v2.terms().perMinuteCents()).isEqualTo(5);
         assertThat(service.allVersions()).containsExactly(ContractFixtures.v1(), v2);
+        verify(metrics).published();
+    }
+
+    @Test
+    void updatingUsageRulesCanAlsoChangeReturnDeadlineAndRoundTripSpeed() {
+        ContractVersion v2 = service.updateUsageRules(240, 16, 18, LocalTime.of(19, 30), 20, "helena@marazul.test");
+
+        assertThat(v2.terms().returnDeadline()).isEqualTo(LocalTime.of(19, 30));
+        assertThat(v2.terms().roundTripSpeedKmh()).isEqualTo(20);
         verify(metrics).published();
     }
 
