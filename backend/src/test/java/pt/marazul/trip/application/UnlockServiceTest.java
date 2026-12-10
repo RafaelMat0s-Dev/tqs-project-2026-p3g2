@@ -1,6 +1,7 @@
 package pt.marazul.trip.application;
 
 import org.junit.jupiter.api.Test;
+import pt.marazul.shared.domain.BusinessRuleViolation;
 import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.domain.TripRuleViolation;
 import pt.marazul.trip.infrastructure.InMemoryTripRepository;
@@ -9,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -27,6 +29,9 @@ class UnlockServiceTest {
     private static final String BEACH = "praia-da-ribeira";
     private static final FleetVehiclePort BIKE_B17 = vehicleId -> Optional.of(new FleetVehiclePort.TripVehicle("B-17", HUB));
     private static final DestinationPort KNOWN = Set.of(VIEWPOINT, BEACH)::contains;
+    private static final ReturnDeadlinePort DEADLINES = version -> version == 2
+            ? new ReturnDeadlinePort.Terms(LocalTime.of(19, 0), 12)
+            : new ReturnDeadlinePort.Terms(LocalTime.of(18, 0), 15);
 
     private final FakeReservationPort reservations = new FakeReservationPort();
     private final InMemoryTripRepository trips = new InMemoryTripRepository();
@@ -37,7 +42,7 @@ class UnlockServiceTest {
 
     private UnlockService serviceAt(String instant, FakeAutonomyPort autonomy) {
         return new UnlockService(reservations, () -> Duration.ofMinutes(15), trips, BIKE_B17, KNOWN, autonomy,
-                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+                DEADLINES, Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
     }
 
     @Test
@@ -72,7 +77,7 @@ class UnlockServiceTest {
                         saved.add(trip);
                         return super.save(trip);
                     }
-                }, BIKE_B17, KNOWN, new FakeAutonomyPort(null),
+                }, BIKE_B17, KNOWN, new FakeAutonomyPort(null), DEADLINES,
                 Clock.fixed(Instant.parse("2026-12-01T15:01:59Z"), ZoneId.of("Europe/Lisbon")));
 
         assertThatThrownBy(() -> service.unlock(id, "marta", null))
@@ -175,10 +180,57 @@ class UnlockServiceTest {
     void aReservationWhoseBikeIsMissingFromTheFleetIsNotUnlocked() {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
         UnlockService service = new UnlockService(reservations, () -> Duration.ofMinutes(15), trips,
-                vehicleId -> Optional.empty(), KNOWN, new FakeAutonomyPort(null),
+                vehicleId -> Optional.empty(), KNOWN, new FakeAutonomyPort(null), DEADLINES,
                 Clock.fixed(Instant.parse("2026-12-01T15:05:00Z"), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> service.unlock(id, "marta", null)).isInstanceOf(IllegalStateException.class);
         assertThat(reservations.unlocked).isEmpty();
+    }
+
+    @Test
+    void aPointOfInterestChecksTheDeadlineOfTheContractVersionOfTheReservation() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED, 2);
+        FakeAutonomyPort autonomy = new FakeAutonomyPort(new BigDecimal("24.3"));
+        UnlockService service = new UnlockService(reservations, () -> Duration.ofMinutes(15), trips, BIKE_B17, KNOWN,
+                autonomy, DEADLINES, Clock.fixed(Instant.parse("2026-12-01T15:05:00Z"), ZoneId.of("Europe/Lisbon")));
+
+        service.unlock(id, "marta", VIEWPOINT);
+
+        assertThat(autonomy.deadlineChecks).containsExactly(
+                HUB + ">" + VIEWPOINT + " 2026-12-01T15:05:00Z 19:00 12 km/h Europe/Lisbon");
+    }
+
+    @Test
+    void aReservationOfTheFirstContractUsesTheDeadlineAt18h00AndTheSpeedAt15() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED, 1);
+        FakeAutonomyPort autonomy = new FakeAutonomyPort(null);
+
+        serviceAt("2026-12-01T15:05:00Z", autonomy).unlock(id, "marta", VIEWPOINT);
+
+        assertThat(autonomy.deadlineChecks).containsExactly(
+                HUB + ">" + VIEWPOINT + " 2026-12-01T15:05:00Z 18:00 15 km/h Z");
+    }
+
+    @Test
+    void aReturnPastTheDeadlineRefusesTheUnlockWithBr5AndKeepsTheReservation() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+        FakeAutonomyPort autonomy = new FakeAutonomyPort(new BigDecimal("24.3")).refusingTheDeadline();
+
+        assertThatThrownBy(() -> serviceAt("2026-12-01T15:05:00Z", autonomy).unlock(id, "marta", VIEWPOINT))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, e -> assertThat(e.rule()).isEqualTo("BR5"));
+        assertThat(reservations.unlocked).isEmpty();
+        assertThat(reservations.expired).isEmpty();
+        assertThat(trips.findLatestOfVehicle("B-17")).isEmpty();
+    }
+
+    @Test
+    void withoutADestinationTheDeadlineIsNotChecked() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+        FakeAutonomyPort autonomy = new FakeAutonomyPort(null).refusingTheDeadline();
+
+        Trip trip = serviceAt("2026-12-01T15:05:00Z", autonomy).unlock(id, "marta", null);
+
+        assertThat(trip.reservationId()).isEqualTo(id);
+        assertThat(autonomy.deadlineChecks).isEmpty();
     }
 }
