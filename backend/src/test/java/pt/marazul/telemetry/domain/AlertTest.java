@@ -1,6 +1,7 @@
 package pt.marazul.telemetry.domain;
 
 import org.junit.jupiter.api.Test;
+import pt.marazul.shared.domain.BusinessRuleConflict;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -47,7 +48,8 @@ class AlertTest {
         var acknowledged = open().acknowledge("Rui", ACKNOWLEDGED);
 
         assertThatThrownBy(() -> acknowledged.acknowledge("Duarte", ACKNOWLEDGED.plusSeconds(60)))
-                .isInstanceOf(AlertAlreadyAcknowledged.class);
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
+                        error -> assertThat(error.rule()).isEqualTo("ALERT_ACKNOWLEDGED"));
         assertThat(acknowledged.acknowledgedBy()).isEqualTo("Rui");
         assertThat(acknowledged.acknowledgedAt()).isEqualTo(ACKNOWLEDGED);
     }

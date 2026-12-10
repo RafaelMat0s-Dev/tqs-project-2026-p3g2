@@ -1,7 +1,7 @@
 package pt.marazul.telemetry.application;
 
+import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.telemetry.domain.Alert;
-import pt.marazul.telemetry.domain.AlertAlreadyAcknowledged;
 import pt.marazul.telemetry.domain.TelemetryReading;
 
 import java.time.Clock;
@@ -32,7 +32,7 @@ public class AlertService {
         var alert = repository.findById(id).orElseThrow(() -> new AlertNotFound("Alerta não encontrado."));
         var acknowledged = alert.acknowledge(by, clock.instant());
         if (!repository.acknowledge(id, by, acknowledged.acknowledgedAt())) {
-            throw new AlertAlreadyAcknowledged("O alerta já foi confirmado.");
+            throw new BusinessRuleConflict(Alert.ACKNOWLEDGED_RULE, Alert.ACKNOWLEDGED_MESSAGE);
         }
         return acknowledged;
     }

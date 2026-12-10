@@ -121,21 +121,23 @@ class AlertControllerTest {
     }
 
     @Test
-    void ackOfAlreadyAcknowledgedAlertIs409ProblemDetailWithoutRule() throws Exception {
+    void ackOfAlreadyAcknowledgedAlertIs409ProblemDetailWithRule() throws Exception {
         when(alerts.findById(ID)).thenReturn(Optional.of(open().acknowledge("duarte@marazul.test", DETECTED)));
 
         mvc.perform(patch("/api/alerts/" + ID + "/ack").with(csrf())).andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.rule").doesNotExist());
+                .andExpect(jsonPath("$.rule").value("ALERT_ACKNOWLEDGED"))
+                .andExpect(jsonPath("$.detail").value("O alerta já foi confirmado."));
     }
 
     @Test
-    void ackLostRaceIs409() throws Exception {
+    void ackLostRaceIs409WithRule() throws Exception {
         when(alerts.findById(ID)).thenReturn(Optional.of(open()));
         when(alerts.acknowledge(any(), any(), any())).thenReturn(false);
 
-        mvc.perform(patch("/api/alerts/" + ID + "/ack").with(csrf())).andExpect(status().isConflict());
+        mvc.perform(patch("/api/alerts/" + ID + "/ack").with(csrf())).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.rule").value("ALERT_ACKNOWLEDGED"));
     }
 
     @Test
