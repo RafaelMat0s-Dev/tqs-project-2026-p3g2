@@ -182,7 +182,7 @@ class BookingReservationFacadeTest {
 
         assertThat(facade.find(reservationId)).hasValueSatisfying(view -> {
             assertThat(view.state()).isEqualTo(ReservationView.State.COMPLETED);
-            assertThat(view.contractVersion()).isEqualTo(1);
+            assertThat(view.contractVersion()).isEqualTo(3);
         });
         assertThat(service.mine("marta")).isEmpty();
         verify(deposit, never()).release(any());
