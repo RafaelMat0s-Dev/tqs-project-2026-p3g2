@@ -70,7 +70,7 @@ class ContractControllerTest {
                 + "\"surchargePerMinuteCents\":10,\"surchargeToleranceMinutes\":5,\"surchargeCapCents\":2500,"
                 + "\"slaCriticalHours\":4,\"slaNormalHours\":24,\"slaPlannedHours\":72,"
                 + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"maxDurationMinutes\":240,\"minimumAge\":16,\"adultAge\":18,"
-            + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150}";
+            + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,\"autonomyMarginTenthsPp\":150,\"returnDeadline\":\"18:00\",\"roundTripSpeedKmh\":15}";
         return field == null ? json : json.replaceAll("\"" + field + "\":-?\\d+", "\"" + field + "\":" + value);
     }
 
@@ -100,7 +100,9 @@ class ContractControllerTest {
                 .andExpect(jsonPath("$.adultAge").value(18))
                 .andExpect(jsonPath("$.consumptionHundredthsPerKm").value(150))
                 .andExpect(jsonPath("$.consumptionHundredthsPerClimbMeter").value(6))
-                .andExpect(jsonPath("$.autonomyMarginTenthsPp").value(150));
+                .andExpect(jsonPath("$.autonomyMarginTenthsPp").value(150))
+                .andExpect(jsonPath("$.returnDeadline").value("18:00"))
+                .andExpect(jsonPath("$.roundTripSpeedKmh").value(15));
     }
 
     @ParameterizedTest
@@ -206,7 +208,9 @@ class ContractControllerTest {
             "consumptionHundredthsPerKm, -1, BR2",
             "consumptionHundredthsPerClimbMeter, -1, BR2",
             "autonomyMarginTenthsPp, -1, BR3",
-            "autonomyMarginTenthsPp, 1001, BR3"})
+            "autonomyMarginTenthsPp, 1001, BR3",
+            "roundTripSpeedKmh, 0, BR5",
+            "roundTripSpeedKmh, 101, BR5"})
     @WithMockUser(roles = "ADMINISTRATOR")
     void invalidValuesAreProblemDetailsWithTheRule(String field, int value, String rule) throws Exception {
         mvc.perform(publish(body(field, value)))
@@ -236,10 +240,24 @@ class ContractControllerTest {
 
     @ParameterizedTest(name = "pedido sem {0} dá 400")
     @ValueSource(strings = {"minimumAge", "adultAge", "consumptionHundredthsPerKm", "consumptionHundredthsPerClimbMeter",
-            "autonomyMarginTenthsPp"})
+            "autonomyMarginTenthsPp", "roundTripSpeedKmh"})
     @WithMockUser(roles = "ADMINISTRATOR")
     void theAgesAreRequired(String field) throws Exception {
         mvc.perform(publish(body(null, 0).replaceAll(",\"" + field + "\":\\d+", "")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMINISTRATOR")
+    void theReturnDeadlineIsRequired() throws Exception {
+        mvc.perform(publish(body(null, 0).replace(",\"returnDeadline\":\"18:00\"", "")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMINISTRATOR")
+    void aReturnDeadlineThatIsNotAnHourIs400() throws Exception {
+        mvc.perform(publish(body(null, 0).replace("\"returnDeadline\":\"18:00\"", "\"returnDeadline\":\"25:00\"")))
                 .andExpect(status().isBadRequest());
     }
 
