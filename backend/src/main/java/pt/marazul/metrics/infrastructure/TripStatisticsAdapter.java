@@ -6,11 +6,14 @@ import pt.marazul.trip.api.TripStatistics;
 import java.time.Instant;
 
 public class TripStatisticsAdapter implements TripUsagePort {
+    private final TripStatistics statistics;
+
     public TripStatisticsAdapter(TripStatistics statistics) {
+        this.statistics = statistics;
     }
 
     @Override
     public long startedBetween(Instant fromInclusive, Instant toExclusive) {
-        throw new UnsupportedOperationException();
+        return statistics.startedBetween(fromInclusive, toExclusive);
     }
 }
