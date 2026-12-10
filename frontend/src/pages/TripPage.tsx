@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
 import { getTrip, type Trip } from "../api/trips";
+import { clearSession } from "../auth/session";
 import "./TripPage.css";
 
 export const TRIP_REFRESH_MS = 2000;
+
+const REFRESH_FAILED = "Não foi possível atualizar a viagem. A tentar de novo…";
 
 type TripState =
   | { kind: "loading" }
@@ -26,6 +29,7 @@ function formatPercent(value: number): string {
 }
 
 function useTrip(tripId: string): TripState {
+  const navigate = useNavigate();
   const [state, setState] = useState<TripState>({ kind: "loading" });
 
   useEffect(() => {
@@ -35,6 +39,12 @@ function useTrip(tripId: string): TripState {
         .then((trip) => active && setState({ kind: "ready", trip, refreshFailed: false }))
         .catch((error: unknown) => {
           if (!active) {
+            return;
+          }
+          if (error instanceof ApiError && error.status === 401) {
+            clearInterval(timer);
+            clearSession();
+            void navigate("/login", { replace: true });
             return;
           }
           if (error instanceof ApiError && error.status === 404) {
@@ -54,7 +64,7 @@ function useTrip(tripId: string): TripState {
       active = false;
       clearInterval(timer);
     };
-  }, [tripId]);
+  }, [tripId, navigate]);
 
   return state;
 }
@@ -83,12 +93,12 @@ function ReturnWarning({ trip, nameOf }: { trip: Trip; nameOf: (code: string) =>
   const hub = nameOf(trip.originHubCode);
   const battery = formatPercent(trip.returnWarning.batteryPercentage);
   return (
-    <div role="alert" className="trip-warning">
+    <div className="trip-warning">
       <h2>Atenção: a carga já não chega para regressar.</h2>
       <p>
         {required === null
-          ? `A bateria está a ${battery} e o regresso a ${hub} precisa de mais carga. Volte agora.`
-          : `A bateria está a ${battery} e o regresso a ${hub} precisa de ${formatPercent(required)} (inclui a margem de segurança). Volte agora.`}
+          ? `A bateria está a ${battery} e o regresso ao hub de origem (${hub}) precisa de mais carga. Volte agora.`
+          : `A bateria está a ${battery} e o regresso ao hub de origem (${hub}) precisa de ${formatPercent(required)} (inclui a margem de segurança). Volte agora.`}
       </p>
     </div>
   );
@@ -98,6 +108,14 @@ export function TripPage() {
   const { tripId = "" } = useParams();
   const state = useTrip(tripId);
   const nameOf = useLocationNames();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const ready = state.kind === "ready";
+
+  useEffect(() => {
+    if (ready) {
+      headingRef.current?.focus();
+    }
+  }, [ready]);
 
   if (state.kind === "loading") {
     return <p role="status">A carregar a viagem…</p>;
@@ -110,20 +128,20 @@ export function TripPage() {
     );
   }
   if (state.kind === "failed") {
-    return <RefreshFailed />;
+    return <p role="status">{REFRESH_FAILED}</p>;
   }
   const { trip, refreshFailed } = state;
   return (
     <div className="trip-page">
-      <h1 className="page-title">Boa viagem!</h1>
+      <h1 className="page-title" tabIndex={-1} ref={headingRef}>
+        Boa viagem!
+      </h1>
       <p className="lead">A sua viagem começou às {timeFormat.format(new Date(trip.startedAt))}.</p>
       {trip.destinationCode !== null && <p>Destino: {nameOf(trip.destinationCode)}</p>}
-      <ReturnWarning trip={trip} nameOf={nameOf} />
-      {refreshFailed && <RefreshFailed />}
+      <div role="alert">
+        <ReturnWarning trip={trip} nameOf={nameOf} />
+      </div>
+      <p role="status">{refreshFailed ? REFRESH_FAILED : ""}</p>
     </div>
   );
-}
-
-function RefreshFailed() {
-  return <p role="status">Não foi possível atualizar a viagem. A tentar de novo…</p>;
 }
