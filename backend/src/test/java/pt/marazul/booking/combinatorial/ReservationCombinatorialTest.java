@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import pt.marazul.autonomy.application.AutonomyService;
+import pt.marazul.autonomy.application.DestinationPort;
 import pt.marazul.autonomy.application.Route;
 import pt.marazul.booking.application.BookingTermsPort.BookingTerms;
 import pt.marazul.booking.application.DepositPort;
@@ -94,7 +95,8 @@ class ReservationCombinatorialTest {
     private final AutonomyService autonomy = new AutonomyService(
             (from, to) -> HUB.equals(from) && ROUTE_DESTINATION.equals(to)
                     ? Optional.of(ROUTE_CONSUMPTION_TENTHS_PP) : Optional.empty(),
-            CONTRACT::autonomyMarginTenthsPp);
+            CONTRACT::autonomyMarginTenthsPp,
+            code -> Optional.of(new DestinationPort.Destination(code, !DESTINATION_WITHOUT_HUB.equals(code))));
     private final DestinationEligibilityPort destinations =
             (hub, destination) -> autonomy.route(hub, destination).map(Route::requiredBatteryPercentage);
     private final GuestEligibility eligibility = new GuestEligibility(directory, () -> AGE_POLICY, CHECKOUT_GRACE);

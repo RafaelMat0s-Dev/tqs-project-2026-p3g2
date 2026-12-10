@@ -6,6 +6,7 @@ import io.restassured.specification.RequestSpecification;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.VehicleRepository;
 import pt.marazul.fleet.api.FleetApi;
@@ -18,11 +19,14 @@ import pt.marazul.network.application.LocationService;
 import pt.marazul.network.application.SegmentService;
 import pt.marazul.network.domain.Location;
 import pt.marazul.network.domain.Segment;
+import pt.marazul.shared.infrastructure.ClockConfiguration;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -31,6 +35,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public final class TripJourneys {
     private static final AtomicInteger ORIGINS = new AtomicInteger();
+    private static final LocalTime LATEST_TIME_OF_DAY = LocalTime.NOON;
+
+    /**
+     * Relógio real, mas recuado para o meio-dia se já passar dessa hora em Lisboa. Uma viagem ao Miradouro demora
+     * 50 minutos de ida e volta e a hora-limite do contrato é às 18h00 (BR5): sem isto, os testes que usam a hora real
+     * falhariam a partir das 17h11. Recuar (e nunca avançar) mantém válidos os tokens emitidos com a hora real.
+     * Importar só nos testes sem relógio de teste próprio, porque é um relógio {@code @Primary}.
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    public static class BeforeTheReturnDeadline {
+        @Bean
+        @Primary
+        Clock beforeTheReturnDeadlineClock() {
+            Clock system = Clock.system(ClockConfiguration.OPERATING_ZONE);
+            ZonedDateTime now = ZonedDateTime.now(system);
+            ZonedDateTime noon = now.with(LATEST_TIME_OF_DAY);
+            return now.isAfter(noon) ? Clock.offset(system, Duration.between(now, noon)) : system;
+        }
+    }
 
     @TestConfiguration(proxyBeanMethods = false)
     public static class Configuration {

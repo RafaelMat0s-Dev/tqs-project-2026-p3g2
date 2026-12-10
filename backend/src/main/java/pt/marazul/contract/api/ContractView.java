@@ -1,10 +1,12 @@
 package pt.marazul.contract.api;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import pt.marazul.contract.domain.ContractTerms;
 import pt.marazul.contract.domain.ContractVersion;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
 
 public record ContractView(
         int version,
@@ -25,7 +27,9 @@ public record ContractView(
         int adultAge,
         int consumptionHundredthsPerKm,
         int consumptionHundredthsPerClimbMeter,
-        int autonomyMarginTenthsPp) {
+        int autonomyMarginTenthsPp,
+        @JsonFormat(pattern = "HH:mm") LocalTime returnDeadline,
+        int roundTripSpeedKmh) {
 
     static ContractView from(ContractVersion version) {
         ContractTerms terms = version.terms();
@@ -35,7 +39,7 @@ public record ContractView(
                 terms.slaNormalHours(), terms.slaPlannedHours(), terms.minimumBatteryPercentage(),
                 terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                 terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(),
-                terms.autonomyMarginTenthsPp());
+                terms.autonomyMarginTenthsPp(), terms.returnDeadline(), terms.roundTripSpeedKmh());
     }
 
     public Duration maxDuration() {

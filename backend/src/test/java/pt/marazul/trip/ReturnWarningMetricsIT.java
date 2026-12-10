@@ -28,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "marazul.trip.expiry-interval=1h")
-@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class})
+@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class,
+        TripJourneys.BeforeTheReturnDeadline.class})
 class ReturnWarningMetricsIT {
     @LocalServerPort
     int port;

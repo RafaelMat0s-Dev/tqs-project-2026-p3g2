@@ -16,6 +16,7 @@ import pt.marazul.contract.application.ContractService;
 import pt.marazul.contract.domain.ContractTerms;
 
 import java.time.Instant;
+import java.time.LocalTime;
 
 @RestController
 @RequestMapping("/api/contract")
@@ -66,13 +67,16 @@ public class ContractController {
             @NotNull Integer adultAge,
             @NotNull Integer consumptionHundredthsPerKm,
             @NotNull Integer consumptionHundredthsPerClimbMeter,
-            @NotNull Integer autonomyMarginTenthsPp) {
+            @NotNull Integer autonomyMarginTenthsPp,
+            @NotNull LocalTime returnDeadline,
+            @NotNull Integer roundTripSpeedKmh) {
 
         ContractTerms toTerms() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaNormalHours, slaPlannedHours,
                     minimumBatteryPercentage, pickupWindowMinutes, maxDurationMinutes, minimumAge, adultAge,
-                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp);
+                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp,
+                    returnDeadline, roundTripSpeedKmh);
         }
     }
 }

@@ -32,6 +32,7 @@ public class GuestLoginSteps {
     private final String origin = "198.51.100." + ORIGINS.incrementAndGet();
     private final String code = "CODE-" + UUID.randomUUID();
     private String token;
+    private UUID guestId;
     private Response last;
 
     public GuestLoginSteps(MutableClock clock, GuestDirectory directory, CodeHasher hasher, ApiSteps api) {
@@ -43,6 +44,11 @@ public class GuestLoginSteps {
 
     public String token() {
         return token;
+    }
+
+    /** Identificador da Marta autenticada por {@link #aMartaEstaAutenticadaComoHospede()}. */
+    public UUID guestId() {
+        return guestId;
     }
 
     @Dado("uma estadia com check-out às {int}h{int} de 1 de dezembro e a hóspede Marta")
@@ -58,7 +64,8 @@ public class GuestLoginSteps {
         Instant now = clock.instant();
         Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(), now.minusSeconds(86400), now.plusSeconds(7 * 86400L));
         directory.save(stay);
-        directory.save(new Guest(UUID.randomUUID(), stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash(code), null, null));
+        guestId = UUID.randomUUID();
+        directory.save(new Guest(guestId, stay.id(), "marta", "Marta", LocalDate.of(1990, 4, 12), hasher.hash(code), null, null));
         Response response = loginWith(code);
         assertThat(response.statusCode()).as(response.asPrettyString()).isEqualTo(200);
         token = response.jsonPath().getString("token");

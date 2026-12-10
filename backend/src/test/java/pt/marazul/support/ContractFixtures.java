@@ -4,6 +4,7 @@ import pt.marazul.contract.domain.ContractTerms;
 import pt.marazul.contract.domain.ContractVersion;
 
 import java.time.Instant;
+import java.time.LocalTime;
 
 public final class ContractFixtures {
     public static final Instant V1_EFFECTIVE_FROM = Instant.parse("1970-01-01T00:00:00Z");
@@ -41,6 +42,8 @@ public final class ContractFixtures {
         private int consumptionHundredthsPerKm = 150;
         private int consumptionHundredthsPerClimbMeter = 6;
         private int autonomyMarginTenthsPp = 150;
+        private LocalTime returnDeadline = LocalTime.of(18, 0);
+        private int roundTripSpeedKmh = 15;
 
         public Builder unlockFeeCents(int value) {
             unlockFeeCents = value;
@@ -127,11 +130,22 @@ public final class ContractFixtures {
             return this;
         }
 
+        public Builder returnDeadline(LocalTime value) {
+            returnDeadline = value;
+            return this;
+        }
+
+        public Builder roundTripSpeedKmh(int value) {
+            roundTripSpeedKmh = value;
+            return this;
+        }
+
         public ContractTerms build() {
             return new ContractTerms(unlockFeeCents, perMinuteCents, depositCents, surchargePerMinuteCents,
                     surchargeToleranceMinutes, surchargeCapCents, slaCriticalHours, slaNormalHours, slaPlannedHours,
                     minimumBatteryPercentage, pickupWindowMinutes, maxDurationMinutes, minimumAge, adultAge,
-                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp);
+                    consumptionHundredthsPerKm, consumptionHundredthsPerClimbMeter, autonomyMarginTenthsPp,
+                    returnDeadline, roundTripSpeedKmh);
         }
     }
 }

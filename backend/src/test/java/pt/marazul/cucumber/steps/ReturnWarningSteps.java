@@ -15,11 +15,14 @@ import pt.marazul.identity.application.CodeHasher;
 import pt.marazul.identity.application.GuestDirectory;
 import pt.marazul.network.application.LocationService;
 import pt.marazul.network.application.SegmentService;
+import pt.marazul.shared.infrastructure.ClockConfiguration;
 import pt.marazul.support.TripJourneys;
 import pt.marazul.telemetry.api.TelemetryReadingReceived;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -30,6 +33,9 @@ import static org.awaitility.Awaitility.await;
 public class ReturnWarningSteps {
     private static final Duration WARNING_DEADLINE = Duration.ofSeconds(5);
     private static final Duration BETWEEN_READINGS = Duration.ofMinutes(1);
+    /** Antes de a Marta entrar e longe da hora-limite das 18h00 (BR5): ida e volta ao Miradouro são 50 minutos. */
+    private static final Instant SCENARIO_START = LocalDate.of(2026, 12, 1).atTime(10, 0)
+            .atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
 
     private final ApiSteps api;
     private final PeriodBookingSteps pedro;
@@ -54,6 +60,7 @@ public class ReturnWarningSteps {
 
     @Dado("que a rede tem o Hotel Alvina Mar, a Praia da Ribeira e o Miradouro da Costa Norte com os seus troços")
     public void aRedeTemOsLocaisEOsTrocos() {
+        clock.set(SCENARIO_START);
         network = journeys.registerNetwork();
     }
 

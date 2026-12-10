@@ -60,7 +60,8 @@ public class ContractSteps {
                 + ",\"minimumAge\":" + base.minimumAge() + ",\"adultAge\":" + base.adultAge()
                 + ",\"consumptionHundredthsPerKm\":" + base.consumptionHundredthsPerKm()
                 + ",\"consumptionHundredthsPerClimbMeter\":" + base.consumptionHundredthsPerClimbMeter()
-                + ",\"autonomyMarginTenthsPp\":" + base.autonomyMarginTenthsPp() + "}";
+                + ",\"autonomyMarginTenthsPp\":" + base.autonomyMarginTenthsPp()
+                + ",\"returnDeadline\":\"" + base.returnDeadline() + "\",\"roundTripSpeedKmh\":" + base.roundTripSpeedKmh() + "}";
         api.envioUmPutPara("/api/contract", body);
         if (api.lastResponse().statusCode() == 201) {
             assertThat(api.lastResponse().jsonPath().getInt("version")).isEqualTo(version);

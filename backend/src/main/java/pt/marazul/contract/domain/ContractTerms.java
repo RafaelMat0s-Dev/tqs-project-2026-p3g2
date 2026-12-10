@@ -3,6 +3,7 @@ package pt.marazul.contract.domain;
 import pt.marazul.shared.domain.BusinessRuleViolation;
 
 import java.time.Duration;
+import java.time.LocalTime;
 
 public record ContractTerms(
         int unlockFeeCents,
@@ -21,7 +22,9 @@ public record ContractTerms(
         int adultAge,
         int consumptionHundredthsPerKm,
         int consumptionHundredthsPerClimbMeter,
-        int autonomyMarginTenthsPp) {
+        int autonomyMarginTenthsPp,
+        LocalTime returnDeadline,
+        int roundTripSpeedKmh) {
 
     public ContractTerms {
         require(unlockFeeCents >= 0, "BR10", "O preço de desbloqueio não pode ser negativo.");
@@ -45,6 +48,9 @@ public record ContractTerms(
                 "O consumo por metro de subida não pode ser negativo.");
         require(autonomyMarginTenthsPp >= 0 && autonomyMarginTenthsPp <= 1000, "BR3",
                 "A margem de autonomia tem de estar entre 0 e 100 pontos percentuais.");
+        require(returnDeadline != null, "BR5", "A hora-limite de regresso é obrigatória.");
+        require(roundTripSpeedKmh >= 1 && roundTripSpeedKmh <= 100, "BR5",
+                "A velocidade de ida e volta tem de estar entre 1 e 100 km/h.");
     }
 
     public Duration maxDuration() {

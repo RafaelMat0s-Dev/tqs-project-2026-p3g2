@@ -32,7 +32,8 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "marazul.trip.expiry-interval=1h")
-@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class})
+@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class,
+        TripJourneys.BeforeTheReturnDeadline.class})
 class ReturnWarningMqttIT {
     private static final Duration SLO = Duration.ofSeconds(5);
 

@@ -41,7 +41,7 @@ class BookingReservationFacadeTest {
     private final InMemoryReservationRepository reservations = new InMemoryReservationRepository();
     private final ReservationService service = new ReservationService(vehicles, reservations,
             deposit, (g, at) -> { },
-            () -> new pt.marazul.booking.application.BookingTermsPort.BookingTerms(25, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(240), 2500, 1),
+            () -> new pt.marazul.booking.application.BookingTermsPort.BookingTerms(25, java.time.Duration.ofMinutes(15), java.time.Duration.ofMinutes(240), 2500, 3),
             new ReservationActivationService(reservations, vehicles, new NoOpBookingMetrics()),
             new NoOpBookingMetrics(), Clock.fixed(NOW, ZoneOffset.UTC));
     private final ReservationFacade facade = new BookingReservationFacade(service);
@@ -73,6 +73,11 @@ class BookingReservationFacadeTest {
             assertThat(view.startsAt()).isEqualTo(start);
             assertThat(view.state()).isEqualTo(ReservationView.State.RESERVED);
         });
+    }
+
+    @Test
+    void theReservationKeepsTheContractVersionInForceWhenItWasCreated() {
+        assertThat(facade.find(reservationId)).map(ReservationView::contractVersion).hasValue(3);
     }
 
     @Test
@@ -177,7 +182,7 @@ class BookingReservationFacadeTest {
 
         assertThat(facade.find(reservationId)).hasValueSatisfying(view -> {
             assertThat(view.state()).isEqualTo(ReservationView.State.COMPLETED);
-            assertThat(view.contractVersion()).isEqualTo(1);
+            assertThat(view.contractVersion()).isEqualTo(3);
         });
         assertThat(service.mine("marta")).isEmpty();
         verify(deposit, never()).release(any());

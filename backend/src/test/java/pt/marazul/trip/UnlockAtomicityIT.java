@@ -30,7 +30,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "marazul.trip.expiry-interval=1h")
-@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class, UnlockAtomicityIT.FailingOnDemand.class})
+@Import({TestcontainersConfiguration.class, TripJourneys.Configuration.class,
+        TripJourneys.BeforeTheReturnDeadline.class, UnlockAtomicityIT.FailingOnDemand.class})
 class UnlockAtomicityIT {
     static final class FailingTripRepository implements TripRepository {
         private final TripRepository delegate;

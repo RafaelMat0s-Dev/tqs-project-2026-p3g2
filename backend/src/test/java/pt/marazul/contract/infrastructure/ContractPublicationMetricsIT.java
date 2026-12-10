@@ -30,7 +30,7 @@ class ContractPublicationMetricsIT {
             + "\"surchargeCapCents\":2500,\"slaCriticalHours\":4,\"slaNormalHours\":24,\"slaPlannedHours\":72,"
             + "\"minimumBatteryPercentage\":25,\"pickupWindowMinutes\":15,\"maxDurationMinutes\":240,\"minimumAge\":16,\"adultAge\":18,"
             + "\"consumptionHundredthsPerKm\":150,\"consumptionHundredthsPerClimbMeter\":6,"
-            + "\"autonomyMarginTenthsPp\":150}";
+            + "\"autonomyMarginTenthsPp\":150,\"returnDeadline\":\"18:00\",\"roundTripSpeedKmh\":15}";
 
     @Autowired
     MockMvc mvc;

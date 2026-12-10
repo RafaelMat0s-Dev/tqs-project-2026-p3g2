@@ -48,6 +48,7 @@ import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.domain.TripFixtures;
 import pt.marazul.trip.infrastructure.BookingReservationAdapter;
 import pt.marazul.trip.infrastructure.ContractPickupWindowAdapter;
+import pt.marazul.trip.infrastructure.ContractReturnDeadlineAdapter;
 import pt.marazul.trip.infrastructure.InMemoryTripRepository;
 import pt.marazul.trip.infrastructure.InMemoryTripReturnRepository;
 
@@ -73,9 +74,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(TripController.class)
 @Import({SecurityConfiguration.class, UnlockService.class, TripService.class, BookingReservationAdapter.class,
-        ContractPickupWindowAdapter.class, InMemoryTripRepository.class, BookingReservationFacade.class,
-        ReservationService.class, ReservationActivationService.class, InMemoryVehicleRepository.class,
-        ReturnService.class, InMemoryTripReturnRepository.class,
+        ContractPickupWindowAdapter.class, ContractReturnDeadlineAdapter.class, InMemoryTripRepository.class,
+        BookingReservationFacade.class, ReservationService.class, ReservationActivationService.class,
+        InMemoryVehicleRepository.class, ReturnService.class, InMemoryTripReturnRepository.class,
         InMemoryReservationRepository.class, FixedContractFacade.class, ContractMinimumBatteryAdapter.class,
         TripControllerTest.FixedTime.class, pt.marazul.support.BookingPortsTestConfig.class})
 class TripControllerTest {
