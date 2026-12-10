@@ -57,7 +57,7 @@ Se o hub escolhido não tiver docas livres, a devolução é recusada e a viagem
 | Situação | O que o ecrã mostra | O que fazer |
 | :- | :- | :- |
 | Há outro hub com docas livres até 1000 m | «O hub Praia da Ribeira não tem docas livres. O hub São Brás, a 650 m, tem docas livres.» e o botão «Devolver em São Brás (a 650 m)» | Leve a bicicleta até esse hub e escolha o botão (ou escolha o hub na lista) |
-| Não há nenhum hub com docas livres até 1000 m | «O hub … não tem docas livres e não há outro hub com docas livres perto. Contacte o operador: …» e a ligação de email do operador | Contacte o operador pelo email indicado |
+| Não há nenhum hub com docas livres até 1000 m | «O hub … não tem docas livres. Não há outro hub com docas livres perto. Contacte o operador: …» e a ligação de email do operador | Contacte o operador pelo email indicado |
 
 - O hub proposto é o mais próximo com docas livres, em linha reta, até ao raio configurado (1000 m na instalação de referência, `ALTERNATIVE_HUB_RADIUS_METERS`). O contacto do operador também é configurado na instalação (`OPERATOR_CONTACT`).
 - Quando duas pessoas devolvem ao mesmo tempo no último lugar livre, só uma devolução é aceite; a outra recebe a recusa com a proposta de outro hub (ou o contacto do operador).
@@ -76,7 +76,7 @@ Se o hub escolhido não tiver docas livres, a devolução é recusada e a viagem
 | «Não foi possível atualizar a viagem. A tentar de novo…» | Falhou uma consulta; o ecrã continua a tentar | Nada a fazer; desaparece quando a ligação voltar |
 | «Não encontrámos esta viagem.» | A viagem não existe | Volte a «As minhas reservas» |
 | «O hub … não tem docas livres. O hub …, a … m, tem docas livres.» | O hub está cheio (BR12) e há outro perto | Escolha «Devolver em …» |
-| «… Contacte o operador: …» | O hub está cheio e não há outro hub com docas livres até 1000 m (BR12) | Contacte o operador pelo email indicado |
+| «… Não há outro hub com docas livres perto. Contacte o operador: …» | O hub está cheio e não há outro hub com docas livres até 1000 m (BR12) | Contacte o operador pelo email indicado |
 | «Esta viagem já foi terminada. Atualize a página para ver o encargo.» | A viagem já tinha sido devolvida | Atualize a página |
 | «Não existe nenhum local com o código ….» | O hub escolhido já não existe | Atualize a página e escolha outro hub |
 | «Não foi possível devolver a bicicleta. Verifique a ligação e tente de novo.» | Falha de ligação | Tente de novo |

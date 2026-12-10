@@ -56,4 +56,18 @@ class TripReturnTest {
                 .isInstanceOfSatisfying(BusinessRuleViolation.class,
                         violation -> assertThat(violation.rule()).isEqualTo(TripReturn.RULE));
     }
+
+    @Test
+    void theDurationCountsWholeSecondsOnTheClockShownToTheGuest() {
+        Instant started = Instant.parse("2026-12-07T10:00:00.100Z");
+
+        TripReturn atThirtyMinutes = TripReturn.of(TRIP, started, "hotel-alvina-mar",
+                Instant.parse("2026-12-07T10:30:00.900Z"), 1, CONTRACT_V1);
+        TripReturn oneSecondLater = TripReturn.of(TRIP, started, "hotel-alvina-mar",
+                Instant.parse("2026-12-07T10:30:01.000Z"), 1, CONTRACT_V1);
+
+        assertThat(atThirtyMinutes.duration()).isEqualTo(Duration.ofMinutes(30));
+        assertThat(atThirtyMinutes.chargeCents()).isEqualTo(250);
+        assertThat(oneSecondLater.chargeCents()).isEqualTo(255);
+    }
 }

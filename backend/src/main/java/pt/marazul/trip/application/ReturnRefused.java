@@ -16,14 +16,19 @@ public class ReturnRefused extends BusinessRuleViolation {
         this.operatorContact = operatorContact;
     }
 
-    public static ReturnRefused withAlternative(String hubName, ReturnHubPort.AlternativeHub alternative) {
-        return new ReturnRefused("O hub " + hubName + " não tem docas livres. O hub " + alternative.name() + ", a "
-                + alternative.distanceMeters() + " m, tem docas livres.", alternative, null);
+    public static ReturnRefused withAlternative(ReturnHubPort.ReturnHub hub, ReturnHubPort.AlternativeHub alternative) {
+        return new ReturnRefused(reason(hub) + " O hub " + alternative.name() + ", a " + alternative.distanceMeters()
+                + " m, tem docas livres.", alternative, null);
     }
 
-    public static ReturnRefused withoutAlternative(String hubName, String operatorContact) {
-        return new ReturnRefused("O hub " + hubName + " não tem docas livres e não há outro hub com docas livres perto. "
-                + "Contacte o operador: " + operatorContact + ".", null, operatorContact);
+    public static ReturnRefused withoutAlternative(ReturnHubPort.ReturnHub hub, String operatorContact) {
+        return new ReturnRefused(reason(hub) + " Não há outro hub com docas livres perto. Contacte o operador: "
+                + operatorContact + ".", null, operatorContact);
+    }
+
+    private static String reason(ReturnHubPort.ReturnHub hub) {
+        return hub.acceptsReturns() ? "O hub " + hub.name() + " não tem docas livres."
+                : hub.name() + " não é um hub e não aceita devoluções.";
     }
 
     public Optional<ReturnHubPort.AlternativeHub> alternative() {

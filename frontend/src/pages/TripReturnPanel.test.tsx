@@ -141,7 +141,7 @@ describe("Devolver a bicicleta", () => {
       [RETURN_ROUTE]: [
         problemReply(422, {
           rule: "BR12",
-          detail: "O hub Praia da Ribeira não tem docas livres e não há outro hub com docas livres perto.",
+          detail: "O hub Praia da Ribeira não tem docas livres. Não há outro hub com docas livres perto.",
           operatorContact: "operacoes@marazul.test",
         }),
       ],
@@ -152,7 +152,7 @@ describe("Devolver a bicicleta", () => {
     await giveBackAt("praia-da-ribeira");
 
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("não há outro hub com docas livres perto");
+    expect(alert).toHaveTextContent("Não há outro hub com docas livres perto.");
     expect(within(alert).getByRole("link", { name: "operacoes@marazul.test" })).toHaveAttribute(
       "href",
       "mailto:operacoes@marazul.test",

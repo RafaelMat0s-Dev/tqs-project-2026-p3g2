@@ -179,7 +179,10 @@ class ReturnServiceTest {
         hubs.add(new ReturnHubPort.ReturnHub("miradouro", "Miradouro da Costa Norte", false, 0));
 
         assertThatThrownBy(() -> serviceAt(Duration.ofMinutes(5)).returnTrip(tripId, "marta", "miradouro"))
-                .isInstanceOfSatisfying(ReturnRefused.class, refused -> assertThat(refused.rule()).isEqualTo("BR12"));
+                .isInstanceOfSatisfying(ReturnRefused.class, refused -> {
+                    assertThat(refused.rule()).isEqualTo("BR12");
+                    assertThat(refused.getMessage()).startsWith("Miradouro da Costa Norte não é um hub e não aceita devoluções.");
+                });
         nothingChanged();
     }
 

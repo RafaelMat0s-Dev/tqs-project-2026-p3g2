@@ -55,8 +55,8 @@ public class ReturnService {
             log.atInfo().addKeyValue("tripId", tripId).addKeyValue("hub", hubCode)
                     .addKeyValue("rule", ReturnRefused.HUB_CAPACITY_RULE).log("Devolução recusada");
             throw hubs.nearestWithFreeDocks(hubCode, policy.alternativeHubRadiusMeters())
-                    .map(alternative -> ReturnRefused.withAlternative(hub.name(), alternative))
-                    .orElseGet(() -> ReturnRefused.withoutAlternative(hub.name(), policy.operatorContact()));
+                    .map(alternative -> ReturnRefused.withAlternative(hub, alternative))
+                    .orElseGet(() -> ReturnRefused.withoutAlternative(hub, policy.operatorContact()));
         }
         int contractVersion = reservation.contractVersion();
         TripReturn tripReturn = TripReturn.of(trip.id(), trip.startedAt(), hub.code(), clock.instant(), contractVersion,
