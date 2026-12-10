@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TripReturnTest {
     private static final UUID TRIP = UUID.randomUUID();
     private static final Instant STARTED = Instant.parse("2026-12-07T10:00:00Z");
-    private static final Fare CONTRACT_V1 = new Fare(100, 5);
+    private static final Fare CONTRACT_V1 = FareTest.CONTRACT_V1;
 
     @Test
     void returningAtAHubAfter30MinutesCosts250Cents() {

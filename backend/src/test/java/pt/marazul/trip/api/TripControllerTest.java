@@ -36,10 +36,12 @@ import pt.marazul.trip.application.ReturnHubPort;
 import pt.marazul.trip.application.ReturnService;
 import pt.marazul.trip.application.ReturnableTripPort;
 import pt.marazul.trip.application.TripEventsPort;
+import pt.marazul.trip.application.TripPaymentPort;
+import pt.marazul.trip.application.TripSettlement;
 import pt.marazul.trip.application.TripService;
 import pt.marazul.trip.application.UnlockService;
 import pt.marazul.trip.application.VehicleReturnPort;
-import pt.marazul.trip.domain.Fare;
+import pt.marazul.trip.domain.FareTest;
 import pt.marazul.trip.domain.ReturnPolicy;
 import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
@@ -107,7 +109,7 @@ class TripControllerTest {
 
         @Bean
         FarePort farePort() {
-            return version -> new Fare(100, 5);
+            return version -> FareTest.CONTRACT_V1;
         }
 
         @Bean
@@ -127,13 +129,34 @@ class TripControllerTest {
         }
 
         @Bean
-        TripEventsPort tripEventsPort() {
-            return (trip, tripReturn) -> { };
+        SettlementTable settlementTable() {
+            return new SettlementTable();
+        }
+
+        @Bean
+        TripEventsPort tripEventsPort(SettlementTable settlements) {
+            return (trip, reservation, tripReturn) -> settlements.settle(tripReturn.tripId(), reservation.depositCents(),
+                    tripReturn.chargeCents());
         }
 
         @Bean
         ReturnPolicy returnPolicy() {
             return new ReturnPolicy(1000, "operacoes@marazul.test");
+        }
+    }
+
+    static class SettlementTable implements TripPaymentPort {
+        private final Map<UUID, TripSettlement> settlements = new ConcurrentHashMap<>();
+
+        void settle(UUID tripId, long depositCents, long chargeCents) {
+            long captured = Math.min(depositCents, chargeCents);
+            settlements.put(tripId, new TripSettlement(depositCents, captured, depositCents - captured,
+                    chargeCents - captured, TripSettlement.Status.CAPTURED));
+        }
+
+        @Override
+        public Optional<TripSettlement> settlementOf(UUID tripId) {
+            return Optional.ofNullable(settlements.get(tripId));
         }
     }
 
@@ -372,11 +395,19 @@ class TripControllerTest {
                 .andExpect(jsonPath("$.chargedMinutes").value(0))
                 .andExpect(jsonPath("$.unlockFeeCents").value(100))
                 .andExpect(jsonPath("$.timeCents").value(0))
-                .andExpect(jsonPath("$.chargeCents").value(100));
+                .andExpect(jsonPath("$.surchargeMinutes").value(0))
+                .andExpect(jsonPath("$.surchargeCents").value(0))
+                .andExpect(jsonPath("$.chargeCents").value(100))
+                .andExpect(jsonPath("$.settlement.depositCents").value(2500))
+                .andExpect(jsonPath("$.settlement.capturedCents").value(100))
+                .andExpect(jsonPath("$.settlement.releasedCents").value(2400))
+                .andExpect(jsonPath("$.settlement.extraCents").value(0))
+                .andExpect(jsonPath("$.settlement.status").value("CAPTURED"));
         mvc.perform(get("/api/trips/{id}", tripId).header(AUTHORIZATION, MARTA_TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tripReturn.hubCode").value("hotel-alvina-mar"))
-                .andExpect(jsonPath("$.tripReturn.chargeCents").value(100));
+                .andExpect(jsonPath("$.tripReturn.chargeCents").value(100))
+                .andExpect(jsonPath("$.tripReturn.settlement.capturedCents").value(100));
     }
 
     @Test

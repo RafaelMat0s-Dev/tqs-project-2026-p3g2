@@ -38,4 +38,26 @@ class SimulatedPaymentGatewayTest {
     void releasingAnUnknownIdDoesNotThrow() {
         assertThatCode(() -> gateway.release("sim_unknown")).doesNotThrowAnyException();
     }
+
+    @Test
+    void capturingAndChargingAnAuthorizedCardDoNotThrow() {
+        String id = gateway.preAuthorize("guest-1", 2500, "tok_visa");
+        assertThatCode(() -> gateway.capture(id, 2500)).doesNotThrowAnyException();
+        assertThatCode(() -> gateway.charge("guest-1", id, 3100)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void theChargeCustomerFailTokenAuthorizesTheDepositButDeclinesTheSeparateCharge() {
+        String id = gateway.preAuthorize("guest-1", 2500, "tok_chargeCustomerFail");
+
+        assertThatCode(() -> gateway.capture(id, 2500)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> gateway.charge("guest-1", id, 3100)).isInstanceOf(PaymentDeclined.class);
+    }
+
+    @Test
+    void capturingANegativeAmountIsRefused() {
+        String id = gateway.preAuthorize("guest-1", 2500, "tok_visa");
+        assertThatThrownBy(() -> gateway.capture(id, -1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> gateway.charge("guest-1", id, 0)).isInstanceOf(IllegalArgumentException.class);
+    }
 }
