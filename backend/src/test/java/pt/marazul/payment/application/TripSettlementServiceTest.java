@@ -79,6 +79,17 @@ class TripSettlementServiceTest {
     }
 
     @Test
+    void aGatewayFailureOnTheSeparateChargeKeepsTheCaptureRecordedAndTheRestPending() {
+        gateway.chargesUnavailable = true;
+
+        GuestCharge charge = service.settle(trip(5600));
+
+        assertThat(charge.status()).isEqualTo(ChargeStatus.PENDING);
+        assertThat(charge.pendingCents()).isEqualTo(3100);
+        assertThat(charges.findByTripId(tripId)).contains(charge);
+    }
+
+    @Test
     void settlingTheSameTripTwiceNeverChargesTwice() {
         GuestCharge first = service.settle(trip(5600));
         int calls = gateway.calls();

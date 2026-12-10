@@ -9,6 +9,7 @@ class FakeGateway implements PaymentGateway {
     final List<String> released = new ArrayList<>();
     final List<Map.Entry<String, Long>> charged = new ArrayList<>();
     boolean declineCharges;
+    boolean chargesUnavailable;
 
     @Override
     public String preAuthorize(String customerRef, long amountCents, String paymentMethod) {
@@ -27,6 +28,9 @@ class FakeGateway implements PaymentGateway {
 
     @Override
     public void charge(String customerRef, String authorizationId, long amountCents) {
+        if (chargesUnavailable) {
+            throw new IllegalStateException("gateway indisponível");
+        }
         if (declineCharges) {
             throw new PaymentDeclined("recusado");
         }

@@ -49,7 +49,7 @@ O valor pendente fica no histórico de encargos do hóspede (pedido `GET /api/ch
 
 | Mensagem | Significado | O que fazer |
 | :- | :- | :- |
-| «A caução ainda está a ser liquidada. Volte a abrir esta página dentro de momentos.» | A devolução foi aceite, mas a liquidação da caução ainda não terminou | Volte a abrir a página da viagem daí a pouco |
+| «A liquidação da caução ainda não está disponível. Volte a abrir esta página dentro de momentos; se a mensagem continuar, contacte o operador.» | A devolução foi aceite, mas a liquidação da caução não terminou (por exemplo, o serviço de pagamentos falhou) | Volte a abrir a página daí a pouco; se continuar, contacte o operador |
 | «A cobrança à parte de … foi recusada. …» | O cartão recusou a cobrança do valor que passa da caução | O valor fica pendente; nada mais a fazer agora |
 
 ## Para programadores e QA

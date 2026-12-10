@@ -169,7 +169,8 @@ function DepositSummary({ settlement }: { settlement: TripSettlement | null }) {
   if (settlement === null) {
     return (
       <p className="trip-deposit-note">
-        A caução ainda está a ser liquidada. Volte a abrir esta página dentro de momentos.
+        A liquidação da caução ainda não está disponível. Volte a abrir esta página dentro de momentos; se a
+        mensagem continuar, contacte o operador.
       </p>
     );
   }

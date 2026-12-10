@@ -317,7 +317,9 @@ describe("Devolver a bicicleta", () => {
     await tick();
 
     expect(
-      screen.getByText("A caução ainda está a ser liquidada. Volte a abrir esta página dentro de momentos."),
+      screen.getByText(
+        "A liquidação da caução ainda não está disponível. Volte a abrir esta página dentro de momentos; se a mensagem continuar, contacte o operador.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Caução pré-autorizada")).not.toBeInTheDocument();
   });

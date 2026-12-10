@@ -57,6 +57,10 @@ public class TripSettlementService {
             log.atWarn().addKeyValue("tripId", trip.tripId()).addKeyValue("pendingCents", extraCents)
                     .log("Cobrança à parte recusada; o valor fica pendente");
             return false;
+        } catch (RuntimeException failure) {
+            log.atError().addKeyValue("tripId", trip.tripId()).addKeyValue("pendingCents", extraCents).setCause(failure)
+                    .log("Cobrança à parte falhou; o valor fica pendente");
+            return false;
         }
     }
 
