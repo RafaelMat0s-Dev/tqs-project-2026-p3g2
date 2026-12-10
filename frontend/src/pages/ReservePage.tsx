@@ -64,6 +64,14 @@ function DirectReserve({ hubId, vehicleId }: { hubId: string; vehicleId: string 
   const hubs = useHubs();
   const redirectIfUnauthorized = useRedirectIfUnauthorized();
   const [load, setLoad] = useState<VehicleLoad>({ kind: "loading" });
+  // A região de estado começa vazia e só recebe o texto depois de montada: há leitores de ecrã
+  // que não anunciam uma região viva inserida já com conteúdo.
+  const [announce, setAnnounce] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAnnounce(true), 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -90,7 +98,7 @@ function DirectReserve({ hubId, vehicleId }: { hubId: string; vehicleId: string 
       <>
         <h1>Reservar bicicleta</h1>
         <p role="status" className="loading">
-          A carregar a bicicleta…
+          {announce ? "A carregar a bicicleta…" : ""}
         </p>
       </>
     );

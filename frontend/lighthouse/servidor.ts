@@ -54,7 +54,12 @@ function scriptDaSessao(): string {
   return `<script>sessionStorage.setItem("marazul.session", ${literal});</script>`;
 }
 
-export function criarServidor(opcoes: { dist: string; rotas: Rota[] }): Server {
+export function criarServidor(opcoes: {
+  dist: string;
+  rotas: Rota[];
+  semResposta?: (linha: string) => void;
+}): Server {
+  const semResposta = opcoes.semResposta ?? console.warn;
   return createServer((pedido, resposta) => {
     const caminho = pedido.url ?? "/";
     const pathname = caminho.split("?")[0];
@@ -63,7 +68,7 @@ export function criarServidor(opcoes: { dist: string; rotas: Rota[] }): Server {
     if (pathname.startsWith("/api/") || pathname.startsWith("/actuator/")) {
       const simulada = respostaSimulada(metodo, caminho, papelDoCookie(pedido.headers.cookie));
       if (simulada === null) {
-        console.warn(`[lighthouse] sem resposta simulada: ${metodo} ${caminho}`);
+        semResposta(`[lighthouse] sem resposta simulada: ${metodo} ${caminho}`);
       }
       const { estado, corpo } = simulada ?? { estado: 404, corpo: { status: 404 } };
       resposta.writeHead(estado, { "content-type": "application/json; charset=utf-8" });
