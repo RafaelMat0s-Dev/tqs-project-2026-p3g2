@@ -3,7 +3,7 @@ import type { Booking, BookingTerms } from "../src/api/bookings.ts";
 import type { Contract } from "../src/api/contract.ts";
 import type { FleetVehicle } from "../src/api/fleet.ts";
 import type { MyStay } from "../src/api/guests.ts";
-import type { TechnicalMetrics } from "../src/api/metrics.ts";
+import type { BusinessMetrics, TechnicalMetrics } from "../src/api/metrics.ts";
 import type { Location } from "../src/api/locations.ts";
 import type { HubRoute } from "../src/api/route.ts";
 import type { StaffAccount, StaffRole } from "../src/api/staff.ts";
@@ -129,6 +129,17 @@ const METRICAS: TechnicalMetrics = {
   telemetryDelayAboveLimit: false,
 };
 
+const INDICADORES: BusinessMetrics = {
+  from: "2026-11-01",
+  to: "2026-11-30",
+  days: 30,
+  uses: 1230,
+  usesPerDay: 41,
+  ticketsClosed: 19,
+  ticketsOnTime: 18,
+  ticketsOnTimePercent: 94.7,
+};
+
 const BICICLETAS_DO_HUB: AvailableVehicle[] = [
   { id: "B-30", code: "B-30", type: "CARGO", batteryPercentage: 90 },
   { id: "B-03", code: "B-03", type: "E_BIKE", batteryPercentage: 80 },
@@ -232,6 +243,7 @@ const RESPOSTAS_GET: Record<string, unknown> = {
   "/api/vehicles/low-battery-threshold": { minimumBatteryPercentage: 25 },
   "/api/contract": CONTRATO,
   "/api/metrics/technical": METRICAS,
+  "/api/metrics/business": INDICADORES,
   "/api/auth/staff": Object.values(CONTAS),
   "/api/hubs/sao-bras/vehicles": BICICLETAS_DO_HUB,
   "/api/hubs/sao-bras/percurso": PERCURSO,
