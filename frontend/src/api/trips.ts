@@ -21,7 +21,7 @@ export interface TripReturn {
   settlement?: TripSettlement | null;
 }
 
-export type SettlementStatus = "CAPTURED" | "CHARGED" | "PENDING";
+export type SettlementStatus = "SETTLING" | "CAPTURED" | "CHARGED" | "PENDING" | "FAILED";
 
 export interface TripSettlement {
   depositCents: number;
@@ -29,6 +29,7 @@ export interface TripSettlement {
   releasedCents: number;
   extraCents: number;
   status: SettlementStatus;
+  retrying: boolean;
 }
 
 export interface ReturnRefusal {

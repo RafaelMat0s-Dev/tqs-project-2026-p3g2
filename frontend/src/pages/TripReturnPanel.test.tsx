@@ -284,6 +284,7 @@ describe("Devolver a bicicleta", () => {
         releasedCents: 0,
         extraCents: 3100,
         status: "PENDING" as const,
+        retrying: false,
       },
     };
     stubRoutes({
@@ -322,5 +323,46 @@ describe("Devolver a bicicleta", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Caução pré-autorizada")).not.toBeInTheDocument();
+  });
+
+  it("uma liquidação que falhou diz que está a ser tentada de novo ou que se deve contactar o operador", async () => {
+    const failed = (retrying: boolean) => ({
+      ...RETURN_AFTER_TEN_HOURS,
+      settlement: {
+        depositCents: 2500,
+        capturedCents: 2500,
+        releasedCents: 0,
+        extraCents: 3100,
+        status: "FAILED" as const,
+        retrying,
+      },
+    });
+    stubRoutes({
+      [TRIP_ROUTE]: [json({ ...TRIP_TO_MIRADOURO, tripReturn: failed(true) })],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    const view = renderTrip();
+    await tick();
+
+    expect(
+      screen.getByText(
+        "A liquidação da caução está a ser tentada de novo automaticamente. A devolução já ficou registada; a caução de 25,00 € ainda não foi capturada nem libertada.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Capturado da caução")).not.toBeInTheDocument();
+    view.unmount();
+
+    stubRoutes({
+      [TRIP_ROUTE]: [json({ ...TRIP_TO_MIRADOURO, tripReturn: failed(false) })],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    renderTrip();
+    await tick();
+
+    expect(
+      screen.getByText(
+        "Não foi possível liquidar a caução automaticamente. A devolução ficou registada; contacte o operador.",
+      ),
+    ).toBeInTheDocument();
   });
 });

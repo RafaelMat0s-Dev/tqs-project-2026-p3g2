@@ -86,6 +86,7 @@ export const RETURN_AT_ALVINA: TripReturn = {
     releasedCents: 2250,
     extraCents: 0,
     status: "CAPTURED",
+    retrying: false,
   },
 };
 
@@ -104,6 +105,7 @@ export const RETURN_AFTER_TEN_HOURS: TripReturn = {
     releasedCents: 0,
     extraCents: 3100,
     status: "CHARGED",
+    retrying: false,
   },
 };
 

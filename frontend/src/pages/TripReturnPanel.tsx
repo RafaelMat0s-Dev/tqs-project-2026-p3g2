@@ -174,6 +174,18 @@ function DepositSummary({ settlement }: { settlement: TripSettlement | null }) {
       </p>
     );
   }
+  if (settlement.status === "SETTLING" || settlement.status === "FAILED") {
+    return (
+      <>
+        <h3>Caução</h3>
+        <p className="trip-deposit-pending">
+          {settlement.retrying
+            ? `A liquidação da caução está a ser tentada de novo automaticamente. A devolução já ficou registada; a caução de ${formatCents(settlement.depositCents)} ainda não foi capturada nem libertada.`
+            : `Não foi possível liquidar a caução automaticamente. A devolução ficou registada; contacte o operador.`}
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <h3>Caução</h3>
