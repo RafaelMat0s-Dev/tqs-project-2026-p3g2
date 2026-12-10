@@ -2,6 +2,7 @@ package pt.marazul.trip.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -17,12 +18,17 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pt.marazul.trip.application.NotTheGuestsReservation;
 import pt.marazul.trip.application.ReservationNotFound;
+import pt.marazul.trip.application.ReturnHubNotFound;
+import pt.marazul.trip.application.ReturnRefused;
+import pt.marazul.trip.application.ReturnService;
+import pt.marazul.trip.application.ReturnTripNotFound;
 import pt.marazul.trip.application.TripNotFound;
 import pt.marazul.trip.application.TripService;
 import pt.marazul.trip.application.UnknownDestination;
 import pt.marazul.trip.application.UnlockService;
 import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
+import pt.marazul.trip.domain.TripReturn;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -36,24 +42,61 @@ public class TripController {
     private static final String ACCESS_DENIED_TYPE = "urn:marazul:erro:acesso-negado";
     private static final String NOT_FOUND_TYPE = "urn:marazul:erro:nao-encontrado";
     private static final String INVALID_REQUEST_TYPE = "urn:marazul:erro:pedido-invalido";
+    private static final String RULE_TYPE = "urn:marazul:erro:regra-de-negocio";
 
     private final UnlockService unlock;
     private final TripService trips;
+    private final ReturnService returns;
 
-    public TripController(UnlockService unlock, TripService trips) {
+    public TripController(UnlockService unlock, TripService trips, ReturnService returns) {
         this.unlock = unlock;
         this.trips = trips;
+        this.returns = returns;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TripResponse unlock(@Valid @RequestBody UnlockRequest request, Authentication authentication) {
-        return TripResponse.from(unlock.unlock(request.reservationId(), authentication.getName(), request.destinationCode()));
+        return TripResponse.from(unlock.unlock(request.reservationId(), authentication.getName(), request.destinationCode()),
+                null);
     }
 
     @GetMapping("/{id}")
     public TripResponse get(@PathVariable UUID id, Authentication authentication) {
-        return TripResponse.from(trips.find(id, authentication.getName()));
+        Trip trip = trips.find(id, authentication.getName());
+        return TripResponse.from(trip, trips.returnOf(trip.id()).orElse(null));
+    }
+
+    @PostMapping("/{id}/return")
+    public TripReturnResponse returnTrip(@PathVariable UUID id, @Valid @RequestBody ReturnRequest request,
+                                         Authentication authentication) {
+        return TripReturnResponse.from(returns.returnTrip(id, authentication.getName(), request.hubCode()));
+    }
+
+    @ExceptionHandler(ReturnTripNotFound.class)
+    ProblemDetail returnTripNotFound(ReturnTripNotFound exception, HttpServletRequest request) {
+        return problem(HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Viagem não encontrada", exception, request);
+    }
+
+    @ExceptionHandler(ReturnHubNotFound.class)
+    ProblemDetail returnHubNotFound(ReturnHubNotFound exception, HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, INVALID_REQUEST_TYPE, "Pedido inválido", exception, request);
+    }
+
+    @ExceptionHandler(ReturnRefused.class)
+    ProblemDetail returnRefused(ReturnRefused exception, HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_ENTITY, RULE_TYPE, "Regra de negócio violada", exception,
+                request);
+        problem.setProperty("rule", exception.rule());
+        exception.alternative().ifPresent(alternative -> {
+            problem.setProperty("alternativeHubCode", alternative.code());
+            problem.setProperty("alternativeHubName", alternative.name());
+            problem.setProperty("alternativeHubDistanceMeters", alternative.distanceMeters());
+        });
+        if (exception.operatorContact() != null) {
+            problem.setProperty("operatorContact", exception.operatorContact());
+        }
+        return problem;
     }
 
     @ExceptionHandler(NotTheGuestsReservation.class)
@@ -85,6 +128,8 @@ public class TripController {
         return problem;
     }
 
+    public record ReturnRequest(@NotBlank @Size(max = MAX_DESTINATION_CODE_LENGTH) String hubCode) { }
+
     public record UnlockRequest(@NotNull UUID reservationId, @Size(max = MAX_DESTINATION_CODE_LENGTH) String destinationCode) { }
 
     public record ReturnWarningResponse(Instant issuedAt, int batteryPercentage) {
@@ -95,11 +140,23 @@ public class TripController {
 
     public record TripResponse(UUID id, UUID reservationId, UUID vehicleId, String vehicleCode, Instant startedAt,
                                String originHubCode, String destinationCode, BigDecimal returnRequiredPercentage,
-                               ReturnWarningResponse returnWarning) {
-        static TripResponse from(Trip trip) {
+                               ReturnWarningResponse returnWarning, TripReturnResponse tripReturn) {
+        static TripResponse from(Trip trip, TripReturn tripReturn) {
             return new TripResponse(trip.id(), trip.reservationId(), trip.vehicleId(), trip.vehicleCode(), trip.startedAt(),
                     trip.originHubCode(), trip.destinationCode(), trip.returnRequiredPercentage(),
-                    ReturnWarningResponse.from(trip.returnWarning()));
+                    ReturnWarningResponse.from(trip.returnWarning()),
+                    tripReturn == null ? null : TripReturnResponse.from(tripReturn));
+        }
+    }
+
+    public record TripReturnResponse(UUID tripId, String hubCode, Instant startedAt, Instant endedAt, long durationSeconds,
+                                     int contractVersion, long chargedMinutes, long unlockFeeCents, long timeCents,
+                                     long chargeCents) {
+        static TripReturnResponse from(TripReturn tripReturn) {
+            return new TripReturnResponse(tripReturn.tripId(), tripReturn.hubCode(), tripReturn.startedAt(),
+                    tripReturn.endedAt(), tripReturn.duration().toSeconds(), tripReturn.contractVersion(),
+                    tripReturn.charge().chargedMinutes(), tripReturn.charge().unlockFeeCents(),
+                    tripReturn.charge().timeCents(), tripReturn.chargeCents());
         }
     }
 }

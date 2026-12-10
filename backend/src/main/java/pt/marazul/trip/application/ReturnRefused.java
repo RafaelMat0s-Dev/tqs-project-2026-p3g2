@@ -4,15 +4,14 @@ import pt.marazul.shared.domain.BusinessRuleViolation;
 
 import java.util.Optional;
 
-/** Devolução recusada pela BR12, com a proposta de hub alternativo ou o contacto do operador. */
 public class ReturnRefused extends BusinessRuleViolation {
-    public static final String RULE = "BR12";
+    public static final String HUB_CAPACITY_RULE = "BR12";
 
     private final transient ReturnHubPort.AlternativeHub alternative;
     private final String operatorContact;
 
     private ReturnRefused(String message, ReturnHubPort.AlternativeHub alternative, String operatorContact) {
-        super(RULE, message);
+        super(HUB_CAPACITY_RULE, message);
         this.alternative = alternative;
         this.operatorContact = operatorContact;
     }

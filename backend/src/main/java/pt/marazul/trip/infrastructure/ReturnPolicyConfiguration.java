@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import pt.marazul.trip.domain.ReturnPolicy;
 
-/** Lê o raio do hub alternativo e o contacto do operador de {@code marazul.trip.returns.*}. */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ReturnPolicyProperties.class)
 class ReturnPolicyConfiguration {

@@ -61,9 +61,7 @@ marazul:
   trip:
     expiry-interval: 30s
     returns:
-      # BR12: até onde se propõe um hub alternativo quando o hub escolhido está cheio
       alternative-hub-radius-meters: ${ALTERNATIVE_HUB_RADIUS_METERS:1000}
-      # Contacto mostrado ao hóspede quando não há hub alternativo (confirmar o contacto real com o PO)
       operator-contact: ${OPERATOR_CONTACT:operacoes@marazul.test}
   gbfs:
     system-id: marazul

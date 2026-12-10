@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.domain.TripFixtures;
 import pt.marazul.trip.infrastructure.InMemoryTripRepository;
+import pt.marazul.trip.infrastructure.InMemoryTripReturnRepository;
 
 import java.util.UUID;
 
@@ -12,7 +13,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TripServiceTest {
     private final InMemoryTripRepository trips = new InMemoryTripRepository();
-    private final TripService service = new TripService(trips);
+    private final InMemoryTripReturnRepository returns = new InMemoryTripReturnRepository();
+    private final TripService service = new TripService(trips, returns);
 
     @Test
     void theGuestWhoStartedTheTripFindsIt() {

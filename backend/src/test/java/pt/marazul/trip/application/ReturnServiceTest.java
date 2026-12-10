@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import pt.marazul.shared.domain.BusinessRuleConflict;
+import pt.marazul.trip.application.ReturnableTripPort.ReturnableTrip;
 import pt.marazul.trip.domain.Fare;
 import pt.marazul.trip.domain.ReturnPolicy;
 import pt.marazul.trip.domain.TripReturn;
@@ -36,16 +37,23 @@ class ReturnServiceTest {
     private final FakeHubs hubs = new FakeHubs();
     private final FakeVehicles vehicles = new FakeVehicles();
     private final FakeEvents events = new FakeEvents();
-    private Fare fare = new Fare(100, 5);
+    private final FakeReservationPort reservations = new FakeReservationPort();
+    private final Map<Integer, Fare> faresByVersion = new HashMap<>(Map.of(1, new Fare(100, 5)));
+    private UUID reservationId;
 
     @BeforeEach
     void martaIsOnATrip() {
-        trips.byId.put(tripId, new ReturnableTripPort.ReturnableTrip(tripId, "marta", vehicleId, STARTED));
+        martaReservedUnderContractVersion(1);
         hubs.add(new ReturnHubPort.ReturnHub(HOTEL, "Hotel Alvina Mar", true, 9));
     }
 
+    private void martaReservedUnderContractVersion(int version) {
+        reservationId = reservations.add("marta", STARTED, ReservationSnapshot.State.CONVERTED, version);
+        trips.byId.put(tripId, new ReturnableTripPort.ReturnableTrip(tripId, reservationId, "marta", vehicleId, STARTED));
+    }
+
     private ReturnService serviceAt(Duration afterStart) {
-        return new ReturnService(trips, returns, hubs, () -> fare, vehicles, events, POLICY,
+        return new ReturnService(trips, returns, reservations, hubs, faresByVersion::get, vehicles, events, POLICY,
                 Clock.fixed(STARTED.plus(afterStart), ZoneId.of("Europe/Lisbon")));
     }
 
@@ -53,6 +61,7 @@ class ReturnServiceTest {
         assertThat(returns.saved).isEmpty();
         assertThat(vehicles.parked).isEmpty();
         assertThat(events.ended).isEmpty();
+        assertThat(reservations.completed).isEmpty();
     }
 
     @Test
@@ -81,10 +90,40 @@ class ReturnServiceTest {
     }
 
     @Test
-    void theFareComesFromTheContractInForce() {
-        fare = new Fare(0, 7);
+    void theFareComesFromTheContractVersionOfTheReservation() {
+        faresByVersion.put(2, new Fare(0, 7));
+        martaReservedUnderContractVersion(2);
 
-        assertThat(serviceAt(Duration.ofMinutes(10)).returnTrip(tripId, "marta", HOTEL).chargeCents()).isEqualTo(70);
+        TripReturn tripReturn = serviceAt(Duration.ofMinutes(10)).returnTrip(tripId, "marta", HOTEL);
+
+        assertThat(tripReturn.chargeCents()).isEqualTo(70);
+        assertThat(tripReturn.contractVersion()).isEqualTo(2);
+    }
+
+    @Test
+    void aVersionPublishedAfterTheReservationDoesNotChangeTheCharge() {
+        faresByVersion.put(2, new Fare(500, 50));
+
+        TripReturn tripReturn = serviceAt(Duration.ofMinutes(30)).returnTrip(tripId, "marta", HOTEL);
+
+        assertThat(tripReturn.chargeCents()).isEqualTo(250);
+        assertThat(tripReturn.contractVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void theReservationIsCompletedSoTheGuestCanReserveAgain() {
+        serviceAt(Duration.ofMinutes(30)).returnTrip(tripId, "marta", HOTEL);
+
+        assertThat(reservations.completed).containsExactly(reservationId);
+    }
+
+    @Test
+    void aTripWithoutItsReservationIsAnInconsistencyAndChangesNothing() {
+        reservations.reservations.clear();
+
+        assertThatThrownBy(() -> serviceAt(Duration.ofMinutes(5)).returnTrip(tripId, "marta", HOTEL))
+                .isInstanceOf(IllegalStateException.class);
+        nothingChanged();
     }
 
     @ParameterizedTest(name = "com {0} docas livres a devolução é aceite: {1}")
@@ -181,7 +220,7 @@ class ReturnServiceTest {
         final Map<UUID, ReturnableTrip> byId = new HashMap<>();
 
         @Override
-        public Optional<ReturnableTrip> find(UUID tripId) {
+        public Optional<ReturnableTrip> lockForReturn(UUID tripId) {
             return Optional.ofNullable(byId.get(tripId));
         }
     }
@@ -192,6 +231,11 @@ class ReturnServiceTest {
         @Override
         public boolean existsFor(UUID tripId) {
             return saved.stream().anyMatch(tripReturn -> tripReturn.tripId().equals(tripId));
+        }
+
+        @Override
+        public Optional<TripReturn> findByTripId(UUID tripId) {
+            return saved.stream().filter(tripReturn -> tripReturn.tripId().equals(tripId)).findFirst();
         }
 
         @Override
@@ -236,7 +280,7 @@ class ReturnServiceTest {
         final List<TripReturn> ended = new ArrayList<>();
 
         @Override
-        public void tripEnded(TripReturn tripReturn) {
+        public void tripEnded(ReturnableTrip trip, TripReturn tripReturn) {
             ended.add(tripReturn);
         }
     }
