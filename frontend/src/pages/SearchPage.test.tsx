@@ -396,8 +396,14 @@ describe("SearchPage", () => {
         await chooseMiradouro();
 
         await screen.findByText(/Até Miradouro da Costa Norte e volta/);
-        expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/percurso?destino=${MIRADOURO}`, expect.anything());
-        expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles?destino=${MIRADOURO}`, expect.anything());
+        expect(fetchMock).toHaveBeenCalledWith(
+          `/api/hubs/${HUB}/percurso?destino=${MIRADOURO}`,
+          expect.anything(),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+          `/api/hubs/${HUB}/vehicles?destino=${MIRADOURO}`,
+          expect.anything(),
+        );
       });
 
       it("diz que a carga é de ida e volta, com o consumo e a carga mínima, anunciado como estado", async () => {
@@ -419,7 +425,9 @@ describe("SearchPage", () => {
         await chooseMiradouro();
 
         expect(await screen.findByText(/Até Miradouro da Costa Norte e volta/)).toBeInTheDocument();
-        expect(screen.getByText("Nenhuma bicicleta tem carga suficiente para este destino.")).toBeInTheDocument();
+        expect(
+          screen.getByText("Nenhuma bicicleta tem carga suficiente para este destino."),
+        ).toBeInTheDocument();
       });
 
       it("um hub como destino continua a contar só a ida", async () => {
