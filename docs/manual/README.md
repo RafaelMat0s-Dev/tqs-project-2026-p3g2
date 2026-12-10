@@ -43,6 +43,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
 | Registar hubs e pontos de interesse e consultar a rede (`/api/hubs`, `/api/points-of-interest`, `/api/locations`) | Operador ou Técnico (registar); staff e hóspede com sessão (consultar) | [Operador](operador.md#hubs-e-pontos-de-interesse), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
+| Pesquisar bicicletas para um ponto de interesse, com ida e volta (`/api/hubs/<hub>/vehicles?destino=…`) | Hóspede com sessão | [Hóspede](hospede.md#destino-sem-hub-ida-e-volta) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
 Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técnico (US-E10-02) e os indicadores do serviço (US-E11-01).
@@ -60,6 +61,7 @@ Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técn
 | US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 e SCRUM-337 (interface) | [Operador](operador.md#ciclo-de-vida-das-bicicletas), [Técnica](tecnica.md) |
 | US-E5-02 Alerta de choque | SCRUM-45 | [Painel da frota](painel-frota.md#alertas-de-choque) |
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
+| US-E7-02 Pontos de interesse com ida e volta (a hora-limite ainda não) | SCRUM-38 | [Hóspede](hospede.md#destino-sem-hub-ida-e-volta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 | US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
 | US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
@@ -72,6 +74,7 @@ Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técn
 | Caução | Valor de garantia definido no contrato (regra BR9). A pré-autorização e a libertação ainda não estão implementadas; chegam com a US-E6-02 e a US-E9-01 |
 | Janela de levantamento | Tempo, a contar do início da reserva, em que o hóspede pode desbloquear a bicicleta; o valor está no contrato (regra BR6) |
 | BR1 | Só se reserva uma bicicleta «Disponível» com a bateria igual ou superior ao mínimo do contrato |
+| BR4 | Para um ponto de interesse sem hub, a carga tem de chegar para a ida, o regresso e a margem do contrato |
 | BR13 | O código do hóspede vale do check-in até 2 horas depois do check-out |
 | BR14 | Um menor só reserva com a autorização de um adulto da mesma estadia e acima da idade mínima do contrato |
 | BR10 | Uma nova versão do contrato não pode entrar em vigor no passado |
