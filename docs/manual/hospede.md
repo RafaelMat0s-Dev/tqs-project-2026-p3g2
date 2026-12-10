@@ -71,6 +71,16 @@ Um ponto de interesse, como o «Miradouro da Costa Norte», não tem docas: a bi
 
 O regresso é mais barato porque é a descer, e a descida não recupera carga. Se a rede não tiver o troço de regresso até ao hub, a lista fica vazia, porque não é possível garantir que a bicicleta volta.
 
+#### Hora-limite de regresso
+
+Ao desbloquear uma bicicleta para um ponto de interesse, a aplicação calcula quanto tempo demora a ida e volta à velocidade do contrato, arredondado para cima ao minuto. Se o regresso previsto passar a hora-limite do contrato, o desbloqueio é recusado (regra BR5). Os destinos com hub não têm hora-limite.
+
+| Percurso desde o «Hotel Alvina Mar» | Ida e volta a 15 km/h | Hora-limite | Desbloqueio |
+| :- | :- | :- | :- |
+| «Miradouro da Costa Norte» (6,2 km para cada lado) | 50 minutos | 18h00 | Às 17h10 é aceite (regressa às 18h00); às 17h11 é recusado |
+
+A hora-limite e a velocidade são as da versão do contrato em vigor quando a reserva foi feita. Se mudarem depois, a reserva já feita continua com os valores antigos; só as reservas novas usam os valores novos.
+
 #### Passos
 
 1. Na página «Bicicletas disponíveis», abra o campo «Destino». Os pontos de interesse aparecem depois dos hubs, com «(sem hub)» a seguir ao nome, por exemplo «Miradouro da Costa Norte (sem hub)».
@@ -139,6 +149,7 @@ A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim d
 | :- | :- | :- |
 | A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva. | Regra BR6: a janela fechou. O número de minutos vem do contrato. | Faça uma nova reserva. |
 | A janela de levantamento abre a dd/MM às HH:mm. Tente novamente a essa hora. | Regra BR6: ainda é cedo. A mensagem vem do servidor e aparece tal como é enviada. | Volte à hora indicada. |
+| O regresso previsto às HH:mm passa a hora-limite das HH:mm. | Regra BR5: com o ponto de interesse escolhido, a bicicleta não volta ao hub antes da hora-limite do contrato. A mensagem vem do servidor. | Escolha um destino mais perto ou um hub, ou volte noutro dia. |
 | Esta reserva pertence a outro hóspede. | A reserva não é sua. | Entre com o seu código ou confirme o endereço. |
 | Não encontrámos esta reserva, ou ela já foi desbloqueada. | A reserva não existe ou já tem viagem. | Confirme o endereço; se já desbloqueou, a viagem está em curso. |
 | O pedido não é válido. Abra de novo a página da sua reserva. | O endereço não tem um identificador válido. | Abra outra vez a ligação da reserva. |
