@@ -80,6 +80,17 @@ public class ChargeSteps {
                 .containsExactly(Map.entry(guestIdOf(name), ReturnSteps.cents(charged)));
     }
 
+    @Então("a caução da/do {word} foi capturada uma só vez por {string}")
+    public void aCaucaoFoiCapturadaUmaSoVez(String name, String amount) {
+        assertThat(payments.captured()).filteredOn(entry -> entry.getKey().equals(authorizationOf(name)))
+                .containsExactly(Map.entry(authorizationOf(name), ReturnSteps.cents(amount)));
+    }
+
+    @Quando("um visitante sem sessão consulta o histórico de encargos")
+    public void umVisitanteSemSessaoConsultaOHistorico() {
+        api.respondWith(given().accept(ContentType.JSON).get("/api/charges"));
+    }
+
     @Dado("que a versão {int} do contrato tem desbloqueio de {string}, {string} por minuto iniciado e caução de {string}")
     public void oTarifarioDoContrato(int version, String unlockFee, String perMinute, String deposit) {
         ContractView terms = contract.version(version).orElseThrow();

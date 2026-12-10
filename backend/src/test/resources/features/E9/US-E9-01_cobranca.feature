@@ -37,6 +37,9 @@ Funcionalidade: Cobrança da viagem
       | minutos | sobretaxa | encargo |
       | 245     | 0,00 €    | 13,25 € |
       | 246     | 0,10 €    | 13,40 € |
+      | 494     | 24,90 €   | 50,60 € |
+      | 495     | 25,00 €   | 50,75 € |
+      | 496     | 25,00 €   | 50,80 € |
       | 600     | 25,00 €   | 56,00 € |
 
   @BR9 @BR10 @BR11
@@ -70,3 +73,17 @@ Funcionalidade: Cobrança da viagem
     E a liquidação da caução do Duarte fica a ser tentada de novo
     Quando o serviço de pagamentos volta e a liquidação é tentada de novo
     Então a viagem do Duarte fica com "25,00 €" capturados da caução e "31,00 €" cobrados à parte, uma só vez
+    E o Duarte não tem nada pendente no histórico de encargos
+
+  @BR9 @BR10
+  Cenário: Devolver duas vezes a mesma viagem é recusado e a caução só é capturada uma vez
+    Dado que a Marta está em viagem há 30 min 00 s
+    Quando a Marta devolve a bicicleta no hub "Hotel Alvina Mar"
+    E a Marta devolve a bicicleta no hub "Hotel Alvina Mar"
+    Então a resposta tem o estado 409
+    E a caução da Marta foi capturada uma só vez por "2,50 €"
+
+  @BR9
+  Cenário: Sem sessão de hóspede o histórico de encargos é recusado
+    Quando um visitante sem sessão consulta o histórico de encargos
+    Então a resposta tem o estado 401
