@@ -162,11 +162,84 @@ describe("ReservePage", () => {
     await waitFor(() => expect(readSession()).toBeNull());
   });
 
-  it("sem estado do router (refresh) volta à lista do hub", async () => {
-    stubBookings(TERMS, () => Response.json(BOOKING, { status: 201 }));
-    renderReserve(false);
+  describe("aberta diretamente (sem estado do router)", () => {
+    const B03 = { id: "B-03", code: "B-03", type: "E_BIKE", batteryPercentage: 80 };
 
-    expect(await screen.findByRole("heading", { name: "Bicicletas disponíveis" })).toBeInTheDocument();
+    function stubDirect(vehicles: () => Response | Promise<Response>) {
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url === "/api/auth/csrf") return Response.json({ headerName: "X-XSRF-TOKEN", token: "tok" });
+        if (url === "/api/bookings/terms") return Response.json(TERMS);
+        if (url === "/api/hubs/sao-bras/vehicles") return vehicles();
+        return Response.json([]);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+
+    function renderDirect() {
+      render(
+        <MemoryRouter initialEntries={["/hubs/sao-bras/bicicletas/B-03/reservar"]}>
+          <App />
+        </MemoryRouter>,
+      );
+    }
+
+    it("aberta diretamente, carrega a bicicleta pelo endereço e mostra o formulário", async () => {
+      let release: (response: Response) => void = () => {};
+      stubDirect(() => new Promise<Response>((resolve) => (release = resolve)));
+      renderDirect();
+
+      // A região de estado existe vazia e recebe o texto logo a seguir, para os leitores de ecrã a anunciarem.
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(await screen.findByText("A carregar a bicicleta…")).toBe(screen.getByRole("status"));
+      expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
+      release(Response.json([{ ...B03, id: "B-30", code: "B-30" }, B03]));
+      expect(await screen.findByRole("heading", { name: "Reservar a B-03" })).toBeInTheDocument();
+      expect(screen.getByText("São Brás")).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Confirmar reserva" })).toBeInTheDocument();
+    });
+
+    it("aberta diretamente, uma bicicleta que já não está disponível mostra a mensagem e o caminho de volta", async () => {
+      stubDirect(() => Response.json([{ ...B03, id: "B-30", code: "B-30" }]));
+      renderDirect();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Esta bicicleta já não está disponível para reservar.",
+      );
+      expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Ver bicicletas disponíveis" })).toHaveAttribute(
+        "href",
+        "/hubs/sao-bras/bicicletas",
+      );
+    });
+
+    it("aberta diretamente, uma falha ao carregar mostra a mensagem", async () => {
+      stubDirect(() => problem(500, {}));
+      renderDirect();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Não foi possível carregar a bicicleta. Tente novamente dentro de momentos.",
+      );
+      expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Ver bicicletas disponíveis" })).toBeInTheDocument();
+    });
+
+    it("aberta diretamente, sem sessão vai para o login", async () => {
+      stubDirect(() => problem(401, {}));
+      renderDirect();
+
+      expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+      await waitFor(() => expect(readSession()).toBeNull());
+    });
+  });
+
+  it("vinda da pesquisa, não volta a pedir a bicicleta", async () => {
+    const fetchMock = stubBookings(TERMS, () => Response.json(BOOKING, { status: 201 }));
+    renderReserve();
+
+    await screen.findByRole("button", { name: "Confirmar reserva" });
+
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/hubs/"))).toHaveLength(0);
   });
 
   it("Voltar regressa à lista do hub sem reservar", async () => {

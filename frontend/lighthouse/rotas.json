@@ -1,0 +1,92 @@
+[
+  {
+    "padrao": "/",
+    "url": "/",
+    "sessao": "nenhuma"
+  },
+  {
+    "padrao": "/entrar",
+    "url": "/entrar",
+    "sessao": "nenhuma"
+  },
+  {
+    "padrao": "/login",
+    "url": "/login",
+    "sessao": "nenhuma"
+  },
+  {
+    "padrao": "/admin/estadias",
+    "url": "/admin/estadias",
+    "sessao": "ADMINISTRATOR"
+  },
+  {
+    "padrao": "/hubs/:hubId/bicicletas",
+    "url": "/hubs/sao-bras/bicicletas",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/hubs/:hubId/bicicletas/:vehicleId/reservar",
+    "url": "/hubs/sao-bras/bicicletas/B-03/reservar",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/hubs/:hubId/bicicletas/:vehicleId/reservar-mais-tarde",
+    "url": "/hubs/sao-bras/bicicletas/B-03/reservar-mais-tarde",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/reservas",
+    "url": "/reservas",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/reservas/:reservationId",
+    "url": "/reservas/r-1",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/reservas/:reservationId/desbloquear",
+    "url": "/reservas/r-1/desbloquear",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/viagens/:tripId",
+    "url": "/viagens/t-1",
+    "sessao": "hospede"
+  },
+  {
+    "padrao": "/painel",
+    "url": "/painel",
+    "sessao": "COORDINATOR"
+  },
+  {
+    "padrao": "/painel/contas",
+    "url": "/painel/contas",
+    "sessao": "ADMINISTRATOR"
+  },
+  {
+    "padrao": "/painel/contrato",
+    "url": "/painel/contrato",
+    "sessao": "COORDINATOR"
+  },
+  {
+    "padrao": "/painel/metricas",
+    "url": "/painel/metricas",
+    "sessao": "CLIENT_MANAGER"
+  },
+  {
+    "padrao": "/painel/frota",
+    "url": "/painel/frota",
+    "sessao": "COORDINATOR"
+  },
+  {
+    "padrao": "/painel/bilhetes",
+    "url": "/painel/bilhetes",
+    "sessao": "COORDINATOR"
+  },
+  {
+    "padrao": "/painel/frota/gestao",
+    "url": "/painel/frota/gestao",
+    "sessao": "COORDINATOR"
+  }
+]
