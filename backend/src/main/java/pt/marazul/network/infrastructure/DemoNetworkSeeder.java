@@ -14,7 +14,7 @@ public class DemoNetworkSeeder implements ApplicationRunner {
     static final List<Location> LOCATIONS = List.of(
             Location.hub("hotel-alvina-mar", "Hotel Alvina Mar", 37.0894, -8.2475, 20),
             Location.hub("praia-da-ribeira", "Praia da Ribeira", 37.0861, -8.2562, 20),
-            Location.hub("sao-bras", "São Brás", 37.1050, -8.2300, 20),
+            Location.hub("sao-bras", "São Brás", 37.09195, -8.2562, 20),
             Location.pointOfInterest("miradouro-costa-norte", "Miradouro da Costa Norte", 37.1300, -8.2900));
 
     // São Brás fica sem troço de propósito: é o exemplo de «não há percurso conhecido».

@@ -8,6 +8,7 @@ import java.util.Optional;
 
 public class InMemoryLocations implements LocationRepository {
     private final List<Location> locations = new ArrayList<>();
+    private final List<String> locked = new ArrayList<>();
 
     @Override
     public synchronized boolean exists(String code) {
@@ -17,6 +18,16 @@ public class InMemoryLocations implements LocationRepository {
     @Override
     public synchronized Optional<Location> findByCode(String code) {
         return locations.stream().filter(location -> location.code().equals(code)).findFirst();
+    }
+
+    @Override
+    public synchronized Optional<Location> lockByCode(String code) {
+        locked.add(code);
+        return findByCode(code);
+    }
+
+    public synchronized List<String> locked() {
+        return List.copyOf(locked);
     }
 
     @Override

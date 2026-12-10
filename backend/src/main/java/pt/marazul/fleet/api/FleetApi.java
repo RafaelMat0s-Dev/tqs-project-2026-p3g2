@@ -47,6 +47,10 @@ public class FleetApi {
         return VehicleView.of(service.endTrip(id));
     }
 
+    public VehicleView endTripAt(UUID id, String hubCode) {
+        return VehicleView.of(service.endTripAt(id, hubCode));
+    }
+
     public VehicleView sendToMaintenance(UUID id) {
         return VehicleView.of(service.sendToMaintenance(id));
     }

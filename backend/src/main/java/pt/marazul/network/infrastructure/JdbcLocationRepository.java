@@ -38,6 +38,11 @@ class JdbcLocationRepository implements LocationRepository {
     }
 
     @Override
+    public Optional<Location> lockByCode(String code) {
+        return jdbc.query(SELECT + "WHERE code = ? FOR UPDATE", JdbcLocationRepository::map, code).stream().findFirst();
+    }
+
+    @Override
     public void save(Location location) {
         try {
             jdbc.update("""
