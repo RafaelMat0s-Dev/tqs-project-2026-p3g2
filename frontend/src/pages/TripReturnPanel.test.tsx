@@ -7,6 +7,7 @@ import {
   ALVINA,
   json,
   problemReply,
+  RETURN_AFTER_TEN_HOURS,
   RETURN_AT_ALVINA,
   RETURN_LOCATIONS,
   SAO_BRAS,
@@ -107,7 +108,13 @@ describe("Devolver a bicicleta", () => {
       .parentElement as HTMLElement;
     expect(charge).toHaveTextContent("Desbloqueio1,00 €");
     expect(charge).toHaveTextContent("Tempo (30 minutos iniciados)1,50 €");
+    expect(charge).toHaveTextContent("Sobretaxa0,00 €");
     expect(charge).toHaveTextContent("Total2,50 €");
+    expect(charge).toHaveTextContent("Caução pré-autorizada25,00 €");
+    expect(charge).toHaveTextContent("Capturado da caução2,50 €");
+    expect(charge).toHaveTextContent("Caução libertada22,50 €");
+    expect(charge).not.toHaveTextContent("Cobrado à parte");
+    expect(charge).not.toHaveTextContent("Pendente");
     expect(returnBodies(fetchMock)).toEqual([{ hubCode: ALVINA.code }]);
     const before = fetchMock.mock.calls.filter(([url]) => url === "/api/trips/t1").length;
 
@@ -248,5 +255,114 @@ describe("Devolver a bicicleta", () => {
 
     expect(filledAlerts()).toHaveLength(0);
     expect(screen.getByRole("option", { name: "Hotel Alvina Mar (6 docas livres)" })).toBeInTheDocument();
+  });
+
+  it("uma viagem de 10 horas mostra a sobretaxa no limite e os 31,00 € cobrados à parte", async () => {
+    stubRoutes({
+      [TRIP_ROUTE]: [json({ ...TRIP_TO_MIRADOURO, tripReturn: RETURN_AFTER_TEN_HOURS })],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    renderTrip();
+    await tick();
+
+    const charge = screen.getByRole("heading", { level: 2, name: "Encargo da viagem" })
+      .parentElement as HTMLElement;
+    expect(charge).toHaveTextContent("Sobretaxa (355 minutos além da duração máxima)25,00 €");
+    expect(charge).toHaveTextContent("Total56,00 €");
+    expect(charge).toHaveTextContent("Capturado da caução25,00 €");
+    expect(charge).toHaveTextContent("Caução libertada0,00 €");
+    expect(charge).toHaveTextContent("Cobrado à parte31,00 €");
+    expect(charge).not.toHaveTextContent("foi recusada");
+  });
+
+  it("uma cobrança à parte recusada fica pendente e a devolução continua registada", async () => {
+    const pending = {
+      ...RETURN_AFTER_TEN_HOURS,
+      settlement: {
+        depositCents: 2500,
+        capturedCents: 2500,
+        releasedCents: 0,
+        extraCents: 3100,
+        status: "PENDING" as const,
+        retrying: false,
+      },
+    };
+    stubRoutes({
+      [TRIP_ROUTE]: [json(TRIP_TO_MIRADOURO)],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+      [RETURN_ROUTE]: [json(pending)],
+    });
+    renderTrip();
+    await tick();
+
+    await giveBackAt(ALVINA.code);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem terminada" })).toBeInTheDocument();
+    const charge = screen.getByRole("heading", { level: 2, name: "Encargo da viagem" })
+      .parentElement as HTMLElement;
+    expect(charge).toHaveTextContent("Pendente31,00 €");
+    expect(charge).not.toHaveTextContent("Cobrado à parte");
+    expect(
+      screen.getByText(
+        "A cobrança à parte de 31,00 € foi recusada. A devolução ficou registada e o valor fica pendente no seu histórico de encargos.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("enquanto a caução não está liquidada avisa que está a ser processada", async () => {
+    stubRoutes({
+      [TRIP_ROUTE]: [json({ ...TRIP_TO_MIRADOURO, tripReturn: { ...RETURN_AT_ALVINA, settlement: null } })],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    renderTrip();
+    await tick();
+
+    expect(
+      screen.getByText(
+        "A liquidação da caução ainda não está disponível. Volte a abrir esta página dentro de momentos; se a mensagem continuar, contacte o operador.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Caução pré-autorizada")).not.toBeInTheDocument();
+  });
+
+  it("uma liquidação que falhou diz que está a ser tentada de novo ou que se deve contactar o operador", async () => {
+    const failed = (retrying: boolean) => ({
+      ...RETURN_AFTER_TEN_HOURS,
+      settlement: {
+        depositCents: 2500,
+        capturedCents: 2500,
+        releasedCents: 0,
+        extraCents: 3100,
+        status: "FAILED" as const,
+        retrying,
+      },
+    });
+    stubRoutes({
+      [TRIP_ROUTE]: [json({ ...TRIP_TO_MIRADOURO, tripReturn: failed(true) })],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    const view = renderTrip();
+    await tick();
+
+    expect(
+      screen.getByText(
+        "A liquidação da caução está a ser tentada de novo automaticamente. A devolução já ficou registada; a caução de 25,00 € ainda não foi capturada nem libertada.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Capturado da caução")).not.toBeInTheDocument();
+    view.unmount();
+
+    stubRoutes({
+      [TRIP_ROUTE]: [json({ ...TRIP_TO_MIRADOURO, tripReturn: failed(false) })],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    renderTrip();
+    await tick();
+
+    expect(
+      screen.getByText(
+        "Não foi possível liquidar a caução automaticamente. A devolução ficou registada; contacte o operador.",
+      ),
+    ).toBeInTheDocument();
   });
 });

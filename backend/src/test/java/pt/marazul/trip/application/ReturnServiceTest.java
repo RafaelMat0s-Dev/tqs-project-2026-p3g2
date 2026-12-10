@@ -7,6 +7,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.trip.application.ReturnableTripPort.ReturnableTrip;
 import pt.marazul.trip.domain.Fare;
+import pt.marazul.trip.domain.FareFixtures;
+import pt.marazul.trip.domain.Surcharge;
 import pt.marazul.trip.domain.ReturnPolicy;
 import pt.marazul.trip.domain.TripReturn;
 
@@ -38,7 +40,7 @@ class ReturnServiceTest {
     private final FakeVehicles vehicles = new FakeVehicles();
     private final FakeEvents events = new FakeEvents();
     private final FakeReservationPort reservations = new FakeReservationPort();
-    private final Map<Integer, Fare> faresByVersion = new HashMap<>(Map.of(1, new Fare(100, 5)));
+    private final Map<Integer, Fare> faresByVersion = new HashMap<>(Map.of(1, FareFixtures.CONTRACT_V1));
     private UUID reservationId;
 
     @BeforeEach
@@ -91,7 +93,7 @@ class ReturnServiceTest {
 
     @Test
     void theFareComesFromTheContractVersionOfTheReservation() {
-        faresByVersion.put(2, new Fare(0, 7));
+        faresByVersion.put(2, new Fare(0, 7, FareFixtures.SURCHARGE_V1));
         martaReservedUnderContractVersion(2);
 
         TripReturn tripReturn = serviceAt(Duration.ofMinutes(10)).returnTrip(tripId, "marta", HOTEL);
@@ -102,12 +104,40 @@ class ReturnServiceTest {
 
     @Test
     void aVersionPublishedAfterTheReservationDoesNotChangeTheCharge() {
-        faresByVersion.put(2, new Fare(500, 50));
+        faresByVersion.put(2, new Fare(500, 50, new Surcharge(180, 0, 100, 10_000)));
 
         TripReturn tripReturn = serviceAt(Duration.ofMinutes(30)).returnTrip(tripId, "marta", HOTEL);
 
         assertThat(tripReturn.chargeCents()).isEqualTo(250);
         assertThat(tripReturn.contractVersion()).isEqualTo(1);
+    }
+
+    @Test
+    void theTripEndedEventCarriesTheDepositOfTheReservation() {
+        serviceAt(Duration.ofMinutes(30)).returnTrip(tripId, "marta", HOTEL);
+
+        assertThat(events.reservations).singleElement().satisfies(reservation -> {
+            assertThat(reservation.depositCents()).isEqualTo(FakeReservationPort.DEPOSIT_CENTS);
+            assertThat(reservation.paymentAuthorizationId()).isEqualTo("auth-" + reservationId);
+        });
+    }
+
+    @Test
+    void aTenHourTripIsChargedWithTheSurchargeAtTheCap() {
+        TripReturn tripReturn = serviceAt(Duration.ofMinutes(600)).returnTrip(tripId, "marta", HOTEL);
+
+        assertThat(tripReturn.charge().surchargeCents()).isEqualTo(2500);
+        assertThat(tripReturn.chargeCents()).isEqualTo(5600);
+    }
+
+    @Test
+    void aShorterMaximumDurationPublishedAfterTheReservationDoesNotAddSurcharge() {
+        faresByVersion.put(2, new Fare(100, 5, new Surcharge(180, 5, 10, 2500)));
+
+        TripReturn tripReturn = serviceAt(Duration.ofMinutes(245)).returnTrip(tripId, "marta", HOTEL);
+
+        assertThat(tripReturn.charge().surchargeCents()).isZero();
+        assertThat(tripReturn.chargeCents()).isEqualTo(1325);
     }
 
     @Test
@@ -281,10 +311,12 @@ class ReturnServiceTest {
 
     static class FakeEvents implements TripEventsPort {
         final List<TripReturn> ended = new ArrayList<>();
+        final List<ReservationSnapshot> reservations = new ArrayList<>();
 
         @Override
-        public void tripEnded(ReturnableTrip trip, TripReturn tripReturn) {
+        public void tripEnded(ReturnableTrip trip, ReservationSnapshot reservation, TripReturn tripReturn) {
             ended.add(tripReturn);
+            reservations.add(reservation);
         }
     }
 }

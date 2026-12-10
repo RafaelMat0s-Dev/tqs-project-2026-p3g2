@@ -38,6 +38,12 @@ public class TripReturnEntity {
     @Column(name = "time_cents", nullable = false, updatable = false)
     private long timeCents;
 
+    @Column(name = "surcharge_minutes", nullable = false, updatable = false)
+    private long surchargeMinutes;
+
+    @Column(name = "surcharge_cents", nullable = false, updatable = false)
+    private long surchargeCents;
+
     @Column(name = "charge_cents", nullable = false, updatable = false)
     private long chargeCents;
 
@@ -52,11 +58,13 @@ public class TripReturnEntity {
         chargedMinutes = tripReturn.charge().chargedMinutes();
         unlockFeeCents = tripReturn.charge().unlockFeeCents();
         timeCents = tripReturn.charge().timeCents();
+        surchargeMinutes = tripReturn.charge().surchargeMinutes();
+        surchargeCents = tripReturn.charge().surchargeCents();
         chargeCents = tripReturn.chargeCents();
     }
 
     TripReturn toDomain() {
         return new TripReturn(tripId, hubCode, startedAt, endedAt, contractVersion,
-                new TripCharge(chargedMinutes, unlockFeeCents, timeCents));
+                new TripCharge(chargedMinutes, unlockFeeCents, timeCents, surchargeMinutes, surchargeCents));
     }
 }

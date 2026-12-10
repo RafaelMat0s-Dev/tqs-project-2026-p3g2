@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 class FakeReservationPort implements ReservationPort {
+    static final long DEPOSIT_CENTS = 2500;
     final Map<UUID, ReservationSnapshot> reservations = new HashMap<>();
     final List<UUID> unlocked = new ArrayList<>();
     final List<UUID> expired = new ArrayList<>();
@@ -20,7 +21,8 @@ class FakeReservationPort implements ReservationPort {
 
     UUID add(String guestId, Instant startsAt, ReservationSnapshot.State state, int contractVersion) {
         UUID id = UUID.randomUUID();
-        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state, contractVersion));
+        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state, contractVersion,
+                DEPOSIT_CENTS, "auth-" + id));
         return id;
     }
 

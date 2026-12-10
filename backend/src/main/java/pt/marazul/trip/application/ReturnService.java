@@ -64,7 +64,7 @@ public class ReturnService {
         returns.save(tripReturn);
         vehicles.parkAt(trip.vehicleId(), hub.code());
         reservations.complete(reservation.id());
-        events.tripEnded(trip, tripReturn);
+        events.tripEnded(trip, reservation, tripReturn);
         log.atInfo().addKeyValue("tripId", tripId).addKeyValue("hub", hub.code())
                 .addKeyValue("chargeCents", tripReturn.chargeCents()).log("Viagem terminada");
         return tripReturn;

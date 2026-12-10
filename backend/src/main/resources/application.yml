@@ -58,6 +58,11 @@ marazul:
     code-pepper: ${CODE_PEPPER:}
   booking:
     activation-interval: 30s
+  payment:
+    settlement:
+      retry-interval: ${SETTLEMENT_RETRY_INTERVAL:60s}
+      retry-delay: ${SETTLEMENT_RETRY_DELAY:2m}
+      max-attempts: ${SETTLEMENT_MAX_ATTEMPTS:10}
   trip:
     expiry-interval: 30s
     returns:

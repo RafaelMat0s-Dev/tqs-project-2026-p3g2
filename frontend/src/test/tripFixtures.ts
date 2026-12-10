@@ -77,7 +77,36 @@ export const RETURN_AT_ALVINA: TripReturn = {
   chargedMinutes: 30,
   unlockFeeCents: 100,
   timeCents: 150,
+  surchargeMinutes: 0,
+  surchargeCents: 0,
   chargeCents: 250,
+  settlement: {
+    depositCents: 2500,
+    capturedCents: 250,
+    releasedCents: 2250,
+    extraCents: 0,
+    status: "CAPTURED",
+    retrying: false,
+  },
+};
+
+export const RETURN_AFTER_TEN_HOURS: TripReturn = {
+  ...RETURN_AT_ALVINA,
+  endedAt: "2026-12-02T01:17:00Z",
+  durationSeconds: 36000,
+  chargedMinutes: 600,
+  timeCents: 3000,
+  surchargeMinutes: 355,
+  surchargeCents: 2500,
+  chargeCents: 5600,
+  settlement: {
+    depositCents: 2500,
+    capturedCents: 2500,
+    releasedCents: 0,
+    extraCents: 3100,
+    status: "CHARGED",
+    retrying: false,
+  },
 };
 
 type Reply = () => Response | Promise<Response>;

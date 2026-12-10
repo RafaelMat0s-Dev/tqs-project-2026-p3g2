@@ -46,6 +46,7 @@ public class BookingReservationAdapter implements ReservationPort {
 
     private static ReservationSnapshot snapshot(ReservationView view) {
         return new ReservationSnapshot(view.id(), view.vehicleId(), view.guestId(), view.startsAt(),
-                ReservationSnapshot.State.valueOf(view.state().name()), view.contractVersion());
+                ReservationSnapshot.State.valueOf(view.state().name()), view.contractVersion(),
+                view.depositCents(), view.paymentAuthorizationId());
     }
 }
