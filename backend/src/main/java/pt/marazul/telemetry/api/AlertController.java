@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pt.marazul.telemetry.application.AlertNotFound;
 import pt.marazul.telemetry.application.AlertService;
-import pt.marazul.telemetry.domain.AlertAlreadyAcknowledged;
 
 @RestController
 @RequestMapping("/api/alerts")
@@ -48,11 +47,6 @@ public class AlertController {
     @ExceptionHandler(AlertNotFound.class)
     ProblemDetail notFound(AlertNotFound exception, HttpServletRequest request) {
         return problem(HttpStatus.NOT_FOUND, "Alerta não encontrado", exception.getMessage(), request);
-    }
-
-    @ExceptionHandler(AlertAlreadyAcknowledged.class)
-    ProblemDetail alreadyAcknowledged(AlertAlreadyAcknowledged exception, HttpServletRequest request) {
-        return problem(HttpStatus.CONFLICT, "Alerta já confirmado", exception.getMessage(), request);
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail,
