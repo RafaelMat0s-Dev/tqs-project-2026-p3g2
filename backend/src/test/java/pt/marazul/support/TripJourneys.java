@@ -37,13 +37,14 @@ public final class TripJourneys {
     private static final AtomicInteger ORIGINS = new AtomicInteger();
     private static final LocalTime LATEST_TIME_OF_DAY = LocalTime.NOON;
 
+    /**
+     * Relógio real, mas recuado para o meio-dia se já passar dessa hora em Lisboa. Uma viagem ao Miradouro demora
+     * 50 minutos de ida e volta e a hora-limite do contrato é às 18h00 (BR5): sem isto, os testes que usam a hora real
+     * falhariam a partir das 17h11. Recuar (e nunca avançar) mantém válidos os tokens emitidos com a hora real.
+     * Importar só nos testes sem relógio de teste próprio, porque é um relógio {@code @Primary}.
+     */
     @TestConfiguration(proxyBeanMethods = false)
-    public static class Configuration {
-        /**
-         * Relógio real, mas recuado para o meio-dia se já passar dessa hora em Lisboa. Uma viagem ao Miradouro demora
-         * 50 minutos de ida e volta e a hora-limite do contrato é às 18h00 (BR5): sem isto, estes testes falhariam
-         * a partir das 17h11. Recuar (e nunca avançar) mantém válidos os tokens emitidos com a hora real.
-         */
+    public static class BeforeTheReturnDeadline {
         @Bean
         @Primary
         Clock beforeTheReturnDeadlineClock() {
@@ -52,7 +53,10 @@ public final class TripJourneys {
             ZonedDateTime noon = now.with(LATEST_TIME_OF_DAY);
             return now.isAfter(noon) ? Clock.offset(system, Duration.between(now, noon)) : system;
         }
+    }
 
+    @TestConfiguration(proxyBeanMethods = false)
+    public static class Configuration {
         @Bean
         TripJourneys tripJourneys(GuestDirectory directory, CodeHasher hasher, FleetApi fleet,
                                   ApplicationEventPublisher events, Clock clock, ReservationRepository reservations,
