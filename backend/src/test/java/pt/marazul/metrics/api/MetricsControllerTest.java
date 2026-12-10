@@ -14,6 +14,7 @@ import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
+import pt.marazul.metrics.application.BusinessMetricsService;
 import pt.marazul.metrics.application.TechnicalMetricsService;
 import pt.marazul.metrics.domain.TechnicalSummary;
 
@@ -34,6 +35,9 @@ class MetricsControllerTest {
 
     @MockitoBean
     TechnicalMetricsService metrics;
+
+    @MockitoBean
+    BusinessMetricsService businessMetrics;
 
     @MockitoBean
     StaffAccountService staffAccounts;
