@@ -5,7 +5,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import pt.marazul.autonomy.application.AutonomyService;
 import pt.marazul.autonomy.application.Route;
-import pt.marazul.autonomy.domain.EligibilityCalculator;
 import pt.marazul.booking.application.BookingTermsPort.BookingTerms;
 import pt.marazul.booking.application.DepositPort;
 import pt.marazul.booking.application.DestinationEligibilityPort;
@@ -19,14 +18,12 @@ import pt.marazul.booking.application.VehicleSearchService;
 import pt.marazul.booking.domain.HubVehicle;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.booking.domain.Vehicle;
-import pt.marazul.booking.domain.VehicleSearch;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
 import pt.marazul.contract.domain.ContractTerms;
 import pt.marazul.identity.application.GuestEligibility;
 import pt.marazul.identity.domain.AgePolicy;
 import pt.marazul.identity.domain.Guest;
-import pt.marazul.identity.domain.ReservationEligibility;
 import pt.marazul.identity.domain.Stay;
 import pt.marazul.identity.infrastructure.InMemoryGuestDirectory;
 import pt.marazul.shared.domain.BusinessRuleViolation;
@@ -43,6 +40,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,8 +106,10 @@ class ReservationCombinatorialTest {
 
     @ParameterizedTest(name = "idade={0}, autorização={1}, reserva ativa={2}, bateria={3}, destino={4}")
     @CsvFileSource(resources = CASES, numLinesToSkip = 1)
-    void searchAndReservationFollowTheDomainRules(Age age, Authorization authorization, ActiveReservation active,
-                                                  Battery battery, Destination destination) {
+    void searchAndReservationFollowTheRulesWrittenInTheCsv(Age age, Authorization authorization,
+                                                           ActiveReservation active, Battery battery,
+                                                           Destination destination, String expectedOutcome,
+                                                           boolean expectedOffered) {
         when(deposit.preAuthorize(any(), anyLong(), any())).thenReturn("sim_pict");
         int percentage = percentageOf(battery);
         Vehicle vehicle = new Vehicle(UUID.randomUUID(), "B-17", HUB, "E_BIKE", percentage, Vehicle.Status.AVAILABLE);
@@ -127,9 +127,8 @@ class ReservationCombinatorialTest {
                 .stream().anyMatch(found -> found.id().equals(vehicle.id()));
         String outcome = outcomeOf(() -> reservationService.reserveNow(vehicle.id(), guest.id().toString(), PAYMENT_METHOD));
 
-        assertThat(offered).as("a pesquisa devolve a bicicleta").isEqualTo(expectedOffered(percentage, destination));
-        assertThat(outcome).as("resultado da reserva")
-                .isEqualTo(expectedOutcome(stay, guest, percentage, active == ActiveReservation.YES));
+        assertThat(offered).as("a pesquisa devolve a bicicleta").isEqualTo(expectedOffered);
+        assertThat(outcome).as("resultado da reserva").isEqualTo(expectedOutcome);
         boolean accepted = ACCEPTED.equals(outcome);
         assertThat(vehicles.findById(vehicle.id()).orElseThrow().status())
                 .isEqualTo(accepted ? Vehicle.Status.RESERVED : Vehicle.Status.AVAILABLE);
@@ -146,14 +145,18 @@ class ReservationCombinatorialTest {
         Map<String, List<String>> model = parseModel();
         List<String> rows = Files.readAllLines(resource(CASES));
 
-        assertThat(Arrays.asList(rows.get(0).split(","))).containsExactlyElementsOf(model.keySet());
         List<String> parameters = List.copyOf(model.keySet());
+        List<String> header = new ArrayList<>(parameters);
+        header.addAll(List.of("Expected", "Offered"));
+        assertThat(Arrays.asList(rows.get(0).split(","))).containsExactlyElementsOf(header);
         for (String row : rows.subList(1, rows.size())) {
-            String[] cells = row.split(",");
-            assertThat(cells).hasSameSizeAs(parameters);
-            for (int column = 0; column < cells.length; column++) {
+            String[] cells = row.split(",", -1);
+            assertThat(cells).hasSameSizeAs(header);
+            for (int column = 0; column < parameters.size(); column++) {
                 assertThat(model.get(parameters.get(column))).contains(cells[column]);
             }
+            assertThat(cells[parameters.size()]).isIn(ACCEPTED, "BR1", "BR8", "BR14");
+            assertThat(cells[parameters.size() + 1]).isIn("true", "false");
         }
         assertThat(model.get("Age")).containsExactlyElementsOf(names(Age.values()));
         assertThat(model.get("Authorization")).containsExactlyElementsOf(names(Authorization.values()));
@@ -205,32 +208,6 @@ class ReservationCombinatorialTest {
             case WITH_HUB -> Optional.of(ROUTE_DESTINATION);
             case WITHOUT_HUB -> Optional.of(DESTINATION_WITHOUT_HUB);
         };
-    }
-
-    private boolean expectedOffered(int percentage, Destination destination) {
-        boolean reservable = VehicleSearch.isReservable(Vehicle.Status.AVAILABLE, percentage,
-                CONTRACT.minimumBatteryPercentage());
-        boolean reachable = switch (destination) {
-            case NONE -> true;
-            case WITH_HUB -> EligibilityCalculator.isEligible(percentage, ROUTE_CONSUMPTION_TENTHS_PP,
-                    CONTRACT.autonomyMarginTenthsPp());
-            case WITHOUT_HUB -> false;
-        };
-        return reservable && reachable;
-    }
-
-    private String expectedOutcome(Stay stay, Guest guest, int percentage, boolean hasActiveReservation) {
-        if (!VehicleSearch.isReservable(Vehicle.Status.AVAILABLE, percentage, CONTRACT.minimumBatteryPercentage())) {
-            return "BR1";
-        }
-        String guestRule = outcomeOf(() -> {
-            ReservationEligibility.check(stay, guest, AGE_POLICY, NOW, LISBON, CHECKOUT_GRACE);
-            return null;
-        });
-        if (!ACCEPTED.equals(guestRule)) {
-            return guestRule;
-        }
-        return hasActiveReservation ? "BR8" : ACCEPTED;
     }
 
     private static String outcomeOf(Supplier<?> call) {
