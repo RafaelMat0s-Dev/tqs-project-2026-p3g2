@@ -51,7 +51,6 @@ public record Location(String code, String name, LocationKind kind, double latit
         return Math.max(0, docks - parkedVehicles);
     }
 
-    /** Distância em linha reta (fórmula de haversine), arredondada ao metro. */
     public long distanceMetersTo(Location other) {
         double latitudeDelta = Math.toRadians(other.latitude - latitude);
         double longitudeDelta = Math.toRadians(other.longitude - longitude);
