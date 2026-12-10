@@ -5,7 +5,7 @@ public interface PaymentGateway {
 
     void release(String authorizationId);
 
-    void capture(String authorizationId, long amountCents);
+    void captureAndReleaseRest(String authorizationId, long amountCents, String idempotencyKey);
 
-    void charge(String customerRef, String authorizationId, long amountCents);
+    void chargeApart(String customerRef, String authorizationId, long amountCents, String idempotencyKey);
 }

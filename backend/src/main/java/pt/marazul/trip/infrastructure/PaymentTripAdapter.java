@@ -24,6 +24,6 @@ class PaymentTripAdapter implements TripPaymentPort {
 
     private static TripSettlement settlement(TripChargeView charge) {
         return new TripSettlement(charge.depositCents(), charge.capturedCents(), charge.releasedCents(),
-                charge.extraCents(), TripSettlement.Status.valueOf(charge.status().name()));
+                charge.extraCents(), TripSettlement.Status.valueOf(charge.status().name()), charge.retrying());
     }
 }

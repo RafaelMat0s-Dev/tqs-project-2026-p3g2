@@ -59,3 +59,14 @@ Funcionalidade: Cobrança da viagem
     E a bicicleta do Duarte fica "Disponível" no hub "Hotel Alvina Mar"
     E são capturados "25,00 €" da caução do Duarte
     E ficam pendentes "31,00 €" no histórico de encargos do Duarte
+
+  @BR9
+  Cenário: Com o serviço de pagamentos em baixo a devolução é aceite e a liquidação é tentada de novo sem cobrar duas vezes
+    Dado que o serviço de pagamentos está em baixo
+    E que o Duarte está em viagem há 600 min 00 s
+    Quando o Duarte devolve a bicicleta no hub "Hotel Alvina Mar"
+    Então a resposta tem o estado 200
+    E a bicicleta do Duarte fica "Disponível" no hub "Hotel Alvina Mar"
+    E a liquidação da caução do Duarte fica a ser tentada de novo
+    Quando o serviço de pagamentos volta e a liquidação é tentada de novo
+    Então a viagem do Duarte fica com "25,00 €" capturados da caução e "31,00 €" cobrados à parte, uma só vez

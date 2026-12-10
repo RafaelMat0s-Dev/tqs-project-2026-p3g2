@@ -97,12 +97,12 @@ class ReservationConcurrencyIT {
         }
 
         @Override
-        public void capture(String authorizationId, long amountCents) {
+        public void captureAndReleaseRest(String authorizationId, long amountCents, String idempotencyKey) {
             throw new UnsupportedOperationException("As reservas não capturam a caução.");
         }
 
         @Override
-        public void charge(String customerRef, String authorizationId, long amountCents) {
+        public void chargeApart(String customerRef, String authorizationId, long amountCents, String idempotencyKey) {
             throw new UnsupportedOperationException("As reservas não cobram à parte.");
         }
     }

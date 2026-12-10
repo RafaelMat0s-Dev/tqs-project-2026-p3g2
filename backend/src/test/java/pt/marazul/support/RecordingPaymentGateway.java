@@ -9,6 +9,8 @@ import pt.marazul.payment.infrastructure.SimulatedPaymentGateway;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -18,6 +20,9 @@ public class RecordingPaymentGateway implements PaymentGateway {
     private final List<Map.Entry<String, Long>> captured = new CopyOnWriteArrayList<>();
     private final List<Map.Entry<String, Long>> charged = new CopyOnWriteArrayList<>();
     private final AtomicBoolean declineSeparateCharges = new AtomicBoolean();
+    private final AtomicBoolean unavailable = new AtomicBoolean();
+    private final Set<String> captureKeys = ConcurrentHashMap.newKeySet();
+    private final Set<String> chargeKeys = ConcurrentHashMap.newKeySet();
 
     @Override
     public String preAuthorize(String customerRef, long amountCents, String paymentMethod) {
@@ -31,18 +36,32 @@ public class RecordingPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public void capture(String authorizationId, long amountCents) {
-        delegate.capture(authorizationId, amountCents);
-        captured.add(Map.entry(authorizationId, amountCents));
+    public void captureAndReleaseRest(String authorizationId, long amountCents, String idempotencyKey) {
+        if (unavailable.get()) {
+            throw new IllegalStateException("O serviço de pagamentos está indisponível.");
+        }
+        if (captureKeys.add(idempotencyKey)) {
+            captured.add(Map.entry(authorizationId, amountCents));
+        }
+        delegate.captureAndReleaseRest(authorizationId, amountCents, idempotencyKey);
     }
 
     @Override
-    public void charge(String customerRef, String authorizationId, long amountCents) {
+    public void chargeApart(String customerRef, String authorizationId, long amountCents, String idempotencyKey) {
+        if (unavailable.get()) {
+            throw new IllegalStateException("O serviço de pagamentos está indisponível.");
+        }
         if (declineSeparateCharges.get()) {
             throw new PaymentDeclined("A cobrança à parte foi recusada.");
         }
-        delegate.charge(customerRef, authorizationId, amountCents);
-        charged.add(Map.entry(customerRef, amountCents));
+        delegate.chargeApart(customerRef, authorizationId, amountCents, idempotencyKey);
+        if (chargeKeys.add(idempotencyKey)) {
+            charged.add(Map.entry(customerRef, amountCents));
+        }
+    }
+
+    public void unavailable(boolean down) {
+        unavailable.set(down);
     }
 
     public List<String> released() {

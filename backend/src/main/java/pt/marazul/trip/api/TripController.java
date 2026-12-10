@@ -167,10 +167,11 @@ public class TripController {
     }
 
     public record SettlementResponse(long depositCents, long capturedCents, long releasedCents, long extraCents,
-                                     TripSettlement.Status status) {
+                                     TripSettlement.Status status, boolean retrying) {
         static SettlementResponse from(TripSettlement settlement) {
             return settlement == null ? null : new SettlementResponse(settlement.depositCents(),
-                    settlement.capturedCents(), settlement.releasedCents(), settlement.extraCents(), settlement.status());
+                    settlement.capturedCents(), settlement.releasedCents(), settlement.extraCents(), settlement.status(),
+                    settlement.retrying());
         }
     }
 }

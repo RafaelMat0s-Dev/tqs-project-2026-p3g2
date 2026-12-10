@@ -151,7 +151,7 @@ class TripControllerTest {
         void settle(UUID tripId, long depositCents, long chargeCents) {
             long captured = Math.min(depositCents, chargeCents);
             settlements.put(tripId, new TripSettlement(depositCents, captured, depositCents - captured,
-                    chargeCents - captured, TripSettlement.Status.CAPTURED));
+                    chargeCents - captured, TripSettlement.Status.CAPTURED, false));
         }
 
         @Override
@@ -402,7 +402,8 @@ class TripControllerTest {
                 .andExpect(jsonPath("$.settlement.capturedCents").value(100))
                 .andExpect(jsonPath("$.settlement.releasedCents").value(2400))
                 .andExpect(jsonPath("$.settlement.extraCents").value(0))
-                .andExpect(jsonPath("$.settlement.status").value("CAPTURED"));
+                .andExpect(jsonPath("$.settlement.status").value("CAPTURED"))
+                .andExpect(jsonPath("$.settlement.retrying").value(false));
         mvc.perform(get("/api/trips/{id}", tripId).header(AUTHORIZATION, MARTA_TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tripReturn.hubCode").value("hotel-alvina-mar"))

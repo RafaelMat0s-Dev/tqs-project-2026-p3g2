@@ -34,15 +34,16 @@ public class PaymentFacade {
 
     public TripChargeView settleTrip(TripSettlementRequest request) {
         return TripChargeView.from(settlements.settle(new SettleTrip(request.tripId(), request.guestId(),
-                request.authorizationId(), request.depositCents(), request.chargeCents())));
+                request.authorizationId(), request.depositCents(), request.chargeCents())), settlements.policy());
     }
 
     public Optional<TripChargeView> chargeForTrip(UUID tripId) {
-        return settlements.forTrip(tripId).map(TripChargeView::from);
+        return settlements.forTrip(tripId).map(charge -> TripChargeView.from(charge, settlements.policy()));
     }
 
     public GuestChargesView chargesOf(String guestId) {
-        List<TripChargeView> charges = settlements.ofGuest(guestId).stream().map(TripChargeView::from).toList();
+        List<TripChargeView> charges = settlements.ofGuest(guestId).stream()
+                .map(charge -> TripChargeView.from(charge, settlements.policy())).toList();
         return new GuestChargesView(charges, charges.stream().mapToLong(TripChargeView::pendingCents).sum());
     }
 }

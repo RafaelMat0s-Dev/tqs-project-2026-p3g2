@@ -23,6 +23,9 @@ public class PaymentChargeEntity {
     @Column(name = "guest_id", nullable = false, updatable = false)
     private String guestId;
 
+    @Column(name = "authorization_id", updatable = false)
+    private String authorizationId;
+
     @Column(name = "charge_cents", nullable = false, updatable = false)
     private long chargeCents;
 
@@ -42,7 +45,19 @@ public class PaymentChargeEntity {
     @Column(name = "status", nullable = false)
     private ChargeStatus status;
 
-    @Column(name = "settled_at", nullable = false, updatable = false)
+    @Column(name = "attempts", nullable = false)
+    private int attempts;
+
+    @Column(name = "last_error")
+    private String lastError;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "next_attempt_at", nullable = false)
+    private Instant nextAttemptAt;
+
+    @Column(name = "settled_at")
     private Instant settledAt;
 
     protected PaymentChargeEntity() { }
@@ -51,18 +66,23 @@ public class PaymentChargeEntity {
         DepositSettlement settlement = charge.settlement();
         tripId = charge.tripId();
         guestId = charge.guestId();
+        authorizationId = charge.authorizationId();
         chargeCents = settlement.chargeCents();
         depositCents = settlement.depositCents();
         capturedCents = settlement.capturedCents();
         releasedCents = settlement.releasedCents();
         extraCents = settlement.extraCents();
         status = charge.status();
+        attempts = charge.attempts();
+        lastError = charge.lastError();
+        createdAt = charge.createdAt();
+        nextAttemptAt = charge.nextAttemptAt();
         settledAt = charge.settledAt();
     }
 
     GuestCharge toDomain() {
-        return new GuestCharge(tripId, guestId,
+        return new GuestCharge(tripId, guestId, authorizationId,
                 new DepositSettlement(chargeCents, depositCents, capturedCents, releasedCents, extraCents), status,
-                settledAt);
+                attempts, lastError, createdAt, nextAttemptAt, settledAt);
     }
 }

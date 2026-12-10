@@ -3,12 +3,15 @@ package pt.marazul.cucumber.steps;
 import io.cucumber.java.After;
 import io.cucumber.java.pt.Dado;
 import io.cucumber.java.pt.Então;
+import io.cucumber.java.pt.Quando;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.contract.api.ContractFacade;
 import pt.marazul.contract.api.ContractView;
+import pt.marazul.cucumber.MutableClock;
+import pt.marazul.payment.application.TripSettlementService;
 import pt.marazul.support.RecordingPaymentGateway;
 
 import java.util.Map;
@@ -22,20 +25,59 @@ public class ChargeSteps {
     private final ContractFacade contract;
     private final ReservationRepository reservations;
     private final RecordingPaymentGateway payments;
+    private final TripSettlementService settlements;
+    private final MutableClock clock;
 
     public ChargeSteps(ApiSteps api, ReturnSteps returns, ContractFacade contract, ReservationRepository reservations,
-                       RecordingPaymentGateway payments) {
+                       RecordingPaymentGateway payments, TripSettlementService settlements, MutableClock clock) {
         this.api = api;
         this.returns = returns;
         this.contract = contract;
         this.reservations = reservations;
         this.payments = payments;
+        this.settlements = settlements;
+        this.clock = clock;
         payments.declineSeparateCharges(false);
     }
 
     @After
     public void acceptSeparateChargesAgain() {
         payments.declineSeparateCharges(false);
+        payments.unavailable(false);
+    }
+
+    @Dado("que o serviço de pagamentos está em baixo")
+    public void oServicoDePagamentosEstaEmBaixo() {
+        payments.unavailable(true);
+    }
+
+    @Então("a liquidação da caução da/do {word} fica a ser tentada de novo")
+    public void aLiquidacaoFicaASerTentadaDeNovo(String name) {
+        assertThat(api.lastResponse().jsonPath().getString("settlement.status")).isEqualTo("FAILED");
+        assertThat(api.lastResponse().jsonPath().getBoolean("settlement.retrying")).isTrue();
+        assertThat(payments.captured()).extracting(Map.Entry::getKey).doesNotContain(authorizationOf(name));
+    }
+
+    @Quando("o serviço de pagamentos volta e a liquidação é tentada de novo")
+    public void oServicoVoltaEALiquidacaoETentadaDeNovo() {
+        payments.unavailable(false);
+        clock.set(clock.instant().plus(settlements.policy().retryDelay()));
+        settlements.retryDue();
+        settlements.retryDue();
+    }
+
+    @Então("a viagem da/do {word} fica com {string} capturados da caução e {string} cobrados à parte, uma só vez")
+    public void aViagemFicaLiquidada(String name, String captured, String charged) {
+        ReturnSteps.Traveller traveller = returns.traveller(name);
+        Response trip = given().accept(ContentType.JSON).header("Authorization", "Bearer " + traveller.guest().token())
+                .get("/api/trips/{id}", traveller.tripId());
+        assertThat(trip.jsonPath().getString("tripReturn.settlement.status")).isEqualTo("CHARGED");
+        assertThat(trip.jsonPath().getLong("tripReturn.settlement.capturedCents")).isEqualTo(ReturnSteps.cents(captured));
+        assertThat(trip.jsonPath().getLong("tripReturn.settlement.extraCents")).isEqualTo(ReturnSteps.cents(charged));
+        assertThat(payments.captured()).filteredOn(entry -> entry.getKey().equals(authorizationOf(name)))
+                .containsExactly(Map.entry(authorizationOf(name), ReturnSteps.cents(captured)));
+        assertThat(payments.charged()).filteredOn(entry -> entry.getKey().equals(guestIdOf(name)))
+                .containsExactly(Map.entry(guestIdOf(name), ReturnSteps.cents(charged)));
     }
 
     @Dado("que a versão {int} do contrato tem desbloqueio de {string}, {string} por minuto iniciado e caução de {string}")

@@ -43,7 +43,7 @@ class TripServiceTest {
     @Test
     void theSettlementOfAReturnedTripComesFromThePayments() {
         UUID tripId = UUID.randomUUID();
-        TripSettlement settlement = new TripSettlement(2500, 2500, 0, 3100, TripSettlement.Status.PENDING);
+        TripSettlement settlement = new TripSettlement(2500, 2500, 0, 3100, TripSettlement.Status.PENDING, false);
         settlements.put(tripId, settlement);
 
         assertThat(service.settlementOf(tripId)).contains(settlement);
