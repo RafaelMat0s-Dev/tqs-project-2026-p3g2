@@ -137,12 +137,23 @@ jobs:
         run: docker compose config --quiet
       - name: Check production compose
         run: scripts/check-prod-compose.sh
+      - name: Prometheus alert rules (promtool)
+        run: ./scripts/test-alerts.sh
       - name: docker compose up (the whole application with one command)
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Smoke test through nginx
         run: scripts/smoke.sh http://localhost:5173
       - name: Simulator health
         run: curl -fsS http://localhost:8090/health | grep -q '"status":"UP"'
+      - name: Prometheus and Grafana smoke test
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:9090/api/v1/targets | grep -q '"health":"up"'; then up=1; break; fi
+            sleep 3
+          done
+          test "${up:-0}" = 1 || { echo "Prometheus target marazul-backend is not up" >&2; exit 1; }
+          curl -fsS http://localhost:5173/grafana/api/health | grep -q '"database": "ok"'
+          curl -fsS -u admin:admin http://localhost:5173/grafana/api/search | grep -q marazul-slo
       - name: Logs
         if: failure()
         run: docker compose logs --no-color
@@ -248,7 +259,14 @@ jobs:
           jq -n --arg project "$XRAY_PROJECT_KEY" --arg type "$XRAY_TEST_EXECUTION_TYPE_ID" \
             --arg summary "Cucumber · main · ${GITHUB_SHA:0:7} · run $GITHUB_RUN_NUMBER" \
             '{fields: {project: {key: $project}, summary: $summary, issuetype: {id: $type}}}' > "$RUNNER_TEMP/info.json"
+          resultados=reports/cucumber-reports/cucumber.json
+          ligado="$RUNNER_TEMP/cucumber-ligado.json"
+          XRAY_TOKEN="$token" bash scripts/xray-ligar-resultados.sh ligar "$RUNNER_TEMP/features.json" "$resultados" "$ligado" || true
+          if [ -s "$ligado" ] && jq -e . "$ligado" >/dev/null 2>&1; then
+            resultados="$ligado"
+          fi
+
           curl -sS --fail-with-body -H "Authorization: Bearer $token" \
-            -F "results=@reports/cucumber-reports/cucumber.json;type=application/json" \
+            -F "results=@$resultados;type=application/json" \
             -F "info=@$RUNNER_TEMP/info.json;type=application/json" \
             "$XRAY_URL/import/execution/cucumber/multipart"

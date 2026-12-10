@@ -40,14 +40,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(VehicleSearchController.class)
-@Import({SecurityConfiguration.class, VehicleSearchService.class})
+@Import({SecurityConfiguration.class, VehicleSearchService.class, pt.marazul.support.BookingPortsTestConfig.class,
+        VehicleSearchControllerTest.FixedClock.class})
 class VehicleSearchControllerTest {
     private static final String HUB = "hotel-alvina-mar";
     private static final String MARTA = "Bearer sessao-da-marta";
     private static final UUID B17 = UUID.fromString("00000000-0000-0000-0000-000000000017");
 
+    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+    static class FixedClock {
+        @org.springframework.context.annotation.Bean
+        java.time.Clock clock() {
+            return java.time.Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), java.time.ZoneOffset.UTC);
+        }
+    }
+
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    pt.marazul.booking.application.ReservationRepository reservations;
 
     @MockitoBean
     HubVehicleCatalog catalog;

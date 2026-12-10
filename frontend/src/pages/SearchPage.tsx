@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getRoute, type HubRoute } from "../api/route";
 import { type AvailableVehicle, searchHubVehicles, typeLabel } from "../api/vehicles";
-import { HUBS, hubName } from "../data/hubs";
+import { type HubOption, hubName, useHubs } from "../data/hubs";
 import "./SearchPage.css";
 
 type SearchState =
@@ -23,6 +23,7 @@ function HubSearch({ hubId }: { hubId: string }) {
   const [type, setType] = useState(ALL_TYPES);
   const [types, setTypes] = useState<string[]>([]);
   const [destination, setDestination] = useState(NO_DESTINATION);
+  const hubs = useHubs();
   const [state, setState] = useState<SearchState>({ kind: "loading" });
 
   function chooseType(chosen: string) {
@@ -72,7 +73,8 @@ function HubSearch({ hubId }: { hubId: string }) {
         <p className="eyebrow">Encontrar bicicleta</p>
         <h1 className="page-title">Bicicletas disponíveis</h1>
         <p className="lead">
-          Hub <strong>{hubName(hubId)}</strong>. Só aparecem bicicletas com bateria suficiente para reservar.
+          Hub <strong>{hubName(hubId, hubs)}</strong>. Só aparecem bicicletas com bateria suficiente para
+          reservar.
         </p>
       </div>
       <div className="search-filter">
@@ -92,19 +94,21 @@ function HubSearch({ hubId }: { hubId: string }) {
           onChange={(event) => chooseDestination(event.target.value)}
         >
           <option value={NO_DESTINATION}>Sem destino</option>
-          {HUBS.filter((hub) => hub.code !== hubId).map((hub) => (
-            <option key={hub.code} value={hub.code}>
-              {hub.name}
-            </option>
-          ))}
+          {hubs
+            .filter((hub) => hub.code !== hubId)
+            .map((hub) => (
+              <option key={hub.code} value={hub.code}>
+                {hub.name}
+              </option>
+            ))}
         </select>
       </div>
-      <SearchResult state={state} hubId={hubId} />
+      <SearchResult state={state} hubId={hubId} hubs={hubs} />
     </>
   );
 }
 
-function SearchResult({ state, hubId }: { state: SearchState; hubId: string }) {
+function SearchResult({ state, hubId, hubs }: { state: SearchState; hubId: string; hubs: HubOption[] }) {
   const navigate = useNavigate();
   if (state.kind === "loading") {
     return (
@@ -124,7 +128,7 @@ function SearchResult({ state, hubId }: { state: SearchState; hubId: string }) {
   const notice = route && (
     <p role="status" className="notice">
       {route.known
-        ? `Até ${hubName(route.destination)} gasta ${onePlace.format(route.consumptionPp ?? 0)} pp; precisa de pelo menos ${route.requiredBatteryPercentage} % de carga.`
+        ? `Até ${hubName(route.destination, hubs)} gasta ${onePlace.format(route.consumptionPp ?? 0)} pp; precisa de pelo menos ${route.requiredBatteryPercentage} % de carga.`
         : "Não há percurso conhecido até este destino."}
     </p>
   );
@@ -158,12 +162,18 @@ function SearchResult({ state, hubId }: { state: SearchState; hubId: string }) {
                 aria-label={`Reservar a ${vehicle.code}`}
                 onClick={() =>
                   void navigate(`/hubs/${hubId}/bicicletas/${vehicle.id}/reservar`, {
-                    state: { vehicle, hubName: hubName(hubId) },
+                    state: { vehicle, hubName: hubName(hubId, hubs) },
                   })
                 }
               >
                 Reservar
               </button>
+              <Link
+                to={`/hubs/${encodeURIComponent(hubId)}/bicicletas/${encodeURIComponent(vehicle.id)}/reservar-mais-tarde`}
+                className="button button-small"
+              >
+                Reservar para mais tarde
+              </Link>
             </li>
           ))}
         </ul>

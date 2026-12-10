@@ -8,15 +8,21 @@ import { GlobalNav } from "./components/GlobalNav";
 import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { ContractPage } from "./pages/ContractPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { FleetManagementPage } from "./pages/FleetManagementPage";
 import { FleetPage } from "./pages/FleetPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MetricsPage } from "./pages/MetricsPage";
+import { MyBookingsPage } from "./pages/MyBookingsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ReservationPage } from "./pages/ReservationPage";
 import { ReservePage } from "./pages/ReservePage";
+import { ScheduleReservePage } from "./pages/ScheduleReservePage";
 import { SearchPage } from "./pages/SearchPage";
 import { StaffAccountsPage } from "./pages/StaffAccountsPage";
 import { StaffLoginPage } from "./pages/StaffLoginPage";
+import { TicketsPage } from "./pages/TicketsPage";
+import { TripPage } from "./pages/TripPage";
 import { UnlockPage } from "./pages/UnlockPage";
 import { RequireStaff } from "./session/RequireStaff";
 import { StaffSessionProvider } from "./session/StaffSession";
@@ -66,8 +72,14 @@ export function App() {
             <Route path="/admin/estadias" element={<AdminStaysPage />} />
             <Route path="/hubs/:hubId/bicicletas" element={guestOnly(<SearchPage />)} />
             <Route path="/hubs/:hubId/bicicletas/:vehicleId/reservar" element={guestOnly(<ReservePage />)} />
+            <Route
+              path="/hubs/:hubId/bicicletas/:vehicleId/reservar-mais-tarde"
+              element={guestOnly(<ScheduleReservePage />)}
+            />
+            <Route path="/reservas" element={guestOnly(<MyBookingsPage />)} />
             <Route path="/reservas/:reservationId" element={guestOnly(<ReservationPage />)} />
             <Route path="/reservas/:reservationId/desbloquear" element={guestOnly(<UnlockPage />)} />
+            <Route path="/viagens/:tripId" element={guestOnly(<TripPage />)} />
             <Route
               path="/painel"
               element={staffOnly((account) => (
@@ -93,12 +105,39 @@ export function App() {
               )}
             />
             <Route
+              path="/painel/metricas"
+              element={staffOnly(
+                () => (
+                  <MetricsPage />
+                ),
+                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
               path="/painel/frota"
               element={staffOnly(
                 () => (
                   <FleetPage />
                 ),
                 ["COORDINATOR", "TECHNICIAN"],
+              )}
+            />
+            <Route
+              path="/painel/frota/gestao"
+              element={staffOnly(
+                () => (
+                  <FleetManagementPage />
+                ),
+                ["COORDINATOR", "TECHNICIAN"],
+              )}
+            />
+            <Route
+              path="/painel/bilhetes"
+              element={staffOnly(
+                () => (
+                  <TicketsPage />
+                ),
+                ["COORDINATOR"],
               )}
             />
             <Route path="*" element={<NotFoundPage />} />

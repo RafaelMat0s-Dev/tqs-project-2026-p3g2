@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
@@ -54,12 +54,15 @@ function ReserveForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function redirectIfUnauthorized(failure: unknown): boolean {
-    if (!(failure instanceof ApiError && failure.status === 401)) return false;
-    clearSession();
-    void navigate("/login", { replace: true });
-    return true;
-  }
+  const redirectIfUnauthorized = useCallback(
+    (failure: unknown): boolean => {
+      if (!(failure instanceof ApiError && failure.status === 401)) return false;
+      clearSession();
+      void navigate("/login", { replace: true });
+      return true;
+    },
+    [navigate],
+  );
 
   useEffect(() => {
     let active = true;
@@ -72,7 +75,7 @@ function ReserveForm({
     return () => {
       active = false;
     };
-  }, []);
+  }, [redirectIfUnauthorized]);
 
   async function confirm() {
     setSubmitting(true);

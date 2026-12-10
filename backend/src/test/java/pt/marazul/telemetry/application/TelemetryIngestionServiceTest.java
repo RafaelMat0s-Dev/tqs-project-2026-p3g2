@@ -25,15 +25,23 @@ class TelemetryIngestionServiceTest {
     private final VehicleTelemetryRepository repository = mock(VehicleTelemetryRepository.class);
     private final TelemetryMetrics metrics = mock(TelemetryMetrics.class);
     private final TelemetryEvents events = mock(TelemetryEvents.class);
+    private final InMemoryAlertRepository alertRepository = new InMemoryAlertRepository();
+    private final RecordingShockEvents shockEvents = new RecordingShockEvents();
+    private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
     private TelemetryIngestionService service;
 
     @BeforeEach
     void setUp() {
-        service = new TelemetryIngestionService(repository, metrics, events, Clock.fixed(now, ZoneOffset.UTC));
+        service = new TelemetryIngestionService(repository, metrics, events,
+                new AlertService(alertRepository, shockEvents, clock), clock);
     }
 
     private static TelemetryReading reading(Instant at) {
         return new TelemetryReading("B-17", at, 47, true, "sao-bras", false);
+    }
+
+    private static TelemetryReading shockReading(Instant at) {
+        return new TelemetryReading("B-17", at, 47, true, "sao-bras", true);
     }
 
     @Test
@@ -107,5 +115,62 @@ class TelemetryIngestionServiceTest {
         when(repository.findLatest("B-17")).thenReturn(Optional.of(reading));
 
         assertThat(service.latest("B-17")).contains(reading);
+    }
+
+    @Test
+    void appliedReadingWithShockOpensAlert() {
+        var reading = shockReading(Instant.parse("2026-11-20T14:31:07Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(true);
+
+        service.onReading(reading);
+
+        assertThat(alertRepository.findOpen()).singleElement()
+                .satisfies(alert -> assertThat(alert.vehicleCode()).isEqualTo("B-17"));
+        assertThat(shockEvents.published).hasSize(1);
+    }
+
+    @Test
+    void appliedReadingWithoutShockDoesNotTouchAlerts() {
+        var reading = reading(Instant.parse("2026-11-20T14:31:07Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(true);
+
+        service.onReading(reading);
+
+        assertThat(alertRepository.findOpen()).isEmpty();
+        assertThat(shockEvents.published).isEmpty();
+    }
+
+    @Test
+    void discardedReadingWithShockDoesNotTouchAlerts() {
+        var reading = shockReading(Instant.parse("2026-11-20T14:31:05Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(false);
+
+        service.onReading(reading);
+
+        assertThat(alertRepository.findOpen()).isEmpty();
+        assertThat(shockEvents.published).isEmpty();
+    }
+
+    @Test
+    void rejectedReadingWithShockDoesNotTouchAlerts() {
+        service.onReading(shockReading(now.plusSeconds(61)));
+
+        assertThat(alertRepository.findOpen()).isEmpty();
+        assertThat(shockEvents.published).isEmpty();
+    }
+
+    @Test
+    void alertFailureKeepsTheReadingAppliedAndStillPublishesTheEvent() {
+        var reading = shockReading(Instant.parse("2026-11-20T14:31:07Z"));
+        when(repository.saveIfNewer(reading)).thenReturn(true);
+        var failing = mock(AlertRepository.class);
+        when(failing.openIfNone(any())).thenThrow(new IllegalStateException("falha"));
+        service = new TelemetryIngestionService(repository, metrics, events,
+                new AlertService(failing, shockEvents, clock), clock);
+
+        service.onReading(reading);
+
+        verify(metrics).readingApplied(Duration.ofSeconds(3));
+        verify(events).readingApplied(reading);
     }
 }

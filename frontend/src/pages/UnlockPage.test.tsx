@@ -1,11 +1,23 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { saveSession } from "../auth/session";
+import { readSession, saveSession } from "../auth/session";
+import { MARTA_BOOKING } from "../test/bookingFixtures";
+import { apiCalls } from "../test/mockApi";
+import {
+  json,
+  LOCATIONS,
+  MIRADOURO,
+  problemReply,
+  SAO_BRAS,
+  stubRoutes,
+  TRIP_TO_MIRADOURO,
+} from "../test/tripFixtures";
 
-const RESERVATION = "11111111-1111-1111-1111-111111111111";
+const RESERVATION = MARTA_BOOKING.id;
+const BOOKING_ROUTE = `GET /api/bookings/${RESERVATION}`;
 
 function renderUnlock() {
   render(
@@ -15,14 +27,17 @@ function renderUnlock() {
   );
 }
 
-function problem(status: number, body: object) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/problem+json" },
+function stubUnlock(unlockReply = json(TRIP_TO_MIRADOURO, 201)) {
+  return stubRoutes({
+    [BOOKING_ROUTE]: [json(MARTA_BOOKING)],
+    "GET /api/locations": [json(LOCATIONS)],
+    "POST /api/trips": [unlockReply],
+    [`GET /api/trips/${TRIP_TO_MIRADOURO.id}`]: [json(TRIP_TO_MIRADOURO)],
   });
 }
 
-async function unlock() {
+async function chooseAndUnlock(destination = MIRADOURO.code) {
+  await userEvent.selectOptions(await screen.findByLabelText("Para onde vai?"), destination);
   await userEvent.click(screen.getByRole("button", { name: "Desbloquear bicicleta" }));
 }
 
@@ -33,28 +48,44 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("UnlockPage", () => {
-  it("envia a reserva e o hóspede da sessão e mostra a hora de início da viagem", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockImplementation(async () =>
-        Response.json(
-          { id: "t1", reservationId: RESERVATION, vehicleId: "v1", startedAt: "2026-12-01T15:17:00Z" },
-          { status: 201 },
-        ),
-      );
-    vi.stubGlobal("fetch", fetchMock);
+  it("lista os destinos sem o hub da reserva e marca os pontos sem hub", async () => {
+    stubUnlock();
     renderUnlock();
 
-    await unlock();
+    const select = await screen.findByLabelText("Para onde vai?");
+    const options = within(select)
+      .getAllByRole("option")
+      .map((option) => option.textContent);
 
-    expect(await screen.findByRole("status")).toHaveTextContent("A sua viagem começou às 15:17.");
-    const [path, init] = fetchMock.mock.calls.find(([url]) => url === "/api/trips") as [string, RequestInit];
-    expect(path).toBe("/api/trips");
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body as string)).toEqual({ reservationId: RESERVATION, guestId: "marta" });
+    expect(options).toEqual(["Escolha um destino", SAO_BRAS.name, `${MIRADOURO.name} (sem hub)`]);
+  });
+
+  it("torna o destino obrigatório e não envia o pedido sem destino", async () => {
+    const fetchMock = stubUnlock();
+    renderUnlock();
+
+    expect(await screen.findByLabelText("Para onde vai?")).toBeRequired();
+    await userEvent.click(screen.getByRole("button", { name: "Desbloquear bicicleta" }));
+
+    expect(apiCalls(fetchMock).some(([, init]) => init.method === "POST")).toBe(false);
+  });
+
+  it("envia a reserva e o destino, sem o hóspede, e navega para a viagem", async () => {
+    const fetchMock = stubUnlock();
+    renderUnlock();
+
+    await chooseAndUnlock();
+
+    const [, init] = apiCalls(fetchMock).find(([, call]) => call.method === "POST") as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      reservationId: RESERVATION,
+      destinationCode: MIRADOURO.code,
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
   });
 
   it.each([
+    [400, {}, "Escolha um destino da lista."],
     [
       422,
       { rule: "BR6" },
@@ -62,53 +93,98 @@ describe("UnlockPage", () => {
     ],
     [403, {}, "Esta reserva pertence a outro hóspede."],
     [404, {}, "Não encontrámos esta reserva, ou ela já foi desbloqueada."],
-    [400, {}, "O pedido não é válido. Abra de novo a página da sua reserva."],
     [500, {}, "Não foi possível desbloquear a bicicleta. Tente novamente dentro de momentos."],
   ])("mostra a mensagem certa para a resposta %i", async (status, body, message) => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(async () => problem(status, body)),
-    );
+    stubUnlock(problemReply(status, body));
     renderUnlock();
 
-    await unlock();
+    await chooseAndUnlock();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
   });
 
   it("mostra o texto do servidor quando recusa o desbloqueio antes de a janela abrir", async () => {
     const detail = "A janela de levantamento abre a 01/12 às 15:02. Tente novamente a essa hora.";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(async () => problem(422, { rule: "BR6", detail })),
-    );
+    stubUnlock(problemReply(422, { rule: "BR6", detail }));
     renderUnlock();
 
-    await unlock();
+    await chooseAndUnlock();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(detail);
   });
 
-  it("mostra uma mensagem genérica quando não há ligação", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+  it("mostra uma mensagem genérica quando não há ligação ao desbloquear", async () => {
+    stubUnlock(() => Promise.reject(new TypeError("Failed to fetch")));
     renderUnlock();
 
-    await unlock();
+    await chooseAndUnlock();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível desbloquear a bicicleta.");
   });
 
   it("desativa o botão enquanto o pedido está a decorrer", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    stubUnlock(() => new Promise<Response>(() => {}));
     renderUnlock();
 
-    await unlock();
+    await chooseAndUnlock();
 
     expect(screen.getByRole("button", { name: "A desbloquear…" })).toBeDisabled();
   });
 
-  it("não pede a identificação do hóspede", () => {
+  it("mostra o estado de carregamento dos destinos", () => {
+    stubRoutes({
+      [BOOKING_ROUTE]: [() => new Promise<Response>(() => {})],
+      "GET /api/locations": [json(LOCATIONS)],
+    });
     renderUnlock();
+
+    expect(screen.getByRole("status")).toHaveTextContent("A carregar os destinos…");
+  });
+
+  it("avisa quando os destinos não carregam", async () => {
+    stubRoutes({ [BOOKING_ROUTE]: [problemReply(500)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os destinos. Tente novamente dentro de momentos.",
+    );
+  });
+
+  it("mostra a mensagem da reserva inexistente quando a reserva não é encontrada", async () => {
+    stubRoutes({ [BOOKING_ROUTE]: [problemReply(404)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não encontrámos esta reserva, ou ela já foi desbloqueada.",
+    );
+    expect(screen.queryByLabelText("Para onde vai?")).not.toBeInTheDocument();
+  });
+
+  it("limpa a sessão e vai para o login quando a sessão expirou ao carregar a reserva", async () => {
+    stubRoutes({ [BOOKING_ROUTE]: [problemReply(401)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+
+    expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+    await waitFor(() => expect(readSession()).toBeNull());
+  });
+
+  it("mantém a mensagem de tentar de novo quando os destinos não carregam por falha de rede", async () => {
+    stubRoutes({
+      [BOOKING_ROUTE]: [() => Promise.reject(new TypeError("Failed to fetch"))],
+      "GET /api/locations": [json(LOCATIONS)],
+    });
+    renderUnlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar os destinos. Tente novamente dentro de momentos.",
+    );
+  });
+
+  it("não pede a identificação do hóspede", async () => {
+    stubUnlock();
+    renderUnlock();
+
+    await screen.findByLabelText("Para onde vai?");
 
     expect(screen.queryByLabelText(/identificação do hóspede/i)).not.toBeInTheDocument();
   });

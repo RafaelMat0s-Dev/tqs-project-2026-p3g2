@@ -29,10 +29,10 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 | Papel (API) | Nome na aplicação | Páginas e funções |
 | :- | :- | :- |
 | Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, cartão «A minha estadia» na página inicial |
-| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/admin/estadias`; publicar contrato pela API |
-| `COORDINATOR` | Operador | `/painel`, `/painel/contrato`; ciclo de vida da frota e troços pela API |
-| `TECHNICIAN` | Técnico | `/painel`; ciclo de vida da frota pela API; sem acesso ao contrato |
-| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`; sem acesso à frota |
+| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/metricas`, `/admin/estadias`; publicar contrato pela API |
+| `COORDINATOR` | Operador | `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/bilhetes`, `/painel/contrato`, `/painel/metricas`; hubs, pontos de interesse e troços pela API |
+| `TECHNICIAN` | Técnico | `/painel`, `/painel/frota/gestao`; hubs e pontos de interesse pela API; sem acesso ao contrato |
+| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`, `/painel/metricas`; sem acesso à frota |
 
 ## O que ainda não tem ecrã
 
@@ -40,12 +40,12 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 
 | Função | Papel exigido | Onde está descrita |
 | :- | :- | :- |
-| Registar, ativar, desativar e abater bicicletas (`/api/vehicles`) | Operador ou Técnico | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
 | Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
+| Registar hubs e pontos de interesse e consultar a rede (`/api/hubs`, `/api/points-of-interest`, `/api/locations`) | Operador ou Técnico (registar); staff e hóspede com sessão (consultar) | [Operador](operador.md#hubs-e-pontos-de-interesse), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
-Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (US-E10) e os indicadores do serviço (US-E11).
+Ainda não existem, nem na aplicação nem na API: «Os meus bilhetes» do técnico (US-E10-02) e os indicadores do serviço (US-E11-01).
 
 ## Histórias documentadas
 
@@ -55,10 +55,14 @@ Ainda não existem, nem na aplicação nem na API: os bilhetes de manutenção (
 | US-E1-02 Estadias | SCRUM-24 | [Administradora](administradora.md#importar-estadias), [Hóspede](hospede.md#a-minha-estadia-e-a-autorização-de-menores) |
 | US-E1-03 Login do hóspede | SCRUM-27 | [Hóspede](hospede.md#entrar-com-o-código-pessoal) |
 | US-E2-01 Contrato | SCRUM-25 | [Administradora](administradora.md#consultar-o-contrato), [Gestora](gestora.md) |
+| US-E3-01 Hubs e pontos de interesse | SCRUM-22 | [Operador](operador.md#hubs-e-pontos-de-interesse), [Técnica](tecnica.md#o-que-a-técnica-pode-e-não-pode-fazer), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E3-02 Troços | SCRUM-26 | [Operador](operador.md#troços-distância-e-desnível) |
-| US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 | [Operador](operador.md#ciclo-de-vida-das-bicicletas) |
+| US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 e SCRUM-337 (interface) | [Operador](operador.md#ciclo-de-vida-das-bicicletas), [Técnica](tecnica.md) |
+| US-E5-02 Alerta de choque | SCRUM-45 | [Painel da frota](painel-frota.md#alertas-de-choque) |
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
+| US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
+| US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
 
 ## Glossário
 

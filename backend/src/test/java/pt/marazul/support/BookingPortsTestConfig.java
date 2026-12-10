@@ -3,6 +3,7 @@ package pt.marazul.support;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import pt.marazul.booking.application.BookingMetrics;
 import pt.marazul.booking.application.BookingTermsPort;
 import pt.marazul.booking.application.DepositPort;
 import pt.marazul.booking.application.GuestEligibilityPort;
@@ -20,6 +21,11 @@ public class BookingPortsTestConfig {
     @Bean
     GuestEligibilityPort guestEligibilityPort() {
         return (guestId, at) -> { };
+    }
+
+    @Bean
+    BookingMetrics bookingMetrics() {
+        return new NoOpBookingMetrics();
     }
 
     @Bean

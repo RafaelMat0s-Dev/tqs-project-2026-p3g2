@@ -71,6 +71,32 @@ describe("isLowBattery", () => {
 });
 
 describe("FleetPage", () => {
+  it("mostra no topo do painel a faixa de choque da B-17 em São Brás", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        [THRESHOLD]: () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/alerts": () =>
+          Response.json([
+            {
+              id: "a1",
+              vehicleCode: "B-17",
+              hubId: "sao-bras",
+              severity: "CRITICAL",
+              detectedAt: new Date(Date.now() - 5000).toISOString(),
+              acknowledgedBy: null,
+              acknowledgedAt: null,
+            },
+          ]),
+      },
+      RUI,
+    );
+    renderAt("/painel/frota");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choque · B-17 · São Brás");
+    expect(screen.getByText(/há \d+ s/)).toBeInTheDocument();
+  });
+
   it("o Rui vê o estado, o tipo, a bateria, o hub e a última leitura de cada bicicleta", async () => {
     fleetApi();
     renderAt("/painel/frota");
@@ -228,5 +254,23 @@ describe("FleetPage", () => {
     renderAt("/painel/frota");
 
     expect(await screen.findByText("A carregar a frota…")).toBeInTheDocument();
+  });
+});
+
+describe("FleetPage e os hubs da rede", () => {
+  it("mostra no filtro e na tabela os nomes dos hubs devolvidos pela API", async () => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json([vehicle("B-33", "AVAILABLE", 45, "marina-norte")]),
+        [THRESHOLD]: () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/locations": () =>
+          Response.json([{ code: "marina-norte", name: "Marina do Norte", kind: "HUB" }]),
+      },
+      RUI,
+    );
+    renderAt("/painel/frota");
+
+    expect(await screen.findByRole("cell", { name: "Marina do Norte" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Marina do Norte" })).toBeInTheDocument();
   });
 });

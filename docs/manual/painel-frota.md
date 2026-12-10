@@ -1,6 +1,6 @@
 # Operador e técnica · painel da frota
 
-Este painel mostra a frota num só ecrã, para decidir o que carregar e o que reparar primeiro (US-E4-02, regra BR1).
+Este painel mostra a frota num só ecrã, para decidir o que carregar e o que reparar primeiro (US-E4-02, regra BR1) e avisa quando uma bicicleta comunica um choque (US-E5-02).
 
 ## Como entrar
 
@@ -38,13 +38,36 @@ Sem resultados, aparece «Nenhuma bicicleta corresponde aos filtros.»; sem bici
 | Não foi possível carregar a frota. | Falha de rede ou do servidor. | Escolher **Tentar de novo**. |
 | Sem acesso: «O seu perfil não tem acesso ao painel da frota.» | O servidor respondeu 403. | Escolher **Voltar ao painel**. |
 
+## Alertas de choque
+
+Quando uma bicicleta comunica um choque, aparece no **topo do painel**, acima do resumo, uma faixa vermelha por cada alerta aberto:
+
+> **Choque · B-17 · São Brás** · há 5 s
+
+A faixa mostra o código da bicicleta, o nome do hub e, ao lado, há quanto tempo o choque foi detetado: «há N s» abaixo de 60 segundos, «há N min» abaixo de 60 minutos e «há N h» a partir daí. O aviso chega em poucos segundos e o painel atualiza-se sozinho a cada 3 segundos; não é preciso recarregar a página. Sem alertas abertos, a faixa não aparece.
+
+- **Um alerta por bicicleta.** Enquanto um alerta estiver aberto, novos choques da mesma bicicleta não criam outro. Depois de confirmado, um novo choque abre um alerta novo.
+- **Quem vê e quem confirma.** O operador vê a faixa e o botão **Confirmar** (para os leitores de ecrã, «Confirmar alerta da B-17»). A técnica ou o técnico vê a faixa, mas não tem o botão. A administradora e a gestora do cliente não têm acesso aos alertas.
+- **Confirmar.** Escolha **Confirmar**: o botão fica desativado enquanto o pedido decorre, a faixa desaparece e fica registado o email de quem confirmou e a hora. O alerta confirmado não volta a aparecer.
+- **O aviso não retira a bicicleta de serviço.** Para a retirar, o operador abre um bilhete de manutenção (ver [Abrir um bilhete de manutenção](operador.md#abrir-um-bilhete-de-manutenção)).
+
+### Mensagens dos alertas
+
+| Mensagem | Quando aparece | O que fazer |
+| --- | --- | --- |
+| Não foi possível obter os alertas. | Falha de rede ou do servidor ao pedir a lista. | Escolher **Tentar de novo**; o painel também volta a tentar sozinho. |
+| Sessão expirada ou sem permissão para ver os alertas. | O servidor respondeu 401 ou 403. | Entrar de novo em **Área reservada**; se continuar, falar com a administradora. |
+| Este alerta já foi confirmado. | Outra pessoa confirmou o mesmo alerta primeiro (409). | Nada: a lista atualiza-se e o alerta sai. |
+| Não tem permissão para confirmar alertas. | O seu perfil não pode confirmar (403). | Pedir ao operador que confirme. |
+| Não foi possível confirmar o alerta. | Falha de rede ou do servidor ao confirmar. | Escolher **Confirmar** outra vez. |
+
 ## Quem tem acesso
 
-| Perfil | Painel da frota |
-| --- | --- |
-| Coordenadora ou coordenador (operador) | Sim |
-| Técnica ou técnico | Sim |
-| Administradora | Não (403) |
-| Gestora do cliente | Não (403) |
+| Perfil | Painel da frota | Ver alertas de choque | Confirmar alertas |
+| --- | --- | --- | --- |
+| Coordenadora ou coordenador (operador) | Sim | Sim | Sim |
+| Técnica ou técnico | Sim | Sim | Não (403) |
+| Administradora | Não (403) | Não (403) | Não (403) |
+| Gestora do cliente | Não (403) | Não (403) | Não (403) |
 
-Os bilhetes de manutenção por prazo chegam com a US-E10-01 e ainda não fazem parte deste painel.
+Os bilhetes de manutenção têm uma página própria, «Bilhetes de manutenção» (ver [Abrir um bilhete de manutenção](operador.md#abrir-um-bilhete-de-manutenção)), e não fazem parte deste painel.

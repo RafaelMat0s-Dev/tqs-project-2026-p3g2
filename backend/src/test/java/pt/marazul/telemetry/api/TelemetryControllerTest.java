@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.marazul.telemetry.application.AlertService;
 import pt.marazul.telemetry.application.TelemetryEvents;
 import pt.marazul.telemetry.application.TelemetryIngestionService;
 import pt.marazul.telemetry.application.TelemetryMetrics;
@@ -35,8 +36,9 @@ class TelemetryControllerTest {
     static class ServiceConfiguration {
         @Bean
         TelemetryIngestionService telemetryIngestionService(VehicleTelemetryRepository repository,
-                                                            TelemetryMetrics metrics, TelemetryEvents events) {
-            return new TelemetryIngestionService(repository, metrics, events,
+                                                            TelemetryMetrics metrics, TelemetryEvents events,
+                                                            AlertService alerts) {
+            return new TelemetryIngestionService(repository, metrics, events, alerts,
                     Clock.fixed(Instant.parse("2026-11-20T14:31:08Z"), ZoneOffset.UTC));
         }
     }
@@ -46,6 +48,9 @@ class TelemetryControllerTest {
 
     @MockitoBean
     VehicleTelemetryRepository repository;
+
+    @MockitoBean
+    AlertService alerts;
 
     @MockitoBean
     TelemetryMetrics metrics;

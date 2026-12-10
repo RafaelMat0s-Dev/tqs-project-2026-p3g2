@@ -106,6 +106,25 @@ public class TelemetrySteps {
         publish(code, json(code, clock.instant(), battery));
     }
 
+    @Quando("é publicada uma leitura com choque para a bicicleta {string}")
+    public void shockReadingPublished(String code) throws MqttException {
+        shockReadings(1, code);
+    }
+
+    @Quando("são publicadas {int} leituras com choque para a bicicleta {string} no mesmo minuto")
+    public void shockReadingsPublished(int count, String code) throws MqttException {
+        shockReadings(count, code);
+    }
+
+    private void shockReadings(int count, String code) throws MqttException {
+        ensureAdapterReady();
+        // segundos consecutivos no passado, sempre dentro da mesma janela de 10 s
+        var first = clock.instant().truncatedTo(ChronoUnit.SECONDS).minusSeconds(10);
+        for (int i = 0; i < count; i++) {
+            publish(code, json(code, first.plusSeconds(i), 80, true));
+        }
+    }
+
     @Quando("chega à bicicleta {string} uma leitura de {int} % das {string}")
     public void readingArrives(String code, int battery, String originAt) throws MqttException {
         discardedBefore = metric("marazul_telemetry_discarded_total");
@@ -194,8 +213,12 @@ public class TelemetrySteps {
     }
 
     private static String json(String code, Instant originAt, int battery) {
+        return json(code, originAt, battery, false);
+    }
+
+    private static String json(String code, Instant originAt, int battery, boolean shock) {
         return "{\"vehicleId\":\"" + code + "\",\"originAt\":\"" + originAt + "\",\"batteryPercentage\":"
-                + battery + ",\"locked\":true,\"hubId\":\"sao-bras\",\"shock\":false}";
+                + battery + ",\"locked\":true,\"hubId\":\"sao-bras\",\"shock\":" + shock + "}";
     }
 
     private static synchronized void publish(String code, String payload) throws MqttException {

@@ -128,6 +128,8 @@ Esta página só lê. A técnica não vê o contrato (recebe «Sem acesso»).
 | A carregar o contrato… | Está a carregar. | Aguarde. |
 | Não foi possível carregar o contrato. | Falha ao ler o contrato. | Recarregue a página. |
 
+O atalho «Métricas técnicas» do painel (`/painel/metricas`) também está disponível para a administradora: ver [Métricas técnicas](gestora.md#métricas-técnicas).
+
 ## Publicar uma nova versão do contrato
 
 Ainda sem ecrã: o formulário de publicação não está na aplicação. Faz-se pela API, e só a administradora pode.

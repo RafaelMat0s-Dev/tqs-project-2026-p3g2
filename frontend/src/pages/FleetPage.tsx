@@ -11,8 +11,9 @@ import {
   STATUS_ORDER,
   type VehicleStatus,
 } from "../api/fleet";
+import { ShockAlerts } from "../components/ShockAlerts";
 import { typeLabel } from "../api/vehicles";
-import { hubName } from "../data/hubs";
+import { hubName, useHubs, type HubOption } from "../data/hubs";
 import "./FleetPage.css";
 
 const EMPTY_BATTERY = 0;
@@ -91,6 +92,7 @@ export function FleetPage() {
 
   return (
     <>
+      <ShockAlerts />
       <Link to="/painel" className="back">
         Voltar ao painel
       </Link>
@@ -123,13 +125,14 @@ export function FleetPage() {
 
 function FleetOverview({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimum: number }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const network = useHubs();
 
   if (vehicles.length === 0) {
     return <p className="notice">Ainda não há bicicletas registadas na frota.</p>;
   }
 
   const hubs = [...new Set(vehicles.map((vehicle) => vehicle.baseHubCode))].sort((a, b) =>
-    hubName(a).localeCompare(hubName(b), "pt-PT", { sensitivity: "base" }),
+    hubName(a, network).localeCompare(hubName(b, network), "pt-PT", { sensitivity: "base" }),
   );
   const shown = vehicles.filter(
     (vehicle) =>
@@ -185,7 +188,7 @@ function FleetOverview({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimu
               <option value="">Todos</option>
               {hubs.map((hub) => (
                 <option key={hub} value={hub}>
-                  {hubName(hub)}
+                  {hubName(hub, network)}
                 </option>
               ))}
             </select>
@@ -218,14 +221,22 @@ function FleetOverview({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimu
         {shown.length === 0 ? (
           <p className="hint">Nenhuma bicicleta corresponde aos filtros.</p>
         ) : (
-          <FleetTable vehicles={shown} minimum={minimum} />
+          <FleetTable vehicles={shown} minimum={minimum} network={network} />
         )}
       </section>
     </>
   );
 }
 
-function FleetTable({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimum: number }) {
+function FleetTable({
+  vehicles,
+  minimum,
+  network,
+}: {
+  vehicles: FleetVehicle[];
+  minimum: number;
+  network: HubOption[];
+}) {
   return (
     <div className="table-wrap" role="region" aria-label="Tabela das bicicletas">
       <table className="fleet-table" aria-labelledby="tabela-frota">
@@ -250,7 +261,7 @@ function FleetTable({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimum: 
               <td>
                 <Battery vehicle={vehicle} minimum={minimum} />
               </td>
-              <td>{hubName(vehicle.baseHubCode)}</td>
+              <td>{hubName(vehicle.baseHubCode, network)}</td>
               <td>
                 {vehicle.lastReadingAt === null ? (
                   "—"

@@ -8,13 +8,19 @@ import {
   type VehicleStatus,
 } from "../api/fleet";
 import { ROLE_LABELS, type StaffAccount, type StaffRole } from "../api/staff";
-import { hubName } from "../data/hubs";
+import { hubName, useHubs } from "../data/hubs";
 
 interface Shortcut {
   title: string;
   description: string;
   to?: string;
 }
+
+const METRICS_SHORTCUT: Shortcut = {
+  title: "Métricas técnicas",
+  description: "Latência, erros 5xx e atraso da telemetria.",
+  to: "/painel/metricas",
+};
 
 const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ADMINISTRATOR: [
@@ -29,19 +35,36 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       to: "/painel/contrato",
     },
     { title: "Importar estadias", description: "Chega com a US-E1-02." },
+    METRICS_SHORTCUT,
   ],
   COORDINATOR: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
+    {
+      title: "Gestão da frota",
+      description: "Registar bicicletas e ativar, desativar ou abater.",
+      to: "/painel/frota/gestao",
+    },
     { title: "Contrato", description: "Valores em vigor para encargos e prazos.", to: "/painel/contrato" },
-    { title: "Bilhetes de manutenção", description: "Chega com a US-E10-01." },
+    {
+      title: "Bilhetes de manutenção",
+      description: "Abrir bilhetes e ver os prazos dos que estão abertos.",
+      to: "/painel/bilhetes",
+    },
+    METRICS_SHORTCUT,
   ],
   TECHNICIAN: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
+    {
+      title: "Gestão da frota",
+      description: "Registar bicicletas e ativar, desativar ou abater.",
+      to: "/painel/frota/gestao",
+    },
     { title: "Os meus bilhetes", description: "Chega com a US-E10-02." },
   ],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },
     { title: "Indicadores", description: "Chega com a US-E11-01." },
+    METRICS_SHORTCUT,
   ],
 };
 
@@ -87,6 +110,7 @@ type FleetState =
 
 function FleetSummary() {
   const [state, setState] = useState<FleetState>({ kind: "loading" });
+  const hubs = useHubs();
 
   useEffect(() => {
     let active = true;
@@ -141,7 +165,7 @@ function FleetSummary() {
             {lowBattery.map((vehicle) => (
               <li key={vehicle.id}>
                 <strong>{vehicle.code}</strong> {vehicle.batteryPercentage ?? 0} % ·{" "}
-                {hubName(vehicle.baseHubCode)}
+                {hubName(vehicle.baseHubCode, hubs)}
               </li>
             ))}
           </ul>

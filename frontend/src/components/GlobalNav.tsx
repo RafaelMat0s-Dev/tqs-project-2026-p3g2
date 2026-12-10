@@ -62,11 +62,14 @@ export function GlobalNav() {
         </nav>
         <div className="globalnav-guest">
           {guest === null ? (
-            <Link to="/login" className="button-small button-quiet">
+            <Link to="/login" className="button button-small button-quiet">
               Entrar
             </Link>
           ) : (
             <>
+              <Link to="/reservas" className="button-small button-quiet">
+                As minhas reservas
+              </Link>
               <span className="globalnav-guest-name">Olá, {guest.name}</span>
               <button type="button" className="button-small button-quiet" onClick={handleGuestLogout}>
                 Sair

@@ -39,6 +39,29 @@ Origem: SCRUM-107 (simulador) e SCRUM-338 (manual).
 2. Os pedidos do hóspede levam o token devolvido por `POST /api/auth/guest` no cabeçalho `Authorization: Bearer <token>`.
 3. Uma regra de negócio violada devolve 422 (ou 409) com o campo `rule` (`BR1` a `BR16`, ou um código como `VEHICLE_LIFECYCLE`).
 
+## Feed GBFS público
+
+O MarAzul publica o estado da rede no formato aberto [GBFS v3.0](https://gbfs.org), para que aplicações de turismo mostrem os hubs e a disponibilidade. Não precisa de sessão e não tem dados de hóspedes nem preços.
+
+| Feed | Endereço | O que traz |
+| :- | :- | :- |
+| Descoberta | http://localhost:5173/gbfs/v3/gbfs.json | Os endereços dos outros três feeds |
+| Sistema | `/gbfs/v3/system_information.json` | Nome, idioma, horário, contacto e fuso horário |
+| Hubs | `/gbfs/v3/station_information.json` | Código, nome, coordenadas e lotação de cada hub |
+| Estado dos hubs | `/gbfs/v3/station_status.json` | Bicicletas disponíveis e docas livres |
+
+1. Comece sempre pelo `gbfs.json` e siga os endereços que ele anuncia.
+2. `num_vehicles_available` conta as bicicletas que um hóspede consegue reservar: Disponíveis e com bateria igual ou superior ao mínimo do contrato (BR1).
+3. `num_docks_available` são as docas do hub menos as bicicletas estacionadas, incluindo as que estão em manutenção.
+4. Os pontos de interesse não aparecem, porque não aceitam devoluções.
+5. `ttl` é 0: os valores são calculados em cada pedido.
+
+| Variável | Por omissão | Para que serve |
+| :- | :- | :- |
+| `GBFS_CONTACT_EMAIL` | `marazul-feed@example.org` | Contacto de quem publica o feed (obrigatório no GBFS) |
+
+Em cada build, os quatro feeds são validados contra o esquema oficial; um feed inválido faz falhar o build.
+
 ## Simulador de telemetria
 
 O simulador publica leituras da frota no Mosquitto por MQTT. O detalhe completo está em [simulator/README.md](../../simulator/README.md).

@@ -1,0 +1,16 @@
+.schedule-form {
+  display: grid;
+  gap: 1.25rem;
+}
+.schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+.schedule-confirmation h2:focus,
+.schedule-error:focus {
+  outline: none;
+}
+.schedule-confirmation p {
+  margin: 0 0 0.75rem;
+}

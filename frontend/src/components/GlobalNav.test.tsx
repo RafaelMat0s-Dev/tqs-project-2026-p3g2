@@ -5,6 +5,17 @@ import { saveSession } from "../auth/session";
 import { fakeApi, renderAt, SOFIA } from "../test/fakeApi";
 
 describe("GlobalNav", () => {
+  it("o Entrar tem a forma dos outros botões da barra", () => {
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveClass(
+      "button",
+      "button-small",
+      "button-quiet",
+    );
+  });
+
   it("o botão Menu mantém o aria-expanded coerente com a lista aberta", async () => {
     fakeApi({});
     renderAt("/");
@@ -80,5 +91,25 @@ describe("GlobalNav", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("GlobalNav com a sessão do hóspede", () => {
+  it("mostra As minhas reservas quando o hóspede entrou", () => {
+    sessionStorage.clear();
+    saveSession({ token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" });
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.getByRole("link", { name: "As minhas reservas" })).toHaveAttribute("href", "/reservas");
+    sessionStorage.clear();
+  });
+
+  it("não mostra As minhas reservas sem sessão de hóspede", () => {
+    sessionStorage.clear();
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.queryByRole("link", { name: "As minhas reservas" })).not.toBeInTheDocument();
   });
 });

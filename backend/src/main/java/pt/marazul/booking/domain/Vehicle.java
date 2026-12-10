@@ -8,4 +8,8 @@ public record Vehicle(UUID id, String code, String hubId, String type, int batte
     public Vehicle withStatus(Status newStatus) {
         return new Vehicle(id, code, hubId, type, batteryPercentage, newStatus);
     }
+
+    public boolean inService() {
+        return status != Status.MAINTENANCE && status != Status.DISABLED && status != Status.RETIRED;
+    }
 }
