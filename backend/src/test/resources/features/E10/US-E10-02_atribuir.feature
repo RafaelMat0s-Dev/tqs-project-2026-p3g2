@@ -31,3 +31,10 @@ Funcionalidade: Atribuir bilhete a um técnico
     E existe outro técnico ativo
     Quando a Nídia tenta atribuir o bilhete da "B-03" ao outro técnico
     Então a resposta tem o estado 403
+
+  @TEST_SCRUM-291
+  Cenário: A Nídia só vê os bilhetes atribuídos a si
+    Dado um bilhete atribuído à Nídia e outro atribuído a outro técnico
+    Quando a Nídia consulta os seus bilhetes
+    Então a resposta tem o estado 200
+    E só vê os bilhetes atribuídos a si

@@ -23,14 +23,6 @@ Funcionalidade: Contas de staff com papéis
     Então a resposta tem o estado 200
     E o campo "role" da resposta é "TECHNICIAN"
 
-  @TEST_SCRUM-291
-  Cenário: A Nídia só vê os bilhetes atribuídos a si
-    Dado que a Sofia criou a conta da Nídia com o papel técnico
-    E um bilhete atribuído à Nídia e outro atribuído a outro técnico
-    Quando a Nídia consulta os seus bilhetes
-    Então a resposta tem o estado 200
-    E só vê os bilhetes atribuídos a si
-
   @TEST_SCRUM-294
   Cenário: Uma conta com o papel técnico não altera o contrato
     Dado uma conta com o papel técnico autenticada
