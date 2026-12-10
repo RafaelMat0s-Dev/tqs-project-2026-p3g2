@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-38 @US-E7-02 @E7 @BR4 @BR5 @wip
+@REQ_SCRUM-38 @US-E7-02 @E7 @BR4 @BR5
 Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
   Como hóspede
   Quero ir a um ponto sem hub e ter a certeza de que consigo voltar a tempo
@@ -21,7 +21,7 @@ Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
       | 58      | não consta |
       | 59      | consta     |
 
-  @BR5
+  @BR5 @wip
   Esquema do Cenário: Com a hora-limite das 18h00 e 50 minutos de ida e volta, o desbloqueio às <hora> é <decisão>
     Dado a hora-limite de regresso é às 18h00
     E uma reserva da Marta para o "Miradouro da Costa Norte"
@@ -33,7 +33,7 @@ Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
       | 17h10 | aceite   | 201    |
       | 17h11 | recusado | 422    |
 
-  @BR5
+  @BR5 @wip
   Cenário: O desbloqueio recusado pela hora-limite indica a regra BR5
     Dado a hora-limite de regresso é às 18h00
     E uma reserva da Marta para o "Miradouro da Costa Norte"
@@ -41,7 +41,7 @@ Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
     Então a resposta tem o estado 422
     E a regra violada é "BR5"
 
-  @BR5
+  @BR5 @wip
   Cenário: Uma reserva feita depois de a Helena mudar a hora-limite usa a nova hora
     Dado a hora-limite de regresso é às 18h00
     E a Helena muda a hora-limite de regresso para as 19h00
@@ -49,7 +49,7 @@ Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
     Quando a Marta desbloqueia a bicicleta às 18h05
     Então a resposta tem o estado 201
 
-  @BR5
+  @BR5 @wip
   Cenário: Uma reserva feita antes de a Helena mudar a hora-limite mantém a hora antiga
     Dado a hora-limite de regresso é às 18h00
     E uma reserva da Marta para o "Miradouro da Costa Norte", feita antes da alteração
