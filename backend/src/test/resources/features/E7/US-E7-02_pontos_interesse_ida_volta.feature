@@ -21,7 +21,7 @@ Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
       | 58      | não consta |
       | 59      | consta     |
 
-  @BR5 @wip
+  @BR5
   Esquema do Cenário: Com a hora-limite das 18h00 e 50 minutos de ida e volta, o desbloqueio às <hora> é <decisão>
     Dado a hora-limite de regresso é às 18h00
     E uma reserva da Marta para o "Miradouro da Costa Norte"
@@ -33,7 +33,7 @@ Funcionalidade: Pontos de interesse com ida e volta, e hora-limite
       | 17h10 | aceite   | 201    |
       | 17h11 | recusado | 422    |
 
-  @BR5 @wip
+  @BR5
   Cenário: O desbloqueio recusado pela hora-limite indica a regra BR5
     Dado a hora-limite de regresso é às 18h00
     E uma reserva da Marta para o "Miradouro da Costa Norte"
