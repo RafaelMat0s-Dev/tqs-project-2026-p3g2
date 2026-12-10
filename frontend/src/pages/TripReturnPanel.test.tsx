@@ -19,6 +19,10 @@ import { TRIP_REFRESH_MS } from "./TripPage";
 const TRIP_ROUTE = `GET /api/trips/${TRIP_TO_MIRADOURO.id}`;
 const RETURN_ROUTE = `POST /api/trips/${TRIP_TO_MIRADOURO.id}/return`;
 
+function filledAlerts(): HTMLElement[] {
+  return screen.queryAllByRole("alert").filter((element) => element.textContent !== "");
+}
+
 function renderTrip() {
   return render(
     <MemoryRouter initialEntries={[`/viagens/${TRIP_TO_MIRADOURO.id}`]}>
@@ -132,7 +136,7 @@ describe("Devolver a bicicleta", () => {
 
     await giveBackAt("praia-da-ribeira");
 
-    const alert = screen.getByRole("alert");
+    const alert = filledAlerts()[0];
     expect(alert).toHaveTextContent(
       "O hub Praia da Ribeira não tem docas livres. O hub São Brás, a 650 m, tem docas livres.",
     );
@@ -161,7 +165,7 @@ describe("Devolver a bicicleta", () => {
 
     await giveBackAt("praia-da-ribeira");
 
-    const alert = screen.getByRole("alert");
+    const alert = filledAlerts()[0];
     expect(alert).toHaveTextContent("Não há outro hub com docas livres perto.");
     expect(within(alert).getByRole("link", { name: "operacoes@marazul.test" })).toHaveAttribute(
       "href",
@@ -184,7 +188,7 @@ describe("Devolver a bicicleta", () => {
 
     await giveBackAt(ALVINA.code);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(filledAlerts()[0]).toHaveTextContent(
       "Esta viagem já foi terminada. Atualize a página para ver o encargo.",
     );
   });
@@ -202,10 +206,10 @@ describe("Devolver a bicicleta", () => {
     await tick();
 
     await giveBackAt(ALVINA.code);
-    expect(screen.getByRole("alert")).toHaveTextContent("Não existe nenhum local com o código x.");
+    expect(filledAlerts()[0]).toHaveTextContent("Não existe nenhum local com o código x.");
 
     await giveBackAt(ALVINA.code);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(filledAlerts()[0]).toHaveTextContent(
       "Não foi possível devolver a bicicleta. Verifique a ligação e tente de novo.",
     );
   });
@@ -235,14 +239,14 @@ describe("Devolver a bicicleta", () => {
     renderTrip();
     await tick();
 
-    const alerts = screen.getAllByRole("alert");
+    const alerts = filledAlerts();
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toHaveTextContent("Não foi possível carregar os hubs para a devolução.");
 
     fireEvent.click(within(alerts[0]).getByRole("button", { name: "Tentar de novo" }));
     await tick();
 
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(filledAlerts()).toHaveLength(0);
     expect(screen.getByRole("option", { name: "Hotel Alvina Mar (6 docas livres)" })).toBeInTheDocument();
   });
 });
