@@ -32,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class RoundTripSteps {
     private static final BigDecimal METERS_PER_KM = BigDecimal.valueOf(1000);
+    /** Antes de a Marta entrar: a sessão dura 8 h e os desbloqueios destes cenários são entre as 17h10 e as 17h20. */
+    private static final Instant SCENARIO_START = LocalDate.of(2026, 12, 1).atTime(17, 0)
+            .atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
 
     private final ApiSteps api;
     private final LocationService locations;
@@ -65,6 +68,7 @@ public class RoundTripSteps {
 
     @Dado("o hub {string}")
     public void oHub(String name) {
+        clock.set(SCENARIO_START);
         hub = HubFixtures.uniqueHub(name);
         locations.register(Location.hub(hub, name, 32.65, -16.91, 20));
     }
