@@ -18,15 +18,16 @@ Origem: US-E2-01 · SCRUM-25 (contrato base) e US-E1-01 · SCRUM-21 (contas de s
 2. No «Painel», o texto é «O contrato acordado e os indicadores do serviço.»
 3. Em «O que pode fazer», escolha «Contrato» («Verificar os valores acordados.»).
 4. Em «Contrato em vigor», leia a versão e a data de entrada em vigor e verifique os grupos «Tarifário», «Sobretaxa», «Prazos de reparação» e «Regras de uso».
-5. O atalho «Indicadores» abre os [indicadores do serviço](#indicadores-do-serviço). O atalho «Métricas técnicas» abre as [métricas técnicas](#métricas-técnicas).
+5. O atalho «Regras de uso» abre as [regras de uso e histórico](#regras-de-uso-e-histórico). O atalho «Indicadores» abre os [indicadores do serviço](#indicadores-do-serviço). O atalho «Métricas técnicas» abre as [métricas técnicas](#métricas-técnicas).
 
 ### O que a gestora pode e não pode fazer
 
 | Ação | Disponível? | Como |
 | :- | :- | :- |
 | Consultar o contrato em vigor | Sim | Painel, «Contrato»; pela API, `GET /api/contract` |
-| Consultar versões anteriores do contrato | Só pela API | `GET /api/contract/versions/{n}`; o painel só mostra a versão em vigor |
-| Publicar uma nova versão do contrato | Não | Só a administradora ([como](administradora.md#publicar-uma-nova-versão-do-contrato)) |
+| Editar regras de uso e lotação dos hubs | Sim | Painel, «Regras de uso» (`/painel/regras`); pela API, `PATCH /api/contract/usage-rules` e `PATCH /api/hubs/{code}/capacity` |
+| Consultar o histórico de versões do contrato | Sim | Painel, «Regras de uso» (`/painel/regras`); pela API, `GET /api/contract/versions` e `GET /api/contract/versions/{n}` |
+| Publicar uma nova versão do contrato (tarifário e prazos) | Não | Só a administradora ([como](administradora.md#publicar-uma-nova-versão-do-contrato)) |
 | Ver o painel da frota ou gerir bicicletas | Não | A API de bicicletas devolve 403; o painel não mostra a frota a este papel |
 | Consultar as métricas técnicas | Sim | Painel, «Métricas técnicas»; pela API, `GET /api/metrics/technical` |
 | Consultar os indicadores do serviço | Sim | Painel, «Indicadores» (`/painel/indicadores`); pela API, `GET /api/metrics/business` (ver [Indicadores do serviço](#indicadores-do-serviço)) |
@@ -107,3 +108,30 @@ Notas:
 | A data de fim não pode ser anterior à data de início. | O fim do período é anterior ao início (ou regra `PERIOD` pela API). | Corrija as datas, com «Início» antes ou igual a «Fim». |
 | Não foi possível carregar os indicadores. | Falha ao ler os indicadores. | Recarregue a página ou tente novamente. |
 | Sem acesso: O seu perfil não tem acesso a esta página. | Um técnico tentou abrir `/painel/indicadores`. | Escolha «Voltar ao painel». |
+
+## Regras de uso e histórico
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Gestora do cliente; também a administradora | Atalho «Regras de uso» do «Painel» (`/painel/regras`) | Sessão de staff ativa com um destes papéis |
+
+Origem: US-E2-02 · SCRUM-39 (regras de uso editáveis, lotação dos hubs e histórico de versões).
+
+### Passos
+
+1. No «Painel», escolha «Regras de uso» («Editar duração máxima, idades, lotação dos hubs e consultar o histórico.»).
+2. Em «Regras de uso», ajuste «Duração máxima da reserva (min)» (entre `30` e `480`, regra BR11), «Idade mínima para reservar (anos)» e «Idade adulta (anos)» (regra BR14), e carregue em «Guardar regras». A nova versão aplica-se apenas às reservas criadas depois.
+3. Em «Lotação dos hubs», veja quantas bicicletas estão estacionadas e quantas docas livres tem cada hub, ajuste «Lotação (docas)» (entre `4` e `40`, regra BR12) e carregue em «Guardar». Não é possível reduzir a lotação abaixo do número de bicicletas estacionadas nesse hub.
+4. Em «Histórico de versões», consulte cada versão publicada com a data e hora de publicação, o autor e os campos alterados face à versão anterior.
+5. Pela API, estão disponíveis `PATCH /api/contract/usage-rules`, `PATCH /api/hubs/{code}/capacity` e `GET /api/contract/versions`.
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Versão N publicada. Só se aplica às reservas criadas depois. | As novas regras ficaram gravadas numa nova versão do contrato. | As reservas já confirmadas mantêm as regras com que foram criadas. |
+| A duração máxima da reserva tem de estar entre 30 e 480 minutos (regra BR11). | O valor está fora do intervalo permitido. | Indique um valor inteiro entre `30` e `480`. |
+| A idade adulta não pode ser inferior à idade mínima para reservar (regra BR14). | A idade adulta é inferior à idade mínima. | Ajuste uma das idades. |
+| Um hub tem de ter entre 4 e 40 docas (regra BR12). | A lotação do hub está fora do intervalo permitido. | Indique entre `4` e `40` docas. |
+| A lotação não pode ser inferior às N bicicletas estacionadas neste hub. (regra BR12) | Existem `N` bicicletas estacionadas no hub. | Escolha uma lotação igual ou superior a `N`. |
+| Sem acesso: O seu perfil não tem acesso a esta página. | Um operador ou técnico tentou abrir `/painel/regras`. | Escolha «Voltar ao painel». |

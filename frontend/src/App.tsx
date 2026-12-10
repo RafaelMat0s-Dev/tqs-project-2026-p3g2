@@ -25,6 +25,7 @@ import { StaffLoginPage } from "./pages/StaffLoginPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { TripPage } from "./pages/TripPage";
 import { UnlockPage } from "./pages/UnlockPage";
+import { UsageRulesPage } from "./pages/UsageRulesPage";
 import { RequireStaff } from "./session/RequireStaff";
 import { StaffSessionProvider } from "./session/StaffSession";
 
@@ -103,6 +104,15 @@ export function App() {
                   <ContractPage />
                 ),
                 ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
+              path="/painel/regras"
+              element={staffOnly(
+                () => (
+                  <UsageRulesPage />
+                ),
+                ["ADMINISTRATOR", "CLIENT_MANAGER"],
               )}
             />
             <Route

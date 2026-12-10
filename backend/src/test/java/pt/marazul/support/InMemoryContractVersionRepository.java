@@ -26,4 +26,9 @@ public class InMemoryContractVersionRepository implements ContractVersionReposit
     public void save(ContractVersion version) {
         versions.add(version);
     }
+
+    public void reset() {
+        versions.clear();
+        versions.add(ContractFixtures.v1());
+    }
 }

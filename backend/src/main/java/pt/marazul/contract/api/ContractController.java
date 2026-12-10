@@ -4,7 +4,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,9 +15,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import pt.marazul.contract.application.ContractService;
+import pt.marazul.contract.domain.ContractHistory;
 import pt.marazul.contract.domain.ContractTerms;
+import pt.marazul.contract.domain.ContractVersion;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/contract")
@@ -34,6 +40,17 @@ public class ContractController {
         return ContractView.from(service.current());
     }
 
+    @GetMapping("/versions")
+    @PreAuthorize(STAFF_READERS)
+    public List<ContractVersionHistoryView> versions() {
+        ContractHistory history = new ContractHistory(service.allVersions());
+        return history.versions().stream()
+                .sorted(Comparator.comparingInt(ContractVersion::number).reversed())
+                .map(version -> ContractVersionHistoryView.from(version,
+                        history.changesFor(version.number()).stream().map(ContractChangeView::from).toList()))
+                .toList();
+    }
+
     @GetMapping("/versions/{number}")
     @PreAuthorize(STAFF_READERS)
     public ContractView version(@PathVariable int number) {
@@ -44,8 +61,25 @@ public class ContractController {
     @PutMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMINISTRATOR')")
-    public ContractView publish(@Valid @RequestBody PublishContractRequest request) {
-        return ContractView.from(service.publish(request.toTerms(), request.effectiveFrom()));
+    public ContractView publish(@Valid @RequestBody PublishContractRequest request, Authentication authentication) {
+        String author = authentication == null ? null : authentication.getName();
+        return ContractView.from(service.publish(request.toTerms(), request.effectiveFrom(), author));
+    }
+
+    @PatchMapping("/usage-rules")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'CLIENT_MANAGER')")
+    public ContractView updateUsageRules(@Valid @RequestBody UpdateUsageRulesRequest request,
+                                         Authentication authentication) {
+        String author = authentication == null ? null : authentication.getName();
+        return ContractView.from(service.updateUsageRules(
+                request.maxDurationMinutes(), request.minimumAge(), request.adultAge(), author));
+    }
+
+    public record UpdateUsageRulesRequest(
+            @NotNull Integer maxDurationMinutes,
+            @NotNull Integer minimumAge,
+            @NotNull Integer adultAge) {
     }
 
     public record PublishContractRequest(

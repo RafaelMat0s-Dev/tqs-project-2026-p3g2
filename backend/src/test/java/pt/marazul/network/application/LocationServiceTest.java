@@ -133,4 +133,28 @@ class LocationServiceTest {
         assertThat(service.nearestWithFreeDocks(beach.code(), 649)).isEmpty();
         assertThat(service.nearestWithFreeDocks("hub-desconhecido", 1000)).isEmpty();
     }
+
+    @Test
+    void updateCapacityLocksHubUpdatesDocksAndReturnsNewAvailability() {
+        service.register(HOTEL);
+        parked.put(HOTEL.code(), 10);
+
+        LocationAvailability updated = service.updateCapacity(HOTEL.code(), 10);
+
+        assertThat(updated.location().docks()).isEqualTo(10);
+        assertThat(updated.freeDocks()).isZero();
+        assertThat(locations.locked()).containsExactly(HOTEL.code());
+    }
+
+    @Test
+    void updateCapacityRejectsUnknownHubOrCapacityBelowParkedBikes() {
+        service.register(HOTEL);
+        parked.put(HOTEL.code(), 10);
+
+        assertThatThrownBy(() -> service.updateCapacity("desconhecido", 10))
+                .isInstanceOf(LocationNotFound.class);
+        assertThatThrownBy(() -> service.updateCapacity(HOTEL.code(), 8))
+                .isInstanceOfSatisfying(pt.marazul.shared.domain.BusinessRuleViolation.class,
+                        error -> assertThat(error.rule()).isEqualTo("BR12"));
+    }
 }

@@ -107,3 +107,35 @@ export function publishContract(
     body: JSON.stringify({ ...inherited, ...terms, effectiveFrom }),
   });
 }
+
+export interface ContractChange {
+  field: string;
+  previousValue: string;
+  newValue: string;
+}
+
+export interface ContractHistoryEntry {
+  version: number;
+  effectiveFrom: string;
+  publishedAt: string;
+  author: string | null;
+  changes: ContractChange[];
+  contract: Contract;
+}
+
+export interface UsageRulesUpdate {
+  maxDurationMinutes: number;
+  minimumAge: number;
+  adultAge: number;
+}
+
+export function getContractVersions(): Promise<ContractHistoryEntry[]> {
+  return apiFetch<ContractHistoryEntry[]>("/api/contract/versions");
+}
+
+export function updateUsageRules(rules: UsageRulesUpdate): Promise<Contract> {
+  return apiFetch<Contract>("/api/contract/usage-rules", {
+    method: "PATCH",
+    body: JSON.stringify(rules),
+  });
+}

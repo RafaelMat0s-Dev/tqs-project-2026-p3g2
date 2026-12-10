@@ -28,6 +28,12 @@ const INDICATORS_SHORTCUT: Shortcut = {
   to: "/painel/indicadores",
 };
 
+const USAGE_RULES_SHORTCUT: Shortcut = {
+  title: "Regras de uso",
+  description: "Editar duração máxima, idades, lotação dos hubs e consultar o histórico.",
+  to: "/painel/regras",
+};
+
 const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ADMINISTRATOR: [
     {
@@ -43,6 +49,7 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
     { title: "Importar estadias", description: "Chega com a US-E1-02." },
     METRICS_SHORTCUT,
     INDICATORS_SHORTCUT,
+    USAGE_RULES_SHORTCUT,
   ],
   COORDINATOR: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
@@ -71,6 +78,7 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },
+    USAGE_RULES_SHORTCUT,
     INDICATORS_SHORTCUT,
     METRICS_SHORTCUT,
   ],
