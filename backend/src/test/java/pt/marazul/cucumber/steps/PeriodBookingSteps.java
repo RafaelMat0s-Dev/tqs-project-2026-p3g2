@@ -79,6 +79,10 @@ public class PeriodBookingSteps {
         pedroToken = newGuestToken("Pedro", LocalDate.of(1988, 7, 2));
     }
 
+    public String pedroToken() {
+        return pedroToken;
+    }
+
     @Dado("a bicicleta {string} com uma reserva da Marta para amanhã às {int}h{int} e duração máxima de {int} minutos")
     public void aBicicletaComUmaReservaDaMarta(String alias, int hour, int minute, int maxMinutes) {
         ContractView terms = contract.current();

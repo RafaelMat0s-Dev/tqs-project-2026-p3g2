@@ -19,6 +19,10 @@ public final class EligibilityCalculator {
         return batteryPercentage * 10 >= consumptionTenthsPp + marginTenthsPp;
     }
 
+    public static boolean isBreached(int batteryPercentage, int requirementTenthsPp) {
+        return batteryPercentage * 10 < requirementTenthsPp;
+    }
+
     private static void requireNotNegative(int consumptionTenthsPp, int marginTenthsPp) {
         if (consumptionTenthsPp < 0 || marginTenthsPp < 0) {
             throw new IllegalArgumentException("consumption and margin must not be negative");
