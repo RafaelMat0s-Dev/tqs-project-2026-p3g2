@@ -36,7 +36,7 @@ O ecrã da viagem (`/viagens/<viagem>`) tem, por baixo do início e do destino, 
 
 1. Em «Em que hub vai deixar a bicicleta?», escolha o hub onde está. A lista mostra só os hubs (os pontos de interesse não aceitam devoluções), cada um com as docas livres no momento em que a página abriu, por exemplo «Hotel Alvina Mar (6 docas livres)».
 2. Escolha «Devolver a bicicleta». O botão passa a «A devolver…» enquanto o pedido é tratado.
-3. Se o hub tiver uma doca livre, a viagem termina e o foco passa para o título: o título passa a «Viagem terminada», aparece «A viagem terminou às HH:MM. Obrigado por usar a MarAzul.» e o cartão «Encargo da viagem» com o hub, a duração e o encargo. A bicicleta fica «Disponível» nesse hub.
+3. Se o hub tiver uma doca livre, a viagem termina e o foco passa para o título: o título passa a «Viagem terminada», aparece «A viagem terminou às HH:MM. Obrigado por usar a MarAzul.» e o cartão «Encargo da viagem» com o hub, a duração, o encargo e o que foi capturado e libertado da caução (veja [encargos e caução](encargos.md)). A bicicleta fica «Disponível» nesse hub.
 
 ### O encargo (BR10)
 
@@ -46,9 +46,10 @@ O encargo é o preço de desbloqueio mais o preço de cada minuto iniciado, com 
 | :- | :- |
 | «Desbloqueio» | 1,00 € |
 | «Tempo (30 minutos iniciados)» | 1,50 € |
+| «Sobretaxa» | 0,00 € |
 | «Total» | 2,50 € |
 
-A duração conta em segundos inteiros, do desbloqueio à devolução (as frações de segundo não contam), e cada minuto começado conta inteiro, ou seja, arredonda para cima: 30 min 00 s são 30 minutos (2,50 €) e 30 min 01 s já são 31 minutos (2,55 €). Os valores vêm sempre do contrato; os da tabela são os do contrato v1.
+A duração conta em segundos inteiros, do desbloqueio à devolução (as frações de segundo não contam), e cada minuto começado conta inteiro, ou seja, arredonda para cima: 30 min 00 s são 30 minutos (2,50 €) e 30 min 01 s já são 31 minutos (2,55 €). Os valores vêm sempre do contrato; os da tabela são os do contrato v1. A sobretaxa (BR11) e a cobrança da caução (BR9) estão em [encargos e caução](encargos.md).
 
 ### Quando o hub está cheio (BR12)
 
