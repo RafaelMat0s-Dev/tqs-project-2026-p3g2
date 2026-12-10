@@ -1,5 +1,5 @@
 import type { Location } from "../api/locations";
-import type { Trip } from "../api/trips";
+import type { Trip, TripReturn } from "../api/trips";
 import { CSRF_URL } from "./mockApi";
 import { MARTA_BOOKING } from "./bookingFixtures";
 import { vi } from "vitest";
@@ -56,6 +56,28 @@ export const TRIP_TO_HUB: Trip = {
   ...TRIP_TO_MIRADOURO,
   destinationCode: SAO_BRAS.code,
   returnRequiredPercentage: null,
+};
+
+export const PRAIA: Location = {
+  ...SAO_BRAS,
+  code: "praia-da-ribeira",
+  name: "Praia da Ribeira",
+  freeDocks: 0,
+};
+
+export const RETURN_LOCATIONS: Location[] = [ALVINA, PRAIA, SAO_BRAS, MIRADOURO];
+
+export const RETURN_AT_ALVINA: TripReturn = {
+  tripId: "t1",
+  hubCode: ALVINA.code,
+  startedAt: "2026-12-01T15:17:00Z",
+  endedAt: "2026-12-01T15:47:00Z",
+  durationSeconds: 1800,
+  contractVersion: 1,
+  chargedMinutes: 30,
+  unlockFeeCents: 100,
+  timeCents: 150,
+  chargeCents: 250,
 };
 
 type Reply = () => Response | Promise<Response>;

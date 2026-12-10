@@ -27,3 +27,43 @@
 .trip-page [role="status"]:empty {
   position: absolute;
 }
+.trip-return,
+.trip-summary {
+  display: grid;
+  gap: 0.75rem;
+}
+.trip-return h2,
+.trip-summary h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.trip-return-form {
+  display: grid;
+  gap: 0.5rem;
+}
+.trip-return-refusal {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-s);
+  overflow-wrap: anywhere;
+}
+.trip-return-refusal p {
+  margin: 0;
+}
+.trip-charge {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+.trip-charge dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.trip-charge dt:last-of-type,
+.trip-charge-total {
+  font-weight: 700;
+}

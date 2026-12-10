@@ -5,6 +5,27 @@ export interface ReturnWarning {
   batteryPercentage: number;
 }
 
+export interface TripReturn {
+  tripId: string;
+  hubCode: string;
+  startedAt: string;
+  endedAt: string;
+  durationSeconds: number;
+  contractVersion: number;
+  chargedMinutes: number;
+  unlockFeeCents: number;
+  timeCents: number;
+  chargeCents: number;
+}
+
+export interface ReturnRefusal {
+  rule?: string;
+  alternativeHubCode?: string;
+  alternativeHubName?: string;
+  alternativeHubDistanceMeters?: number;
+  operatorContact?: string;
+}
+
 export interface Trip {
   id: string;
   reservationId: string;
@@ -15,6 +36,7 @@ export interface Trip {
   destinationCode: string | null;
   returnRequiredPercentage: number | null;
   returnWarning: ReturnWarning | null;
+  tripReturn?: TripReturn | null;
 }
 
 const TRIPS_PATH = "/api/trips";
@@ -28,4 +50,11 @@ export function unlockReservation(reservationId: string, destinationCode: string
 
 export function getTrip(id: string): Promise<Trip> {
   return apiFetch<Trip>(`${TRIPS_PATH}/${encodeURIComponent(id)}`);
+}
+
+export function returnTrip(id: string, hubCode: string): Promise<TripReturn> {
+  return apiFetch<TripReturn>(`${TRIPS_PATH}/${encodeURIComponent(id)}/return`, {
+    method: "POST",
+    body: JSON.stringify({ hubCode }),
+  });
 }

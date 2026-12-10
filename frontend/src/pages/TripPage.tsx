@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
-import { getTrip, type Trip } from "../api/trips";
+import { getTrip, type Trip, type TripReturn } from "../api/trips";
 import { clearSession } from "../auth/session";
+import { ReturnForm, TripSummary } from "./TripReturnPanel";
 import "./TripPage.css";
 
 export const TRIP_REFRESH_MS = 2000;
@@ -28,15 +29,24 @@ function formatPercent(value: number): string {
   return `${percentFormat.format(value)} %`;
 }
 
-function useTrip(tripId: string): TripState {
+function useTrip(tripId: string): [TripState, (tripReturn: TripReturn) => void] {
   const navigate = useNavigate();
   const [state, setState] = useState<TripState>({ kind: "loading" });
+  const stopRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     let active = true;
     function refresh() {
       getTrip(tripId)
-        .then((trip) => active && setState({ kind: "ready", trip, refreshFailed: false }))
+        .then((trip) => {
+          if (!active) {
+            return;
+          }
+          if (trip.tripReturn) {
+            clearInterval(timer);
+          }
+          setState({ kind: "ready", trip, refreshFailed: false });
+        })
         .catch((error: unknown) => {
           if (!active) {
             return;
@@ -60,16 +70,25 @@ function useTrip(tripId: string): TripState {
 
     const timer = setInterval(refresh, TRIP_REFRESH_MS);
     refresh();
-    return () => {
+    function stop() {
       active = false;
       clearInterval(timer);
-    };
+    }
+    stopRef.current = stop;
+    return stop;
   }, [tripId, navigate]);
 
-  return state;
+  function returned(tripReturn: TripReturn) {
+    stopRef.current();
+    setState((current) =>
+      current.kind === "ready" ? { kind: "ready", trip: { ...current.trip, tripReturn }, refreshFailed: false } : current,
+    );
+  }
+
+  return [state, returned];
 }
 
-function useLocationNames(): (code: string) => string {
+function useLocations(): Location[] {
   const [locations, setLocations] = useState<Location[]>([]);
 
   useEffect(() => {
@@ -82,7 +101,7 @@ function useLocationNames(): (code: string) => string {
     };
   }, []);
 
-  return (code) => locations.find((location) => location.code === code)?.name ?? code;
+  return locations;
 }
 
 function ReturnWarning({ trip, nameOf }: { trip: Trip; nameOf: (code: string) => string }) {
@@ -106,8 +125,9 @@ function ReturnWarning({ trip, nameOf }: { trip: Trip; nameOf: (code: string) =>
 
 export function TripPage() {
   const { tripId = "" } = useParams();
-  const state = useTrip(tripId);
-  const nameOf = useLocationNames();
+  const [state, returned] = useTrip(tripId);
+  const locations = useLocations();
+  const nameOf = (code: string) => locations.find((location) => location.code === code)?.name ?? code;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const ready = state.kind === "ready";
 
@@ -131,6 +151,19 @@ export function TripPage() {
     return <p role="status">{REFRESH_FAILED}</p>;
   }
   const { trip, refreshFailed } = state;
+  const tripReturn = trip.tripReturn ?? null;
+  if (tripReturn !== null) {
+    return (
+      <div className="trip-page">
+        <h1 className="page-title">Viagem terminada</h1>
+        <p className="lead" role="status">
+          A viagem terminou às {timeFormat.format(new Date(tripReturn.endedAt))}. Obrigado por usar a MarAzul.
+        </p>
+        <TripSummary tripReturn={tripReturn} hubName={nameOf(tripReturn.hubCode)} />
+      </div>
+    );
+  }
+  const hubs = locations.filter((location) => location.acceptsReturns);
   return (
     <div className="trip-page">
       <h1 className="page-title" tabIndex={-1} ref={headingRef}>
@@ -142,6 +175,7 @@ export function TripPage() {
         <ReturnWarning trip={trip} nameOf={nameOf} />
       </div>
       <p role="status">{refreshFailed ? REFRESH_FAILED : ""}</p>
+      <ReturnForm tripId={trip.id} hubs={hubs} onReturned={returned} />
     </div>
   );
 }
