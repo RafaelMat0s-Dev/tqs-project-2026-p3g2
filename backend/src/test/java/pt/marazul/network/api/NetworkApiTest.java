@@ -46,6 +46,21 @@ class NetworkApiTest {
     }
 
     @Test
+    void theDistanceOfASegmentIsTheSameInBothDirections() {
+        segments.save(new Segment(HOTEL, BEACH, 7000, 60, 10));
+
+        assertThat(api.distanceMeters(HOTEL, BEACH)).contains(7000);
+        assertThat(api.distanceMeters(BEACH, HOTEL)).contains(7000);
+    }
+
+    @Test
+    void noSegmentGivesNoDistance() {
+        segments.save(new Segment(HOTEL, BEACH, 7000, 60, 10));
+
+        assertThat(api.distanceMeters(HOTEL, SAO_BRAS)).isEmpty();
+    }
+
+    @Test
     void aHubIsReportedWithItsHub() {
         locations.register(Location.hub(HOTEL, "Hotel Alvina Mar", 32.65, -16.91, 20));
 
