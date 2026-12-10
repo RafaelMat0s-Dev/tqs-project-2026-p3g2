@@ -70,7 +70,7 @@ class TicketControllerTest {
 
     private static Ticket ticket() {
         return new Ticket(ID, UUID.randomUUID(), "B-17", Severity.CRITICAL, "Travão solto", OPENED, DEADLINE,
-                TicketState.OPEN, null);
+                TicketState.OPEN, null, null, null);
     }
 
     private ResultActions open(String body) throws Exception {
@@ -243,6 +243,71 @@ class TicketControllerTest {
     @Test
     void coordinatorCannotUseMine() throws Exception {
         mvc.perform(get("/api/tickets/mine")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(tickets);
+    }
+
+    private static final Instant CLOSED_AT = Instant.parse("2026-12-08T13:00:00Z");
+
+    private ResultActions close(String body) throws Exception {
+        return mvc.perform(post("/api/tickets/" + ID + "/close").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    @WithMockUser(username = "nidia@marazul.test", roles = "TECHNICIAN")
+    void technicianClosesATicket() throws Exception {
+        when(tickets.close(ID, "nidia@marazul.test", "Travão ajustado"))
+                .thenReturn(ticket().assignTo(NIDIA).close("Travão ajustado", CLOSED_AT));
+
+        close("{\"resolution\":\"Travão ajustado\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ID.toString()))
+                .andExpect(jsonPath("$.state").value("CLOSED"))
+                .andExpect(jsonPath("$.closedAt").value("2026-12-08T13:00:00Z"))
+                .andExpect(jsonPath("$.resolution").value("Travão ajustado"))
+                .andExpect(jsonPath("$.closedOnTime").value(true))
+                .andExpect(jsonPath("$.overdue").value(false));
+    }
+
+    @Test
+    @WithMockUser(username = "nidia@marazul.test", roles = "TECHNICIAN")
+    void closingALateTicketReportsNotOnTime() throws Exception {
+        when(tickets.close(any(), any(), any()))
+                .thenReturn(ticket().assignTo(NIDIA).close("Feito", DEADLINE.plusSeconds(60)));
+
+        close("{\"resolution\":\"Feito\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.closedOnTime").value(false));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"resolution\":\"\"}", "{\"resolution\":\"   \"}", "{}"})
+    @WithMockUser(roles = "TECHNICIAN")
+    void closeWithBlankResolutionIs400(String body) throws Exception {
+        close(body).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void closeWithResolutionOf501CharactersIs400() throws Exception {
+        close("{\"resolution\":\"" + "x".repeat(501) + "\"}").andExpect(status().isBadRequest());
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void closeNotFoundIs404() throws Exception {
+        when(tickets.close(any(), any(), any())).thenThrow(new TicketNotFound(ID));
+
+        close("{\"resolution\":\"Feito\"}").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Bilhete não encontrado"));
+    }
+
+    @Test
+    void coordinatorCannotClose() throws Exception {
+        close("{\"resolution\":\"Feito\"}").andExpect(status().isForbidden());
 
         verifyNoInteractions(tickets);
     }

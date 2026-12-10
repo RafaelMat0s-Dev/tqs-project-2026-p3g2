@@ -217,6 +217,47 @@ class FleetServiceTest {
     }
 
     @Test
+    void returnFromMaintenanceMakesTheBikeAvailable() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.MAINTENANCE);
+
+        assertThat(service.returnFromMaintenance(v.id()).status()).isEqualTo(VehicleStatus.AVAILABLE);
+    }
+
+    @Test
+    void returnFromMaintenanceOfABikeInUseClearsThePendingFlag() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.IN_USE);
+        service.takeOutOfService(v.id());
+
+        assertThat(service.returnFromMaintenance(v.id()).status()).isEqualTo(VehicleStatus.IN_USE);
+        assertThat(service.endTrip(v.id()).status()).isEqualTo(VehicleStatus.AVAILABLE);
+    }
+
+    @ParameterizedTest(name = "devolver da manutenção a partir de {0} não altera nada")
+    @EnumSource(value = VehicleStatus.class, names = {"RETIRED", "AVAILABLE", "DISABLED", "RESERVED"})
+    void returnFromMaintenanceLeavesOtherStatesAsTheyAre(VehicleStatus from) {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", from);
+
+        assertThat(service.returnFromMaintenance(v.id()).status()).isEqualTo(from);
+        assertThat(vehicles.changes).isEmpty();
+    }
+
+    @Test
+    void returnFromMaintenanceOfABikeThatLeftInUseMeanwhileIsConflict() {
+        Vehicle v = vehicles.seed("B-17", "sao-bras", VehicleStatus.IN_USE);
+        vehicles.changeStatusConflicts = true;
+
+        assertThatThrownBy(() -> service.returnFromMaintenance(v.id()))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
+                        e -> assertThat(e.rule()).isEqualTo("VEHICLE_STATE_CHANGED"));
+    }
+
+    @Test
+    void returnFromMaintenanceOnUnknownIdIsVehicleNotFound() {
+        assertThatThrownBy(() -> service.returnFromMaintenance(UUID.randomUUID()))
+                .isInstanceOf(VehicleNotFound.class);
+    }
+
+    @Test
     void findByIdAndFindByCodeReturnRegisteredVehicle() {
         Vehicle v = service.register("B-17", "BICYCLE", "sao-bras");
 

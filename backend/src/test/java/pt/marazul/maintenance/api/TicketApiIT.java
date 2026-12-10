@@ -9,9 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.domain.Reservation;
 import pt.marazul.fleet.api.FleetApi;
@@ -145,13 +148,13 @@ class TicketApiIT {
         MvcResult created = mvc.perform(post("/api/tickets").with(csrf()).cookie(coordinator)
                         .contentType(MediaType.APPLICATION_JSON).content(body(bike.code())))
                 .andExpect(status().isCreated()).andReturn();
-        return com.jayway.jsonpath.JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
     }
 
     private String technicianIdOf(Cookie coordinator, String name) throws Exception {
         MvcResult technicians = mvc.perform(get("/api/tickets/technicians").cookie(coordinator))
                 .andExpect(status().isOk()).andReturn();
-        java.util.List<String> ids = com.jayway.jsonpath.JsonPath.read(technicians.getResponse().getContentAsString(),
+        List<String> ids = JsonPath.read(technicians.getResponse().getContentAsString(),
                 "$[?(@.name=='" + name + "')].id");
         return ids.get(0);
     }
@@ -189,5 +192,123 @@ class TicketApiIT {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"technicianId\":\"" + managerId + "\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.rule").value("ASSIGNEE_NOT_TECHNICIAN"));
+    }
+
+    private String assignedTicketOf(Cookie coordinator, String name) throws Exception {
+        String ticketId = openTicket(coordinator);
+        mvc.perform(put("/api/tickets/" + ticketId + "/assignee").with(csrf()).cookie(coordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technicianId\":\"" + technicianIdOf(coordinator, name) + "\"}"))
+                .andExpect(status().isOk());
+        return ticketId;
+    }
+
+    private ResultActions close(String ticketId, Cookie session, String body)
+            throws Exception {
+        var request = post("/api/tickets/" + ticketId + "/close").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body);
+        return mvc.perform(session == null ? request : request.cookie(session));
+    }
+
+    @Test
+    void aTechnicianClosesHerTicketAndItLeavesTheOpenLists() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        String name = "Nídia Tavares " + suffix;
+        Cookie technician = sessionOf("nidia-" + suffix + "@marazul.test", name, StaffRole.TECHNICIAN);
+        String ticketId = assignedTicketOf(coordinator, name);
+
+        close(ticketId, technician, "{\"resolution\":\"Travão ajustado\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("CLOSED"))
+                .andExpect(jsonPath("$.resolution").value("Travão ajustado"))
+                .andExpect(jsonPath("$.closedAt").isNotEmpty())
+                .andExpect(jsonPath("$.closedOnTime").value(true));
+
+        mvc.perform(get("/api/tickets/mine").cookie(technician)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        MvcResult listed = mvc.perform(get("/api/tickets").cookie(coordinator)).andExpect(status().isOk())
+                .andReturn();
+        List<String> stillOpen = JsonPath.read(
+                listed.getResponse().getContentAsString(), "$[?(@.id=='" + ticketId + "')].id");
+        assertThat(stillOpen).isEmpty();
+    }
+
+    @Test
+    void closingMakesTheBikeAvailableAgain() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        String name = "Nídia Tavares " + suffix;
+        Cookie technician = sessionOf("nidia-" + suffix + "@marazul.test", name, StaffRole.TECHNICIAN);
+        VehicleView bike = registerFresh();
+        fleet.activate(bike.id());
+        MvcResult created = mvc.perform(post("/api/tickets").with(csrf()).cookie(coordinator)
+                        .contentType(MediaType.APPLICATION_JSON).content(body(bike.code())))
+                .andExpect(status().isCreated()).andReturn();
+        String ticketId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        mvc.perform(put("/api/tickets/" + ticketId + "/assignee").with(csrf()).cookie(coordinator)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technicianId\":\"" + technicianIdOf(coordinator, name) + "\"}"))
+                .andExpect(status().isOk());
+        assertThat(fleet.findById(bike.id()).orElseThrow().status()).isEqualTo(VehicleView.Status.MAINTENANCE);
+
+        close(ticketId, technician, "{\"resolution\":\"Travão ajustado\"}").andExpect(status().isOk());
+
+        assertThat(fleet.findById(bike.id()).orElseThrow().status()).isEqualTo(VehicleView.Status.AVAILABLE);
+    }
+
+    @Test
+    void closingAnotherTechniciansTicketIs404() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        String owner = "Nídia Tavares " + suffix;
+        sessionOf("nidia-" + suffix + "@marazul.test", owner, StaffRole.TECHNICIAN);
+        Cookie other = sessionOf("rui-" + suffix + "@marazul.test", "Rui Sampaio " + suffix, StaffRole.TECHNICIAN);
+        String ticketId = assignedTicketOf(coordinator, owner);
+
+        close(ticketId, other, "{\"resolution\":\"Feito\"}").andExpect(status().isNotFound());
+
+        mvc.perform(get("/api/tickets").cookie(coordinator)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + ticketId + "')].state").value("OPEN"));
+    }
+
+    @Test
+    void closingTwiceIs404() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        String name = "Nídia Tavares " + suffix;
+        Cookie technician = sessionOf("nidia-" + suffix + "@marazul.test", name, StaffRole.TECHNICIAN);
+        String ticketId = assignedTicketOf(coordinator, name);
+        close(ticketId, technician, "{\"resolution\":\"Feito\"}").andExpect(status().isOk());
+
+        close(ticketId, technician, "{\"resolution\":\"Feito outra vez\"}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void closingWithoutSessionIs401() throws Exception {
+        close(UUID.randomUUID().toString(), null, "{\"resolution\":\"Feito\"}")
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aCoordinatorCannotClose() throws Exception {
+        Cookie coordinator = coordinatorSession();
+
+        close(UUID.randomUUID().toString(), coordinator, "{\"resolution\":\"Feito\"}")
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anEmptyResolutionIs400AndTheTicketStaysOpen() throws Exception {
+        Cookie coordinator = coordinatorSession();
+        String suffix = String.valueOf(System.nanoTime());
+        String name = "Nídia Tavares " + suffix;
+        Cookie technician = sessionOf("nidia-" + suffix + "@marazul.test", name, StaffRole.TECHNICIAN);
+        String ticketId = assignedTicketOf(coordinator, name);
+
+        close(ticketId, technician, "{\"resolution\":\"   \"}").andExpect(status().isBadRequest());
+
+        mvc.perform(get("/api/tickets/mine").cookie(technician)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(ticketId))
+                .andExpect(jsonPath("$[0].state").value("OPEN"));
     }
 }

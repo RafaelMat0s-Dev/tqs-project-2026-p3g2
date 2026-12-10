@@ -88,4 +88,73 @@ class TicketTest {
 
         assertThat(assigned.assignee()).isEqualTo(second);
     }
+
+    private static Ticket assignedCritical() {
+        return open("Travão solto", "2026-12-07T08:00:00")
+                .assignTo(new Technician(UUID.randomUUID(), "Nídia Tavares"));
+    }
+
+    @ParameterizedTest(name = "fechado às {0}: no prazo = {1}")
+    @CsvSource({
+            "2026-12-07T10:15:00, true",
+            "2026-12-07T12:00:00, true",
+            "2026-12-07T12:01:00, false"
+    })
+    void closesOnTimeUntilTheDeadline(String closedAt, boolean expectedOnTime) {
+        Ticket closed = assignedCritical().close("substituído o travão traseiro", at(closedAt));
+
+        assertThat(closed.state()).isEqualTo(TicketState.CLOSED);
+        assertThat(closed.closedAt()).isEqualTo(at(closedAt));
+        assertThat(closed.resolution()).isEqualTo("substituído o travão traseiro");
+        assertThat(closed.onTime()).isEqualTo(expectedOnTime);
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidResolutions")
+    void rejectsAnInvalidResolution(String resolution) {
+        Ticket ticket = assignedCritical();
+
+        assertThatThrownBy(() -> ticket.close(resolution, at("2026-12-07T10:15:00")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static Stream<String> invalidResolutions() {
+        return Stream.of(null, "", "   ", "a".repeat(501));
+    }
+
+    @Test
+    void acceptsAResolutionOf500Characters() {
+        Ticket ticket = assignedCritical();
+
+        assertThatCode(() -> ticket.close("a".repeat(500), at("2026-12-07T10:15:00"))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void cannotCloseAClosedTicket() {
+        Ticket closed = assignedCritical().close("feito", at("2026-12-07T10:15:00"));
+
+        assertThatThrownBy(() -> closed.close("outra vez", at("2026-12-07T11:00:00")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void cannotCloseAnUnassignedTicket() {
+        Ticket ticket = open("Travão solto", "2026-12-07T08:00:00");
+
+        assertThatThrownBy(() -> ticket.close("feito", at("2026-12-07T10:15:00")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void cannotAssignAClosedTicket() {
+        Ticket closed = assignedCritical().close("feito", at("2026-12-07T10:15:00"));
+
+        assertThatThrownBy(() -> closed.assignTo(new Technician(UUID.randomUUID(), "Bruno Reis")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void anOpenTicketIsNotOnTime() {
+        assertThat(assignedCritical().onTime()).isFalse();
+    }
 }

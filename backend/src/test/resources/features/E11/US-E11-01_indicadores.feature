@@ -5,7 +5,6 @@ Funcionalidade: Indicadores de negócio
   Quero ver as utilizações por dia e os bilhetes resolvidos no prazo
   Para acompanhar o serviço sem ver dados de hóspedes
 
-  @wip
   Cenário: A gestora vê a percentagem de bilhetes resolvidos no prazo
     Dado um mês com 19 bilhetes fechados, 18 no prazo
     E tenho sessão como gestora do cliente

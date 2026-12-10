@@ -202,7 +202,7 @@ public class MaintenanceSteps {
         return auth.sessionCookie() == null ? spec : spec.cookie("marazul_session", auth.sessionCookie());
     }
 
-    private static Instant at(String time) {
+    static Instant at(String time) {
         return DAY.atTime(parse(time)).atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
     }
 
