@@ -5,6 +5,7 @@ import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.domain.TripRuleViolation;
 import pt.marazul.trip.infrastructure.InMemoryTripRepository;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -12,6 +13,8 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,10 +22,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UnlockServiceTest {
     private static final Instant START = Instant.parse("2026-12-01T15:02:00Z");
+    private static final String HUB = "hotel-alvina-mar";
+    private static final String VIEWPOINT = "miradouro-costa-norte";
+    private static final String BEACH = "praia-da-ribeira";
+    private static final FleetVehiclePort BIKE_B17 = vehicleId -> Optional.of(new FleetVehiclePort.TripVehicle("B-17", HUB));
+    private static final DestinationPort KNOWN = Set.of(VIEWPOINT, BEACH)::contains;
+
     private final FakeReservationPort reservations = new FakeReservationPort();
+    private final InMemoryTripRepository trips = new InMemoryTripRepository();
 
     private UnlockService serviceAt(String instant) {
-        return new UnlockService(reservations, () -> Duration.ofMinutes(15), new InMemoryTripRepository(),
+        return serviceAt(instant, new FakeAutonomyPort(null));
+    }
+
+    private UnlockService serviceAt(String instant, FakeAutonomyPort autonomy) {
+        return new UnlockService(reservations, () -> Duration.ofMinutes(15), trips, BIKE_B17, KNOWN, autonomy,
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
     }
 
@@ -30,7 +44,7 @@ class UnlockServiceTest {
     void unlockingOnTheLastSecondOfTheWindowStartsTheTrip() {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
 
-        Trip trip = serviceAt("2026-12-01T15:17:00Z").unlock(id, "marta");
+        Trip trip = serviceAt("2026-12-01T15:17:00Z").unlock(id, "marta", null);
 
         assertThat(trip.reservationId()).isEqualTo(id);
         assertThat(trip.startedAt()).isEqualTo(Instant.parse("2026-12-01T15:17:00Z"));
@@ -41,7 +55,7 @@ class UnlockServiceTest {
     void unlockingOnTheStartInstantStartsTheTrip() {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
 
-        Trip trip = serviceAt("2026-12-01T15:02:00Z").unlock(id, "marta");
+        Trip trip = serviceAt("2026-12-01T15:02:00Z").unlock(id, "marta", null);
 
         assertThat(trip.startedAt()).isEqualTo(START);
         assertThat(reservations.unlocked).containsExactly(id);
@@ -52,13 +66,16 @@ class UnlockServiceTest {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
         List<Trip> saved = new ArrayList<>();
         UnlockService service = new UnlockService(reservations, () -> Duration.ofMinutes(15),
-                trip -> {
-                    saved.add(trip);
-                    return trip;
-                },
+                new InMemoryTripRepository() {
+                    @Override
+                    public Trip save(Trip trip) {
+                        saved.add(trip);
+                        return super.save(trip);
+                    }
+                }, BIKE_B17, KNOWN, new FakeAutonomyPort(null),
                 Clock.fixed(Instant.parse("2026-12-01T15:01:59Z"), ZoneId.of("Europe/Lisbon")));
 
-        assertThatThrownBy(() -> service.unlock(id, "marta"))
+        assertThatThrownBy(() -> service.unlock(id, "marta", null))
                 .isInstanceOfSatisfying(TripRuleViolation.class, e -> {
                     assertThat(e.rule()).isEqualTo("BR6");
                     assertThat(e.getMessage())
@@ -73,7 +90,7 @@ class UnlockServiceTest {
     void unlockingOneSecondLateExpiresTheReservationWithBr6() {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
 
-        assertThatThrownBy(() -> serviceAt("2026-12-01T15:17:01Z").unlock(id, "marta"))
+        assertThatThrownBy(() -> serviceAt("2026-12-01T15:17:01Z").unlock(id, "marta", null))
                 .isInstanceOfSatisfying(TripRuleViolation.class, e -> assertThat(e.rule()).isEqualTo("BR6"));
         assertThat(reservations.expired).containsExactly(id);
         assertThat(reservations.unlocked).isEmpty();
@@ -83,7 +100,7 @@ class UnlockServiceTest {
     void anAlreadyExpiredReservationIsRejectedWithBr6() {
         UUID id = reservations.add("marta", START, ReservationSnapshot.State.EXPIRED);
 
-        assertThatThrownBy(() -> serviceAt("2026-12-01T15:30:00Z").unlock(id, "marta"))
+        assertThatThrownBy(() -> serviceAt("2026-12-01T15:30:00Z").unlock(id, "marta", null))
                 .isInstanceOfSatisfying(TripRuleViolation.class, e -> assertThat(e.rule()).isEqualTo("BR6"));
         assertThat(reservations.expired).isEmpty();
     }
@@ -92,7 +109,7 @@ class UnlockServiceTest {
     void aGuestCannotUnlockAnotherGuestsReservation() {
         UUID id = reservations.add("pedro", START, ReservationSnapshot.State.RESERVED);
 
-        assertThatThrownBy(() -> serviceAt("2026-12-01T15:05:00Z").unlock(id, "marta"))
+        assertThatThrownBy(() -> serviceAt("2026-12-01T15:05:00Z").unlock(id, "marta", null))
                 .isInstanceOf(NotTheGuestsReservation.class);
         assertThat(reservations.unlocked).isEmpty();
     }
@@ -102,7 +119,66 @@ class UnlockServiceTest {
         UUID converted = reservations.add("marta", START, ReservationSnapshot.State.CONVERTED);
         UnlockService service = serviceAt("2026-12-01T15:05:00Z");
 
-        assertThatThrownBy(() -> service.unlock(UUID.randomUUID(), "marta")).isInstanceOf(ReservationNotFound.class);
-        assertThatThrownBy(() -> service.unlock(converted, "marta")).isInstanceOf(ReservationNotFound.class);
+        assertThatThrownBy(() -> service.unlock(UUID.randomUUID(), "marta", null)).isInstanceOf(ReservationNotFound.class);
+        assertThatThrownBy(() -> service.unlock(converted, "marta", null)).isInstanceOf(ReservationNotFound.class);
+    }
+
+    @Test
+    void theTripKeepsTheBikeCodeAndTheOriginHubAndHasNoRequirementWithoutADestination() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+        FakeAutonomyPort autonomy = new FakeAutonomyPort(new BigDecimal("24.3"));
+
+        Trip trip = serviceAt("2026-12-01T15:05:00Z", autonomy).unlock(id, "marta", null);
+
+        assertThat(trip.vehicleCode()).isEqualTo("B-17");
+        assertThat(trip.originHubCode()).isEqualTo(HUB);
+        assertThat(trip.destinationCode()).isNull();
+        assertThat(trip.returnRequiredPercentage()).isNull();
+        assertThat(autonomy.asked).isEmpty();
+        assertThat(trips.findById(trip.id())).contains(trip);
+    }
+
+    @Test
+    void aPointOfInterestDestinationStoresTheReturnRequirementFromTheAutonomy() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+        FakeAutonomyPort autonomy = new FakeAutonomyPort(new BigDecimal("24.3"));
+
+        Trip trip = serviceAt("2026-12-01T15:05:00Z", autonomy).unlock(id, "marta", VIEWPOINT);
+
+        assertThat(trip.destinationCode()).isEqualTo(VIEWPOINT);
+        assertThat(trip.returnRequiredPercentage()).isEqualByComparingTo("24.3");
+        assertThat(autonomy.asked).containsExactly(VIEWPOINT + ">" + HUB);
+        assertThat(reservations.unlocked).containsExactly(id);
+    }
+
+    @Test
+    void aDestinationWithAHubStoresNoRequirement() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+
+        Trip trip = serviceAt("2026-12-01T15:05:00Z").unlock(id, "marta", BEACH);
+
+        assertThat(trip.destinationCode()).isEqualTo(BEACH);
+        assertThat(trip.returnRequiredPercentage()).isNull();
+    }
+
+    @Test
+    void anUnknownDestinationIsRefusedBeforeTheReservationIsTouched() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+
+        assertThatThrownBy(() -> serviceAt("2026-12-01T15:05:00Z").unlock(id, "marta", "sitio-desconhecido"))
+                .isInstanceOf(UnknownDestination.class).hasMessage("Destino desconhecido.");
+        assertThat(reservations.unlocked).isEmpty();
+        assertThat(reservations.expired).isEmpty();
+    }
+
+    @Test
+    void aReservationWhoseBikeIsMissingFromTheFleetIsNotUnlocked() {
+        UUID id = reservations.add("marta", START, ReservationSnapshot.State.RESERVED);
+        UnlockService service = new UnlockService(reservations, () -> Duration.ofMinutes(15), trips,
+                vehicleId -> Optional.empty(), KNOWN, new FakeAutonomyPort(null),
+                Clock.fixed(Instant.parse("2026-12-01T15:05:00Z"), ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.unlock(id, "marta", null)).isInstanceOf(IllegalStateException.class);
+        assertThat(reservations.unlocked).isEmpty();
     }
 }

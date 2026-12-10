@@ -29,6 +29,8 @@ docker compose up --build
 | Documentação da API (Swagger UI) | http://localhost:5173/swagger-ui.html |
 | Feed GBFS v3.0 público ([como usar](docs/manual/programadores.md#feed-gbfs-público)) | http://localhost:5173/gbfs/v3/gbfs.json |
 | Métricas Prometheus | http://localhost:5173/actuator/prometheus |
+| Painel de SLO (Grafana; utilizador `admin`, palavra-passe `admin` em local) | http://localhost:5173/grafana/ |
+| Prometheus e alertas (só no próprio computador) | http://localhost:9090/alerts |
 | Simulador de telemetria | http://localhost:8090/health |
 | PostgreSQL / Mosquitto (MQTT) | `localhost:5432` / `localhost:1883` |
 
@@ -86,7 +88,7 @@ Com o perfil `demo` (o do `docker compose up`), o backend regista e ativa as bic
 | `frontend/` | Interface web React 19 + TypeScript (Vite), servida por nginx |
 | `simulator/` | Simulador da telemetria da frota (contentor próprio, MQTT) |
 | `perf/` | Testes de carga k6 com os limiares dos SLO |
-| `infra/` | Configuração do Mosquitto e do SonarQube |
+| `infra/` | Configuração do Mosquitto, do SonarQube, do Prometheus (alertas SLO3 e SLO4) e do Grafana (painel de SLO) |
 | `docs/` | Manual de utilização, arquitetura, Manual de Qualidade e ligações aos documentos |
 
 ## Testes e qualidade
@@ -107,6 +109,7 @@ cd backend && ../mvnw -B verify
 | Ponta a ponta | Playwright + axe (WCAG 2.1 AA), desktop e 360 px | `cd frontend && npm run e2e` (com a aplicação a correr) |
 | Acessibilidade | Lighthouse CI, pontuação ≥ 90 em todas as páginas (SLO6) | `cd frontend && npm run build && npm run lighthouse` |
 | Carga | k6 com limiares de SLO1, SLO2 e SLO4 | `k6 run -e BASE_URL=http://localhost:5173 perf/smoke.js` |
+| Alertas do Prometheus | `promtool test rules` com séries sintéticas (SLO3 e SLO4) | `./scripts/test-alerts.sh` |
 | Análise estática | SonarQube com o quality gate «MarAzul» | `./scripts/quality.sh` |
 | Dependências | Trivy e Dependabot | job `dependencias` do CI |
 
