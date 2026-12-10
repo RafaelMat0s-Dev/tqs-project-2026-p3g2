@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getRoute, type HubRoute } from "../api/route";
 import { type AvailableVehicle, searchHubVehicles, typeLabel } from "../api/vehicles";
-import { type HubOption, hubName, useHubs } from "../data/hubs";
+import { type HubOption, hubName, useHubs, usePointsOfInterest } from "../data/hubs";
 import "./SearchPage.css";
 
 type SearchState =
@@ -24,6 +24,7 @@ function HubSearch({ hubId }: { hubId: string }) {
   const [types, setTypes] = useState<string[]>([]);
   const [destination, setDestination] = useState(NO_DESTINATION);
   const hubs = useHubs();
+  const pointsOfInterest = usePointsOfInterest();
   const [state, setState] = useState<SearchState>({ kind: "loading" });
 
   function chooseType(chosen: string) {
@@ -101,14 +102,42 @@ function HubSearch({ hubId }: { hubId: string }) {
                 {hub.name}
               </option>
             ))}
+          {pointsOfInterest.map((point) => (
+            <option key={point.code} value={point.code}>
+              {point.name} (sem hub)
+            </option>
+          ))}
         </select>
       </div>
-      <SearchResult state={state} hubId={hubId} hubs={hubs} />
+      <SearchResult state={state} hubId={hubId} hubs={hubs} pointsOfInterest={pointsOfInterest} />
     </>
   );
 }
 
-function SearchResult({ state, hubId, hubs }: { state: SearchState; hubId: string; hubs: HubOption[] }) {
+function routeNotice(route: HubRoute, hubs: HubOption[], pointsOfInterest: HubOption[]): string {
+  if (!route.known) {
+    return "Não há percurso conhecido até este destino.";
+  }
+  const consumption = onePlace.format(route.consumptionPp ?? 0);
+  const required = route.requiredBatteryPercentage;
+  const point = pointsOfInterest.find((candidate) => candidate.code === route.destination);
+  if (point) {
+    return `Até ${point.name} e volta gasta ${consumption} pp; precisa de pelo menos ${required} % de carga. O destino não tem hub, por isso a carga inclui o regresso.`;
+  }
+  return `Até ${hubName(route.destination, hubs)} gasta ${consumption} pp; precisa de pelo menos ${required} % de carga.`;
+}
+
+function SearchResult({
+  state,
+  hubId,
+  hubs,
+  pointsOfInterest,
+}: {
+  state: SearchState;
+  hubId: string;
+  hubs: HubOption[];
+  pointsOfInterest: HubOption[];
+}) {
   const navigate = useNavigate();
   if (state.kind === "loading") {
     return (
@@ -127,9 +156,7 @@ function SearchResult({ state, hubId, hubs }: { state: SearchState; hubId: strin
   const route = state.route;
   const notice = route && (
     <p role="status" className="notice">
-      {route.known
-        ? `Até ${hubName(route.destination, hubs)} gasta ${onePlace.format(route.consumptionPp ?? 0)} pp; precisa de pelo menos ${route.requiredBatteryPercentage} % de carga.`
-        : "Não há percurso conhecido até este destino."}
+      {routeNotice(route, hubs, pointsOfInterest)}
     </p>
   );
   if (state.vehicles.length === 0 && !route) {
