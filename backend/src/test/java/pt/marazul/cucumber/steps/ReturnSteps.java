@@ -77,7 +77,7 @@ public class ReturnSteps {
     @Dado("que o único outro hub com docas livres fica a {int} m do hub {string}")
     public void oUnicoOutroHubFicaA(int meters, String reference) {
         assertThat(hubsByName).containsKey(reference);
-        network.hubNorthOf("Hub do Farol", 12, 0, meters);
+        hubsByName.put("Hub do Farol", network.hubNorthOf("Hub do Farol", 12, 0, meters));
     }
 
     @Dado("que a/o {word} está em viagem há {int} min {int} s")
@@ -93,6 +93,13 @@ public class ReturnSteps {
     @Quando("a/o {word} devolve a bicicleta no hub {string}")
     public void devolveABicicletaNoHub(String name, String hubName) {
         api.respondWith(giveBack(travellers.get(name), hub(hubName)));
+    }
+
+    @Quando("um visitante sem sessão devolve a bicicleta da/do {word} no hub {string}")
+    public void umVisitanteSemSessaoDevolve(String name, String hubName) {
+        api.respondWith(TripJourneys.withCsrf()
+                .body("{\"hubCode\":\"" + hub(hubName) + "\"}")
+                .post("/api/trips/{id}/return", travellers.get(name).tripId()));
     }
 
     @Quando("a/o {word} e a/o {word} devolvem as bicicletas no hub {string} ao mesmo tempo")
