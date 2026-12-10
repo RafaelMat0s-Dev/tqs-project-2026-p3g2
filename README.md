@@ -133,6 +133,6 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | Pipeline | [GitHub Actions](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions) |
 | Documentação da API | http://deti-tqs-14.ua.pt/swagger-ui.html (na VM) ou http://localhost:5173/swagger-ui.html com a aplicação a correr |
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |
-| Observabilidade | a acrescentar (Prometheus e Grafana, SCRUM-237) |
+| Observabilidade | Painel de SLO do Grafana: http://deti-tqs-14.ua.pt/grafana/ (na VM; password com o Rafael) ou http://localhost:5173/grafana/ com a aplicação a correr |
 | Aplicação implantada | http://deti-tqs-14.ua.pt (rede da UA ou [VPN da UA](docs/vpn-ua.md)) |
 | Entrega contínua | [docs/deploy.md](docs/deploy.md): como funciona o deploy na VM, repor os dados da demo, logs e o que fazer se falhar |

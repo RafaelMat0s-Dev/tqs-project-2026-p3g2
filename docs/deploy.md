@@ -1,6 +1,6 @@
 # Entrega contínua na VM (D4)
 
-A aplicação implantada está em **http://deti-tqs-14.ua.pt** (Swagger em http://deti-tqs-14.ua.pt/swagger-ui.html). A VM só é acessível na rede da UA ou pela VPN da UA ([guia da VPN](vpn-ua.md)).
+A aplicação implantada está em **http://deti-tqs-14.ua.pt** (Swagger em http://deti-tqs-14.ua.pt/swagger-ui.html, painel de SLO do Grafana em http://deti-tqs-14.ua.pt/grafana/). A VM só é acessível na rede da UA ou pela VPN da UA ([guia da VPN](vpn-ua.md)).
 
 ## 1. Como funciona
 
@@ -40,7 +40,7 @@ CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
 | As imagens são construídas no GitHub, não na VM | A VM tem 3,7 GB de memória e 2 CPUs |
 | O deploy só corre a partir da `main`, nunca em PRs | O repositório é público |
 | HTTP sem TLS | A VM é interna e não há certificado gratuito possível para ela |
-| Só o nginx aberto, na porta 80 | Especificação, secção 4.4; o PostgreSQL, o Mosquitto e o simulador ficam fechados |
+| Só o nginx aberto, na porta 80 | Especificação, secção 4.4; o PostgreSQL, o Mosquitto, o simulador e o Prometheus ficam fechados; o Grafana só passa pelo nginx, em `/grafana/` |
 | Perfil `prod,demo` com `MARAZUL_PAYMENT_SIMULATED=true` | Dados representativos (D4) e pagamentos simulados, porque não há gateway real |
 | Um só ambiente, sem staging (D5) | Decisão da equipa de 6 dez |
 | A lógica do deploy no `deploy.sh` | O `cd.yml` só corre depois do merge; o script testa-se antes, localmente |
@@ -62,9 +62,10 @@ Estão em Settings → Environments → `production`, que só aceita a `main`. N
 | `MARAZUL_SECURITY_JWT_SECRET` | Sessões do staff |
 | `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL` | Email do primeiro administrador |
 | `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` | Password do primeiro administrador (mínimo 12 caracteres) |
+| `GRAFANA_ADMIN_PASSWORD` | Password do utilizador `admin` do Grafana (mínimo 12 caracteres). Sem ela, o compose de produção não arranca, para o Grafana nunca ficar com `admin`/`admin` na VM |
 
-- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves tiver menos de 32 caracteres, ou se a password do admin tiver menos de 12. Mostra só o nome do Secret.
-- **O `DB_PASSWORD` e a password do admin só contam no primeiro arranque.** A base de dados guarda a password com que foi criada, e a conta de admin só é criada se ainda não existir. Para os mudar depois, muda-se o Secret e carrega-se em «Repor dados da demo».
+- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves tiver menos de 32 caracteres, ou se a password do admin ou a do Grafana tiver menos de 12. Mostra só o nome do Secret.
+- **O `DB_PASSWORD`, a password do admin e a do Grafana só contam no primeiro arranque.** A base de dados guarda a password com que foi criada, a conta de admin só é criada se ainda não existir, e o Grafana guarda a sua no volume `grafana-data`. Para os mudar depois, muda-se o Secret e carrega-se em «Repor dados da demo».
 - Uma variável de ambiente nova no backend tem de entrar no `docker-compose.yml`, no `.env` que o `cd.yml` escreve e, se for segredo, nos Secrets do ambiente.
 
 ## 4. Instalar o runner na VM
@@ -135,20 +136,20 @@ A VM tem 3,7 GB de memória, 2 CPUs e disco partilhado (o professor pediu uso mo
 
 - **Imagens:** depois de cada deploy bem-sucedido o `deploy.sh` apaga as imagens antigas do MarAzul. As da versão anterior só são apagadas depois de a nova passar no teste de fumo, por isso o rollback automático encontra-as sempre.
 - **Logs:** cada serviço guarda no máximo 3 ficheiros de 10 MB.
-- **Memória:** o backend tem `mem_limit: 1g`. Medido localmente com a stack de produção: o backend usa ~400 MB depois do arranque e com telemetria a correr; a stack inteira ~500 MB. Serviços novos na VM (por exemplo o Grafana, SCRUM-237) têm de caber no que sobra. Não se arranca mais nada na VM.
+- **Memória:** o backend tem `mem_limit: 1g`. Medido localmente com a stack de produção: o backend usa ~400 MB depois do arranque e com telemetria a correr; a stack inteira ~500 MB. O Prometheus e o Grafana (SCRUM-237) também correm na VM; confirmar a memória com `docker stats` depois do primeiro deploy. Serviços novos na VM têm de caber no que sobra. Não se arranca mais nada na VM.
 
 ## 9. O que fica de fora, e porquê
 
 - **Sem `pg_dump` diário.** Os dados da VM são de demonstração e o «Repor dados da demo» recria-os.
 - **Os códigos dos hóspedes da demo estão no repositório** (`MARTA-2026`, …): qualquer pessoa na rede da UA entra como hóspede. É aceitável numa demonstração.
-- **O `/actuator/prometheus` fica público**, para o Grafana (SCRUM-237).
+- **O `/actuator/prometheus` fica público**, para o Prometheus (SCRUM-237).
 - **O k6 contra a VM** (SCRUM-241) não pode correr nos servidores do GitHub, que não chegam à VM. Corre no runner da VM (a competir pela memória) ou num computador com a VPN.
 
 ## 10. O que muda para a equipa
 
 1. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens da versão anterior (o `.env` e os ficheiros do compose ficam os novos) e o CD fica vermelho. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
 2. **Migrações:** compatíveis com a versão anterior (secção 7).
-3. **Configuração nova:** nos três sítios da secção 3.
+3. **Configuração nova:** nos três sítios da secção 3. Uma pasta nova de `infra/` montada por um serviço tem de ser copiada pelo `cd.yml`; o `check-prod-compose.sh` falha o CI se faltar.
 4. **O teste de fumo usa `/api/telemetry/vehicles/B-01` sem login.** Se essa rota deixar de ser pública, o `scripts/smoke.sh` tem de mudar na mesma altura; senão o CI e todos os deploys falham.
 5. **Só o nginx está aberto.** Rotas novas do backend fora de `/api`, `/actuator`, `/v3/api-docs`, `/swagger-ui` e `/gbfs` têm de entrar no `frontend/nginx.conf`. Publicar uma porta nova faz o CI falhar.
 6. **A VM é HTTP.** O que o browser só permite em HTTPS não funciona lá (área de transferência, geolocalização, service workers, cookies `Secure`). Para testar antes do merge, abrir a stack local pelo IP da rede (`http://192.168.…`), não pelo `localhost`.

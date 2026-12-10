@@ -30,6 +30,15 @@ services:
     image: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/simulator:${IMAGE_TAG:?IMAGE_TAG em falta}
     ports: !reset []
 
+  prometheus:
+    <<: *production
+    ports: !reset []
+
+  grafana:
+    <<: *production
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD em falta}
+
   frontend:
     <<: *production
     build: !reset null

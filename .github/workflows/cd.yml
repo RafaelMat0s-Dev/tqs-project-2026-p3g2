@@ -91,9 +91,10 @@ jobs:
           MARAZUL_SECURITY_JWT_SECRET: ${{ secrets.MARAZUL_SECURITY_JWT_SECRET }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           EVENT: ${{ github.event_name }}
         run: |
-          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD"
+          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD GRAFANA_ADMIN_PASSWORD"
           failed=0
           for name in $secrets; do
             value="${!name}"
@@ -112,17 +113,24 @@ jobs:
               failed=1
             fi
           done
-          if [ "${#MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD}" -lt 12 ]; then
-            echo "::error::Secret MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD must have at least 12 characters"
-            failed=1
-          fi
+          for name in MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD GRAFANA_ADMIN_PASSWORD; do
+            value="${!name}"
+            if [ "${#value}" -lt 12 ]; then
+              echo "::error::Secret $name must have at least 12 characters"
+              failed=1
+            fi
+          done
           [ "$failed" -eq 0 ] || exit 1
 
           if [ "$EVENT" = "workflow_run" ]; then
             mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
             cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
-            rm -rf "$DEPLOY_DIR/infra/mosquitto"
+            for dir in mosquitto prometheus grafana; do
+              rm -rf "$DEPLOY_DIR/infra/$dir"
+            done
             cp -r infra/mosquitto "$DEPLOY_DIR/infra/"
+            cp -r infra/prometheus "$DEPLOY_DIR/infra/"
+            cp -r infra/grafana "$DEPLOY_DIR/infra/"
             cp scripts/smoke.sh scripts/deploy.sh "$DEPLOY_DIR/scripts/"
           elif [ ! -x "$DEPLOY_DIR/scripts/deploy.sh" ]; then
             echo "::error::Ainda não há nenhuma versão instalada na VM; o primeiro deploy vem de um merge na main"
