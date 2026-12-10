@@ -1,0 +1,48 @@
+.indicators-filter h2 {
+  margin-bottom: 1rem;
+}
+.indicators-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+.indicators-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.indicators-status {
+  margin-top: 1.25rem;
+}
+.indicators-results {
+  margin-top: 1.5rem;
+}
+.indicators-results > h2 {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+}
+.indicators-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.25rem;
+}
+.indicators-cards .card + .card {
+  margin-top: 0;
+}
+.indicators-value {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.indicators-detail,
+.indicators-empty {
+  margin: 0.6rem 0 0;
+  color: #525257;
+}
+.indicators-note {
+  margin-top: 1rem;
+}

@@ -22,6 +22,12 @@ const METRICS_SHORTCUT: Shortcut = {
   to: "/painel/metricas",
 };
 
+const INDICATORS_SHORTCUT: Shortcut = {
+  title: "Indicadores",
+  description: "Utilizações por dia e bilhetes resolvidos no prazo por período.",
+  to: "/painel/indicadores",
+};
+
 const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ADMINISTRATOR: [
     {
@@ -36,6 +42,7 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
     },
     { title: "Importar estadias", description: "Chega com a US-E1-02." },
     METRICS_SHORTCUT,
+    INDICATORS_SHORTCUT,
   ],
   COORDINATOR: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
@@ -51,6 +58,7 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       to: "/painel/bilhetes",
     },
     METRICS_SHORTCUT,
+    INDICATORS_SHORTCUT,
   ],
   TECHNICIAN: [
     { title: "Frota", description: "Estado, bateria e hub de cada bicicleta.", to: "/painel/frota" },
@@ -63,7 +71,7 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
   ],
   CLIENT_MANAGER: [
     { title: "Contrato", description: "Verificar os valores acordados.", to: "/painel/contrato" },
-    { title: "Indicadores", description: "Chega com a US-E11-01." },
+    INDICATORS_SHORTCUT,
     METRICS_SHORTCUT,
   ],
 };
@@ -75,7 +83,7 @@ const INTRO: Record<StaffRole, string> = {
   ADMINISTRATOR: "Contas do staff, contrato e estadias do cliente, num só lugar.",
   COORDINATOR: "A frota de agora e o que precisa de si primeiro.",
   TECHNICIAN: "A frota de agora e os bilhetes que tem pela frente.",
-  CLIENT_MANAGER: "O contrato acordado e, em breve, os indicadores do serviço.",
+  CLIENT_MANAGER: "O contrato acordado e os indicadores do serviço.",
 };
 
 export function DashboardPage({ account }: { account: StaffAccount }) {

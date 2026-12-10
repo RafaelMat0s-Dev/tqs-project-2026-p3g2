@@ -10,6 +10,7 @@ import { ContractPage } from "./pages/ContractPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { FleetManagementPage } from "./pages/FleetManagementPage";
 import { FleetPage } from "./pages/FleetPage";
+import { IndicatorsPage } from "./pages/IndicatorsPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MetricsPage } from "./pages/MetricsPage";
@@ -109,6 +110,15 @@ export function App() {
               element={staffOnly(
                 () => (
                   <MetricsPage />
+                ),
+                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
+              )}
+            />
+            <Route
+              path="/painel/indicadores"
+              element={staffOnly(
+                () => (
+                  <IndicatorsPage />
                 ),
                 ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
               )}
