@@ -35,7 +35,7 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 
 Origem: US-E10-01 · SCRUM-33.
 
-Abrir um bilhete tira a bicicleta de serviço: passa a «Em manutenção» e deixa de aparecer aos hóspedes. Uma bicicleta «Em uso» só passa a «Em manutenção» quando a viagem terminar (regra BR16). As reservas confirmadas dessa bicicleta, a que está à espera de levantamento e as marcadas para mais tarde, são canceladas e as cauções libertadas (regra BR16). Por agora, o hóspede deixa de ver a reserva em «As minhas reservas», sem aviso do motivo. O prazo conta em horas de operação e depende da severidade, com as horas do contrato em vigor (regra BR15).
+Abrir um bilhete tira a bicicleta de serviço: passa a «Em manutenção» e deixa de aparecer aos hóspedes. Uma bicicleta «Em uso» só passa a «Em manutenção» quando a viagem terminar (regra BR16). As reservas confirmadas dessa bicicleta, a que está à espera de levantamento e as marcadas para mais tarde, são canceladas e as cauções libertadas (regra BR16). Por agora, o hóspede deixa de ver a reserva em «As minhas reservas», sem aviso do motivo. O prazo conta em horas de operação e depende da severidade, com as horas do contrato em vigor (regra BR15). O bilhete fecha-se do lado da técnica, e a bicicleta volta ao serviço (ver [Fechar um bilhete](tecnica.md#fechar-um-bilhete)).
 
 ### Passos
 
@@ -85,7 +85,7 @@ Cada bilhete aberto pode ter um técnico. O técnico só vê os bilhetes que lhe
 | Bilhete da B-17 atribuído a Nídia Tavares. | O bilhete foi atribuído (se o nome não estiver disponível, diz só «Bilhete da B-17 atribuído.»). | Nada a fazer. |
 | Escolha um técnico. | Escolheu «Atribuir» sem escolher um técnico. O erro aparece a vermelho, junto ao campo, e o campo fica com a borda vermelha. | Escolha um técnico na lista e volte a escolher «Atribuir». |
 | Esta conta já não é de um técnico ativo. A lista foi atualizada. | A conta escolhida foi desativada ou deixou de ser técnica (erro 422). | Escolha outro técnico da lista atualizada. |
-| Este bilhete já não está aberto. A lista foi atualizada. | O bilhete foi fechado ou deixou de existir (erro 404). | Nada a fazer; veja a lista de bilhetes atualizada. |
+| Este bilhete já não está aberto. A lista foi atualizada. | O bilhete foi fechado, por exemplo pela técnica (ver [Fechar um bilhete](tecnica.md#fechar-um-bilhete)), ou deixou de existir (erro 404). | Nada a fazer; veja a lista de bilhetes atualizada. |
 | Não foi possível atribuir o bilhete. Tente novamente dentro de momentos. | Falha do servidor. | Tente outra vez daqui a pouco. |
 | A carregar os técnicos… | A lista de técnicos está a carregar. | Aguarde. |
 | Não foi possível carregar os técnicos. | Falha ao ler a lista de técnicos. | Escolha «Tentar de novo». |
