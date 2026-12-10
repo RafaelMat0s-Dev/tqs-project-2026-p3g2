@@ -86,7 +86,7 @@ Origem: US-E11-01 · SCRUM-42 e SCRUM-184 (utilizações por dia e bilhetes reso
 2. Ao abrir, a página mostra os indicadores do mês atual (de dia 1 até hoje).
 3. Para mudar de período, escolha «Início» e «Fim» (ambos incluídos) e carregue em «Consultar», ou use um dos atalhos «Este mês», «Mês anterior» ou «Últimos 30 dias».
 4. Leia os dois cartões, que só mostram totais agregados:
-   - «Utilizações por dia»: média diária do período com uma casa decimal, seguida do total de utilizações e do número de dias (por exemplo, `1 271 utilizações em 31 dias` dá `41`).
+   - «Utilizações por dia»: média diária do período até uma casa decimal, seguida do total de utilizações e do número de dias (por exemplo, `1 271 utilizações em 31 dias` dá `41`).
    - «Bilhetes resolvidos no prazo»: percentagem de bilhetes fechados dentro do prazo (por exemplo, `18 de 19 bilhetes fechados no prazo` dá `94,7 %`), ou «Sem bilhetes fechados no período» quando ainda não há bilhetes fechados nesse intervalo.
 5. Pela API, pode pedir diretamente `GET /api/metrics/business?from=2026-01-01&to=2026-01-31` (`AAAA-MM-DD`).
 
@@ -107,3 +107,4 @@ Notas:
 | A data de fim não pode ser anterior à data de início. | O fim do período é anterior ao início (ou regra `PERIOD` pela API). | Corrija as datas, com «Início» antes ou igual a «Fim». |
 | Não foi possível carregar os indicadores. | Falha ao ler os indicadores. | Recarregue a página ou tente novamente. |
 | Sem acesso: O seu perfil não tem acesso a esta página. | Um técnico tentou abrir `/painel/indicadores`. | Escolha «Voltar ao painel». |
+| API: estados 400, 401, 403 ou 422 (regra `PERIOD`) | Pedido direto a `GET /api/metrics/business` com datas em falta/formato inválido (400), sem sessão (401), papel sem acesso (403) ou intervalo inválido (422). | Corrija os parâmetros `from` e `to` (`AAAA-MM-DD`) ou autentique-se com um papel autorizado. |

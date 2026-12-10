@@ -9,9 +9,6 @@ interface Period {
   to: string;
 }
 
-type IndicatorsState =
-  { kind: "loading" } | { kind: "loaded"; metrics: BusinessMetrics } | { kind: "failed"; message: string };
-
 const decimal = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
 const integer = new Intl.NumberFormat("pt-PT");
 const MIN_DATE = "2000-01-01";
@@ -72,21 +69,26 @@ export function IndicatorsPage() {
   const [initialPeriod] = useState(() => currentMonthPeriod(todayInLisbon(new Date())));
   const [from, setFrom] = useState(initialPeriod.from);
   const [to, setTo] = useState(initialPeriod.to);
-  const [state, setState] = useState<IndicatorsState>({ kind: "loading" });
+  const [metrics, setMetrics] = useState<BusinessMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
     let active = true;
     const id = ++requestIdRef.current;
     getBusinessMetrics(initialPeriod.from, initialPeriod.to)
-      .then((metrics) => {
+      .then((data) => {
         if (active && id === requestIdRef.current) {
-          setState({ kind: "loaded", metrics });
+          setMetrics(data);
+          setError(null);
+          setLoading(false);
         }
       })
-      .catch((error: unknown) => {
+      .catch((err: unknown) => {
         if (active && id === requestIdRef.current) {
-          setState({ kind: "failed", message: errorMessage(error) });
+          setError(errorMessage(err));
+          setLoading(false);
         }
       });
     return () => {
@@ -96,16 +98,19 @@ export function IndicatorsPage() {
 
   function loadPeriod(nextFrom: string, nextTo: string) {
     const id = ++requestIdRef.current;
-    setState({ kind: "loading" });
+    setLoading(true);
+    setError(null);
     getBusinessMetrics(nextFrom, nextTo)
-      .then((metrics) => {
+      .then((data) => {
         if (id === requestIdRef.current) {
-          setState({ kind: "loaded", metrics });
+          setMetrics(data);
+          setLoading(false);
         }
       })
-      .catch((error: unknown) => {
+      .catch((err: unknown) => {
         if (id === requestIdRef.current) {
-          setState({ kind: "failed", message: errorMessage(error) });
+          setError(errorMessage(err));
+          setLoading(false);
         }
       });
   }
@@ -115,7 +120,8 @@ export function IndicatorsPage() {
     const validation = validatePeriod(from, to);
     if (validation !== null) {
       ++requestIdRef.current;
-      setState({ kind: "failed", message: validation });
+      setLoading(false);
+      setError(validation);
       return;
     }
     loadPeriod(from, to);
@@ -162,7 +168,7 @@ export function IndicatorsPage() {
               onChange={(event) => setTo(event.target.value)}
             />
           </div>
-          <button type="submit" disabled={state.kind === "loading"}>
+          <button type="submit" disabled={loading}>
             Consultar
           </button>
         </div>
@@ -192,19 +198,19 @@ export function IndicatorsPage() {
         </div>
       </form>
 
-      {state.kind === "loading" && (
+      {loading && (
         <p role="status" className="loading indicators-status">
           A carregar os indicadores…
         </p>
       )}
 
-      {state.kind === "failed" && (
+      {error !== null && (
         <p role="alert" className="form-error indicators-status">
-          {state.message}
+          {error}
         </p>
       )}
 
-      {state.kind === "loaded" && <IndicatorResults metrics={state.metrics} />}
+      {metrics !== null && <IndicatorResults metrics={metrics} />}
     </>
   );
 }
