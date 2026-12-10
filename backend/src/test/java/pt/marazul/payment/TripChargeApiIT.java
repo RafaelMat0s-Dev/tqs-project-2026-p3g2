@@ -32,6 +32,7 @@ import pt.marazul.support.TripJourneys.GuestAccess;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -204,7 +205,8 @@ class TripChargeApiIT {
     @Test
     void aShorterMaximumDurationPublishedDuringTheTripDoesNotAddSurcharge() {
         StartedTrip trip = tripOf("Marta");
-        contracts.publish(new ContractTerms(100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 180, 16, 18, 150, 6, 150),
+        contracts.publish(new ContractTerms(100, 5, 2500, 10, 5, 2500, 4, 24, 72, 25, 15, 180, 16, 18, 150, 6, 150,
+                LocalTime.of(18, 0), 15),
                 clock.instant().plus(Duration.ofMinutes(1)));
 
         Response returned = returnNow(after(trip, Duration.ofMinutes(245)));
