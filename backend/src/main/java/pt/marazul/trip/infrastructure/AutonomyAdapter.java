@@ -5,6 +5,9 @@ import pt.marazul.autonomy.api.AutonomyApi;
 import pt.marazul.trip.application.AutonomyPort;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 @Component
@@ -26,5 +29,12 @@ class AutonomyAdapter implements AutonomyPort {
     @Override
     public boolean isBreached(BigDecimal requirement, int batteryPercentage) {
         return autonomy.returnBreached(requirement.movePointRight(TENTHS_SCALE).intValueExact(), batteryPercentage);
+    }
+
+    @Override
+    public void requireReturnBeforeDeadline(String originHubCode, String destinationCode, Instant unlockAt,
+                                            LocalTime deadline, int roundTripSpeedKmh, ZoneId zone) {
+        autonomy.requireReturnBeforeDeadline(originHubCode, destinationCode, unlockAt, deadline, roundTripSpeedKmh,
+                zone);
     }
 }
