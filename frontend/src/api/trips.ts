@@ -15,7 +15,20 @@ export interface TripReturn {
   chargedMinutes: number;
   unlockFeeCents: number;
   timeCents: number;
+  surchargeMinutes: number;
+  surchargeCents: number;
   chargeCents: number;
+  settlement?: TripSettlement | null;
+}
+
+export type SettlementStatus = "CAPTURED" | "CHARGED" | "PENDING";
+
+export interface TripSettlement {
+  depositCents: number;
+  capturedCents: number;
+  releasedCents: number;
+  extraCents: number;
+  status: SettlementStatus;
 }
 
 export interface ReturnRefusal {
