@@ -5,6 +5,7 @@ import pt.marazul.contract.api.ContractView;
 import pt.marazul.contract.domain.ContractTerms;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.Optional;
 
 public class FixedContractFacade implements ContractFacade {
@@ -16,7 +17,7 @@ public class FixedContractFacade implements ContractFacade {
 
     public FixedContractFacade(int minimumBatteryPercentage) {
         this.view = new ContractView(1, ContractFixtures.V1_EFFECTIVE_FROM, 100, 5, 2500, 10, 5, 2500, 4, 24, 72,
-                minimumBatteryPercentage, 15, 240, 16, 18, 150, 6, 150);
+                minimumBatteryPercentage, 15, 240, 16, 18, 150, 6, 150, LocalTime.of(18, 0), 15);
     }
 
     public FixedContractFacade(ContractTerms terms) {
@@ -26,7 +27,7 @@ public class FixedContractFacade implements ContractFacade {
                 terms.slaNormalHours(), terms.slaPlannedHours(), terms.minimumBatteryPercentage(),
                 terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                 terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(),
-                terms.autonomyMarginTenthsPp());
+                terms.autonomyMarginTenthsPp(), terms.returnDeadline(), terms.roundTripSpeedKmh());
     }
 
     @Override
