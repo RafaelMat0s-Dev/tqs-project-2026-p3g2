@@ -4,7 +4,7 @@ import { request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Rota } from "./rotas.ts";
 import { respostaSimulada } from "./dados.ts";
 import { criarServidor } from "./servidor.ts";
@@ -87,13 +87,16 @@ describe("servidor simulado do Lighthouse", () => {
     expect((await fetch(`${base}/`)).headers.get("set-cookie")).toContain("Max-Age=0");
   });
 
-  it("API sem simulação: 404 e aviso com o método e o caminho", async () => {
-    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("API sem simulação: 404 e a linha com o método e o caminho vai para semResposta", async () => {
+    const linhas: string[] = [];
+    const comAviso = criarServidor({ dist: pasta, rotas: ROTAS_TESTE, semResposta: (l) => linhas.push(l) });
+    await new Promise<void>((resolver) => comAviso.listen(0, resolver));
     try {
-      expect((await fetch(`${base}/api/nao-existe?x=1`)).status).toBe(404);
-      expect(aviso).toHaveBeenCalledWith("[lighthouse] sem resposta simulada: GET /api/nao-existe?x=1");
+      const { port } = comAviso.address() as AddressInfo;
+      expect((await fetch(`http://127.0.0.1:${port}/api/nao-existe?x=1`)).status).toBe(404);
+      expect(linhas).toEqual(["[lighthouse] sem resposta simulada: GET /api/nao-existe?x=1"]);
     } finally {
-      aviso.mockRestore();
+      await new Promise<void>((resolver) => comAviso.close(() => resolver()));
     }
   });
 

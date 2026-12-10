@@ -10,7 +10,11 @@ public interface LocationRepository {
 
     Optional<Location> findByCode(String code);
 
+    Optional<Location> lockByCode(String code);
+
     void save(Location location);
+
+    void update(Location location);
 
     List<Location> findAll();
 }

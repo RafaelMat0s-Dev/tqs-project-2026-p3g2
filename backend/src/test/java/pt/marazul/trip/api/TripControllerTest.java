@@ -1,54 +1,162 @@
 package pt.marazul.trip.api;
 
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import pt.marazul.booking.api.BookingReservationFacade;
-import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.ReservationActivationService;
+import pt.marazul.booking.application.ReservationRepository;
 import pt.marazul.booking.application.ReservationService;
 import pt.marazul.booking.application.VehicleRepository;
 import pt.marazul.booking.domain.Vehicle;
+import pt.marazul.booking.infrastructure.ContractMinimumBatteryAdapter;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
-import pt.marazul.booking.infrastructure.ContractMinimumBatteryAdapter;
+import pt.marazul.identity.application.GuestLoginService;
+import pt.marazul.identity.application.GuestSession;
+import pt.marazul.identity.application.JwtService;
+import pt.marazul.identity.application.StaffAccountService;
+import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.support.FixedContractFacade;
+import pt.marazul.trip.application.AutonomyPort;
+import pt.marazul.trip.application.DestinationPort;
+import pt.marazul.trip.application.FakeAutonomyPort;
+import pt.marazul.trip.application.FarePort;
+import pt.marazul.trip.application.FleetVehiclePort;
+import pt.marazul.trip.application.ReturnHubPort;
+import pt.marazul.trip.application.ReturnService;
+import pt.marazul.trip.application.ReturnableTripPort;
+import pt.marazul.trip.application.TripEventsPort;
+import pt.marazul.trip.application.TripService;
 import pt.marazul.trip.application.UnlockService;
+import pt.marazul.trip.application.VehicleReturnPort;
+import pt.marazul.trip.domain.Fare;
+import pt.marazul.trip.domain.ReturnPolicy;
+import pt.marazul.trip.domain.ReturnWarning;
+import pt.marazul.trip.domain.Trip;
+import pt.marazul.trip.domain.TripFixtures;
 import pt.marazul.trip.infrastructure.BookingReservationAdapter;
 import pt.marazul.trip.infrastructure.ContractPickupWindowAdapter;
 import pt.marazul.trip.infrastructure.InMemoryTripRepository;
+import pt.marazul.trip.infrastructure.InMemoryTripReturnRepository;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
+import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(TripController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import({UnlockService.class, BookingReservationAdapter.class, ContractPickupWindowAdapter.class, InMemoryTripRepository.class,
-        BookingReservationFacade.class, ReservationService.class, ReservationActivationService.class, InMemoryVehicleRepository.class,
-        InMemoryReservationRepository.class, FixedContractFacade.class, ContractMinimumBatteryAdapter.class, TripControllerTest.FixedClock.class,
-        pt.marazul.support.BookingPortsTestConfig.class})
+@Import({SecurityConfiguration.class, UnlockService.class, TripService.class, BookingReservationAdapter.class,
+        ContractPickupWindowAdapter.class, InMemoryTripRepository.class, BookingReservationFacade.class,
+        ReservationService.class, ReservationActivationService.class, InMemoryVehicleRepository.class,
+        ReturnService.class, InMemoryTripReturnRepository.class,
+        InMemoryReservationRepository.class, FixedContractFacade.class, ContractMinimumBatteryAdapter.class,
+        TripControllerTest.FixedTime.class, pt.marazul.support.BookingPortsTestConfig.class})
 class TripControllerTest {
     static final Instant NOW = Instant.parse("2026-12-01T15:17:00Z");
+    private static final String MARTA_TOKEN = "Bearer sessao-da-marta";
+    private static final String PEDRO_TOKEN = "Bearer sessao-do-pedro";
+    private static final String VIEWPOINT = "miradouro-costa-norte";
+    private static final String BEACH = "praia-da-ribeira";
 
     @TestConfiguration(proxyBeanMethods = false)
-    static class FixedClock {
+    static class FixedTime {
         @Bean
         Clock clock() {
             return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+
+        @Bean
+        FleetVehiclePort fleetVehiclePort() {
+            return vehicleId -> Optional.of(new FleetVehiclePort.TripVehicle("B-17", TripFixtures.HUB));
+        }
+
+        @Bean
+        DestinationPort destinationPort() {
+            return Set.of(VIEWPOINT, BEACH)::contains;
+        }
+
+        @Bean
+        AutonomyPort autonomyPort() {
+            return new FakeAutonomyPort(new BigDecimal("24.3"));
+        }
+
+        @Bean
+        FarePort farePort() {
+            return version -> new Fare(100, 5);
+        }
+
+        @Bean
+        ReturnableTripPort returnableTripPort(InMemoryTripRepository trips) {
+            return tripId -> trips.findById(tripId).map(trip -> new ReturnableTripPort.ReturnableTrip(trip.id(),
+                    trip.reservationId(), trip.guestId(), trip.vehicleId(), trip.startedAt()));
+        }
+
+        @Bean
+        HubTable hubTable() {
+            return new HubTable();
+        }
+
+        @Bean
+        VehicleReturnPort vehicleReturnPort() {
+            return (vehicleId, hubCode) -> { };
+        }
+
+        @Bean
+        TripEventsPort tripEventsPort() {
+            return (trip, tripReturn) -> { };
+        }
+
+        @Bean
+        ReturnPolicy returnPolicy() {
+            return new ReturnPolicy(1000, "operacoes@marazul.test");
+        }
+    }
+
+    static class HubTable implements ReturnHubPort {
+        private final Map<String, ReturnHub> hubs = new ConcurrentHashMap<>();
+        private final Map<String, AlternativeHub> alternatives = new ConcurrentHashMap<>();
+
+        void add(ReturnHub hub) {
+            hubs.put(hub.code(), hub);
+        }
+
+        void propose(String fullHub, AlternativeHub alternative) {
+            alternatives.put(fullHub, alternative);
+        }
+
+        @Override
+        public Optional<ReturnHub> lockForReturn(String hubCode) {
+            return Optional.ofNullable(hubs.get(hubCode));
+        }
+
+        @Override
+        public Optional<AlternativeHub> nearestWithFreeDocks(String hubCode, long radiusMeters) {
+            return Optional.ofNullable(alternatives.get(hubCode));
         }
     }
 
@@ -61,36 +169,109 @@ class TripControllerTest {
     @Autowired
     ReservationRepository reservationRepository;
 
-    private final String marta = "marta-" + UUID.randomUUID();
-    private final String pedro = "pedro-" + UUID.randomUUID();
+    @Autowired
+    InMemoryTripRepository trips;
 
-    private UUID reservationFor(String guestId, String startsAt) {
-        UUID vehicleId = UUID.randomUUID();
-        vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
-        Instant start = Instant.parse(startsAt);
-        return pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId, guestId, start);
+    @Autowired
+    HubTable hubTable;
+
+    @MockitoBean
+    JwtService jwt;
+
+    @MockitoBean
+    GuestLoginService guestLogin;
+
+    @MockitoBean
+    StaffAccountService staffAccounts;
+
+    private final UUID marta = UUID.randomUUID();
+    private final UUID pedro = UUID.randomUUID();
+
+    @BeforeEach
+    void guestsAreLoggedIn() {
+        when(guestLogin.session("sessao-da-marta")).thenReturn(Optional.of(session(marta, "Marta")));
+        when(guestLogin.session("sessao-do-pedro")).thenReturn(Optional.of(session(pedro, "Pedro")));
     }
 
-    private ResultActions unlock(Object reservationId, String guestId) throws Exception {
-        return mvc.perform(post("/api/trips").contentType(MediaType.APPLICATION_JSON)
-                .principal(new TestingAuthenticationToken(guestId, null))
-                .content("{\"reservationId\":\"" + reservationId + "\"}"));
+    private static GuestSession session(UUID guestId, String name) {
+        return new GuestSession(guestId, name, Instant.parse("2999-01-01T00:00:00Z"));
+    }
+
+    private UUID reservationFor(UUID guestId, String startsAt) {
+        UUID vehicleId = UUID.randomUUID();
+        vehicles.save(new Vehicle(vehicleId, "B-17", "hotel-alvina-mar", "E_BIKE", 80, Vehicle.Status.AVAILABLE));
+        return pt.marazul.support.ReservationFixtures.reserved(reservationRepository, vehicles, vehicleId,
+                guestId.toString(), Instant.parse(startsAt));
+    }
+
+    private ResultActions unlock(String token, String body) throws Exception {
+        var request = post("/api/trips").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body);
+        return mvc.perform(token == null ? request : request.header(AUTHORIZATION, token));
+    }
+
+    private static String body(Object reservationId, String destination) {
+        return destination == null ? "{\"reservationId\":\"" + reservationId + "\"}"
+                : "{\"reservationId\":\"" + reservationId + "\",\"destinationCode\":\"" + destination + "\"}";
     }
 
     @Test
-    void unlockingInsideTheWindowStartsATrip() throws Exception {
+    void unlockingInsideTheWindowStartsATripWithoutADestination() throws Exception {
         UUID id = reservationFor(marta, "2026-12-01T15:02:00Z");
 
-        unlock(id, marta).andExpect(status().isCreated())
+        unlock(MARTA_TOKEN, body(id, null)).andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.reservationId").value(id.toString()))
-                .andExpect(jsonPath("$.startedAt").value("2026-12-01T15:17:00Z"));
+                .andExpect(jsonPath("$.vehicleId").isNotEmpty())
+                .andExpect(jsonPath("$.vehicleCode").value("B-17"))
+                .andExpect(jsonPath("$.startedAt").value("2026-12-01T15:17:00Z"))
+                .andExpect(jsonPath("$.originHubCode").value("hotel-alvina-mar"))
+                .andExpect(jsonPath("$.destinationCode").doesNotExist())
+                .andExpect(jsonPath("$.returnRequiredPercentage").doesNotExist())
+                .andExpect(jsonPath("$.returnWarning").doesNotExist());
+    }
+
+    @Test
+    void aDestinationIsEchoedWithTheReturnRequirement() throws Exception {
+        UUID id = reservationFor(marta, "2026-12-01T15:02:00Z");
+
+        unlock(MARTA_TOKEN, body(id, VIEWPOINT)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.destinationCode").value(VIEWPOINT))
+                .andExpect(jsonPath("$.returnRequiredPercentage").value(24.3));
+    }
+
+    @Test
+    void aGuestIdInTheBodyIsIgnoredAndTheTokenGuestIsUsed() throws Exception {
+        UUID id = reservationFor(marta, "2026-12-01T15:02:00Z");
+
+        unlock(PEDRO_TOKEN, "{\"reservationId\":\"" + id + "\",\"guestId\":\"" + marta + "\"}")
+                .andExpect(status().isForbidden());
+        unlock(MARTA_TOKEN, "{\"reservationId\":\"" + id + "\",\"guestId\":\"" + pedro + "\"}")
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void anUnknownDestinationIs400WithTheInvalidRequestType() throws Exception {
+        UUID id = reservationFor(marta, "2026-12-01T15:02:00Z");
+
+        unlock(MARTA_TOKEN, body(id, "sitio-desconhecido")).andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:pedido-invalido"))
+                .andExpect(jsonPath("$.detail").value("Destino desconhecido."));
+    }
+
+    @Test
+    void aDestinationLongerThan64CharactersIs400() throws Exception {
+        UUID id = reservationFor(marta, "2026-12-01T15:02:00Z");
+
+        unlock(MARTA_TOKEN, body(id, "a".repeat(65))).andExpect(status().isBadRequest());
     }
 
     @Test
     void unlockingAfterTheWindowIsA422WithBr6() throws Exception {
         UUID id = reservationFor(marta, "2026-12-01T15:01:59Z");
 
-        unlock(id, marta).andExpect(status().isUnprocessableEntity())
+        unlock(MARTA_TOKEN, body(id, null)).andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.rule").value("BR6"));
     }
 
@@ -98,27 +279,184 @@ class TripControllerTest {
     void anotherGuestsReservationIsForbidden() throws Exception {
         UUID id = reservationFor(pedro, "2026-12-01T15:02:00Z");
 
-        unlock(id, marta).andExpect(status().isForbidden())
+        unlock(MARTA_TOKEN, body(id, null)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.title").value("Sem permissão"));
     }
 
     @Test
-    void theGuestComesFromTheSessionAndNotFromTheBody() throws Exception {
-        UUID id = reservationFor(pedro, "2026-12-01T15:02:00Z");
-
-        mvc.perform(post("/api/trips").contentType(MediaType.APPLICATION_JSON)
-                        .principal(new TestingAuthenticationToken(marta, null))
-                        .content("{\"reservationId\":\"" + id + "\",\"guestId\":\"" + pedro + "\"}"))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
     void anUnknownReservationIsNotFound() throws Exception {
-        unlock(UUID.randomUUID(), marta).andExpect(status().isNotFound());
+        unlock(MARTA_TOKEN, body(UUID.randomUUID(), null)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:nao-encontrado"));
     }
 
     @Test
     void aMalformedRequestIsA400() throws Exception {
-        unlock("not-a-uuid", marta).andExpect(status().isBadRequest());
+        unlock(MARTA_TOKEN, body("not-a-uuid", null)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void withoutATokenUnlockingIs401() throws Exception {
+        unlock(null, body(UUID.randomUUID(), null)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void staffCannotUnlock() throws Exception {
+        mvc.perform(post("/api/trips").with(csrf()).with(user("rui.sampaio").roles("COORDINATOR"))
+                .contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID(), null)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theGuestReadsHerOwnTripWithItsReturnWarning() throws Exception {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", marta.toString())
+                .withReturnWarning(new ReturnWarning(Instant.parse("2026-12-01T15:20:03Z"), 24)));
+
+        mvc.perform(get("/api/trips/{id}", trip.id()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(trip.id().toString()))
+                .andExpect(jsonPath("$.returnRequiredPercentage").value(24.3))
+                .andExpect(jsonPath("$.returnWarning.issuedAt").value("2026-12-01T15:20:03Z"))
+                .andExpect(jsonPath("$.returnWarning.batteryPercentage").value(24));
+    }
+
+    @Test
+    void anotherGuestsTripIsNotFound() throws Exception {
+        Trip trip = trips.save(TripFixtures.toViewpoint("B-17", marta.toString()));
+
+        mvc.perform(get("/api/trips/{id}", trip.id()).header(AUTHORIZATION, PEDRO_TOKEN))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:nao-encontrado"));
+    }
+
+    @Test
+    void anUnknownTripIsNotFound() throws Exception {
+        mvc.perform(get("/api/trips/{id}", UUID.randomUUID()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void withoutATokenReadingATripIs401() throws Exception {
+        mvc.perform(get("/api/trips/{id}", UUID.randomUUID())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void staffCannotReadATrip() throws Exception {
+        mvc.perform(get("/api/trips/{id}", UUID.randomUUID()).with(user("rui.sampaio").roles("COORDINATOR")))
+                .andExpect(status().isForbidden());
+    }
+
+    private String startedTrip(UUID guestId, String token) throws Exception {
+        UUID id = reservationFor(guestId, "2026-12-01T15:02:00Z");
+        String created = unlock(token, body(id, null)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(created, "$.id");
+    }
+
+    private ResultActions giveBack(String token, String tripId, String hubCode) throws Exception {
+        var request = post("/api/trips/{id}/return", tripId).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(hubCode == null ? "{}" : "{\"hubCode\":\"" + hubCode + "\"}");
+        return mvc.perform(token == null ? request : request.header(AUTHORIZATION, token));
+    }
+
+    @Test
+    void returningAtAHubWithAFreeDockEndsTheTripAndShowsTheCharge() throws Exception {
+        hubTable.add(new ReturnHubPort.ReturnHub("hotel-alvina-mar", "Hotel Alvina Mar", true, 3));
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        giveBack(MARTA_TOKEN, tripId, "hotel-alvina-mar").andExpect(status().isOk())
+                .andExpect(jsonPath("$.tripId").value(tripId))
+                .andExpect(jsonPath("$.hubCode").value("hotel-alvina-mar"))
+                .andExpect(jsonPath("$.endedAt").value("2026-12-01T15:17:00Z"))
+                .andExpect(jsonPath("$.durationSeconds").value(0))
+                .andExpect(jsonPath("$.contractVersion").value(1))
+                .andExpect(jsonPath("$.chargedMinutes").value(0))
+                .andExpect(jsonPath("$.unlockFeeCents").value(100))
+                .andExpect(jsonPath("$.timeCents").value(0))
+                .andExpect(jsonPath("$.chargeCents").value(100));
+        mvc.perform(get("/api/trips/{id}", tripId).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tripReturn.hubCode").value("hotel-alvina-mar"))
+                .andExpect(jsonPath("$.tripReturn.chargeCents").value(100));
+    }
+
+    @Test
+    void aTripInProgressHasNoReturn() throws Exception {
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        mvc.perform(get("/api/trips/{id}", tripId).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tripReturn").doesNotExist());
+    }
+
+    @Test
+    void aFullHubIsA422WithBr12AndTheAlternativeHub() throws Exception {
+        hubTable.add(new ReturnHubPort.ReturnHub("praia-da-ribeira", "Praia da Ribeira", true, 0));
+        hubTable.propose("praia-da-ribeira", new ReturnHubPort.AlternativeHub("sao-bras", "São Brás", 650));
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        giveBack(MARTA_TOKEN, tripId, "praia-da-ribeira").andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:regra-de-negocio"))
+                .andExpect(jsonPath("$.rule").value("BR12"))
+                .andExpect(jsonPath("$.alternativeHubCode").value("sao-bras"))
+                .andExpect(jsonPath("$.alternativeHubName").value("São Brás"))
+                .andExpect(jsonPath("$.alternativeHubDistanceMeters").value(650))
+                .andExpect(jsonPath("$.operatorContact").doesNotExist());
+    }
+
+    @Test
+    void aFullHubWithoutAlternativeIsA422WithTheOperatorContact() throws Exception {
+        hubTable.add(new ReturnHubPort.ReturnHub("praia-cheia", "Praia da Ribeira", true, 0));
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        giveBack(MARTA_TOKEN, tripId, "praia-cheia").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("BR12"))
+                .andExpect(jsonPath("$.alternativeHubCode").doesNotExist())
+                .andExpect(jsonPath("$.operatorContact").value("operacoes@marazul.test"));
+    }
+
+    @Test
+    void returningTwiceIsA409() throws Exception {
+        hubTable.add(new ReturnHubPort.ReturnHub("hotel-alvina-mar", "Hotel Alvina Mar", true, 3));
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+        giveBack(MARTA_TOKEN, tripId, "hotel-alvina-mar").andExpect(status().isOk());
+
+        giveBack(MARTA_TOKEN, tripId, "hotel-alvina-mar").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.rule").value(ReturnService.TRIP_ALREADY_RETURNED));
+    }
+
+    @Test
+    void anotherGuestsTripCannotBeReturned() throws Exception {
+        hubTable.add(new ReturnHubPort.ReturnHub("hotel-alvina-mar", "Hotel Alvina Mar", true, 3));
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        giveBack(PEDRO_TOKEN, tripId, "hotel-alvina-mar").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:nao-encontrado"));
+        giveBack(MARTA_TOKEN, tripId, "hotel-alvina-mar").andExpect(status().isOk());
+    }
+
+    @Test
+    void anUnknownHubIsA400() throws Exception {
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        giveBack(MARTA_TOKEN, tripId, "hub-desconhecido").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:pedido-invalido"));
+    }
+
+    @Test
+    void aReturnWithoutAHubIsA400() throws Exception {
+        String tripId = startedTrip(marta, MARTA_TOKEN);
+
+        giveBack(MARTA_TOKEN, tripId, null).andExpect(status().isBadRequest());
+        giveBack(MARTA_TOKEN, tripId, " ").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void returningRequiresAGuestSession() throws Exception {
+        giveBack(null, UUID.randomUUID().toString(), "hotel-alvina-mar").andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/trips/{id}/return", UUID.randomUUID()).with(csrf())
+                        .with(user("rui.sampaio").roles("COORDINATOR"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"hubCode\":\"hotel-alvina-mar\"}"))
+                .andExpect(status().isForbidden());
     }
 }

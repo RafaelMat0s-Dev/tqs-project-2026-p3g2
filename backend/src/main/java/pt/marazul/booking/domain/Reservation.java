@@ -9,7 +9,7 @@ public record Reservation(UUID id, UUID vehicleId, String guestId, Instant start
                           Instant cancelledAt) {
     public static final String LIFECYCLE_RULE = "RESERVATION_LIFECYCLE";
 
-    public enum Status { RESERVED, CONVERTED, EXPIRED, CANCELLED }
+    public enum Status { RESERVED, CONVERTED, EXPIRED, CANCELLED, COMPLETED }
 
     public Reservation(UUID id, UUID vehicleId, String guestId, Instant startsAt, Instant expiresAt, Instant endsAt,
                        Status status, long depositCents, String paymentAuthorizationId, int contractVersion) {
@@ -61,6 +61,13 @@ public record Reservation(UUID id, UUID vehicleId, String guestId, Instant start
         }
         return new Reservation(id, vehicleId, guestId, startsAt, expiresAt, endsAt, Status.CANCELLED, depositCents,
                 paymentAuthorizationId, contractVersion, now);
+    }
+
+    public Reservation complete() {
+        if (status != Status.CONVERTED) {
+            throw new ReservationLifecycleConflict("Só é possível concluir uma reserva cuja viagem está em curso.");
+        }
+        return withStatus(Status.COMPLETED);
     }
 
     public Reservation cancelBySystem(Instant now) {

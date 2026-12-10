@@ -4,9 +4,11 @@ import type { Contract } from "../src/api/contract.ts";
 import type { FleetVehicle } from "../src/api/fleet.ts";
 import type { MyStay } from "../src/api/guests.ts";
 import type { TechnicalMetrics } from "../src/api/metrics.ts";
+import type { Location } from "../src/api/locations.ts";
 import type { HubRoute } from "../src/api/route.ts";
 import type { StaffAccount, StaffRole } from "../src/api/staff.ts";
 import type { Technician, Ticket } from "../src/api/tickets.ts";
+import type { Trip } from "../src/api/trips.ts";
 import type { AvailableVehicle } from "../src/api/vehicles.ts";
 import type { GuestSession } from "../src/auth/session.ts";
 
@@ -52,19 +54,6 @@ export function sessaoDoHospede(agora: Date): GuestSession {
   };
 }
 
-/** Forma de `Trip` com os campos do #62 (destino e aviso de carga), que ainda não estão em `src/api/trips.ts` na main. */
-interface Viagem {
-  id: string;
-  reservationId: string;
-  vehicleId: string;
-  vehicleCode: string;
-  startedAt: string;
-  originHubCode: string;
-  destinationCode: string | null;
-  returnRequiredPercentage: number | null;
-  returnWarning: { issuedAt: string; batteryPercentage: number } | null;
-}
-
 function bicicleta(
   code: string,
   status: FleetVehicle["status"],
@@ -92,10 +81,24 @@ const FROTA: FleetVehicle[] = [
   bicicleta("B-33", "DISABLED", null, "sao-bras"),
 ];
 
-const LOCAIS = [
-  { code: "hotel-alvina-mar", name: "Hotel Alvina Mar", kind: "HUB" },
-  { code: "praia-da-ribeira", name: "Praia da Ribeira", kind: "HUB" },
-  { code: "sao-bras", name: "São Brás", kind: "HUB" },
+function hub(code: string, name: string, latitude: number, longitude: number): Location {
+  return { code, name, kind: "HUB", latitude, longitude, docks: 20, freeDocks: 18, acceptsReturns: true };
+}
+
+const LOCAIS: Location[] = [
+  hub("hotel-alvina-mar", "Hotel Alvina Mar", 37.0894, -8.2475),
+  hub("praia-da-ribeira", "Praia da Ribeira", 37.0861, -8.2562),
+  hub("sao-bras", "São Brás", 37.105, -8.23),
+  {
+    code: "miradouro-costa-norte",
+    name: "Miradouro da Costa Norte",
+    kind: "POINT_OF_INTEREST",
+    latitude: 37.13,
+    longitude: -8.29,
+    docks: 0,
+    freeDocks: 0,
+    acceptsReturns: false,
+  },
 ];
 
 const CONTRATO: Contract = {
@@ -154,16 +157,23 @@ const RESERVA: Booking = {
   cancelledAt: null,
 };
 
-const VIAGEM: Viagem = {
+// Como na demonstração do manual: o aviso só existe para destinos sem hub.
+const VIAGEM: Trip = {
   id: "t-1",
   reservationId: "r-1",
   vehicleId: "B-03",
   vehicleCode: "B-03",
   startedAt: "2026-11-20T10:05:00Z",
-  originHubCode: "sao-bras",
-  destinationCode: "praia-da-ribeira",
-  returnRequiredPercentage: 30,
-  returnWarning: { issuedAt: "2026-11-20T11:40:00Z", batteryPercentage: 28 },
+  originHubCode: "hotel-alvina-mar",
+  destinationCode: "miradouro-costa-norte",
+  returnRequiredPercentage: 24.3,
+  returnWarning: { issuedAt: "2026-11-20T11:40:00Z", batteryPercentage: 24 },
+};
+
+const SESSAO_DO_HOSPEDE: Omit<GuestSession, "token"> = {
+  guestId: "g1",
+  name: "Marta Ferreira",
+  expiresAt: "2999-01-01T00:00:00Z",
 };
 
 const ESTADIA: MyStay = {
@@ -262,11 +272,7 @@ const RESPOSTAS_GET: Record<string, unknown> = {
   "/api/bookings/r-1": RESERVA,
   "/api/guests/me/stay": ESTADIA,
   "/api/trips/t-1": VIAGEM,
-  "/api/auth/guest/session": {
-    guestId: "g1",
-    name: "Marta Ferreira",
-    expiresAt: "2999-01-01T00:00:00Z",
-  },
+  "/api/auth/guest/session": SESSAO_DO_HOSPEDE,
   "/api/tickets": BILHETES,
   "/api/tickets/mine": MEUS_BILHETES,
   "/api/tickets/technicians": TECNICOS,

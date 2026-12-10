@@ -4,6 +4,8 @@ Esta página é para quem está alojado num hotel do Grupo Costa Alvina e quer u
 
 [Voltar ao índice do manual](README.md)
 
+Outras páginas para o hóspede: [reservar agora, reservar para mais tarde e cancelar](reservas.md) e [durante a viagem (aviso de carga e devolução)](viagem.md).
+
 ## Entrar com o código pessoal
 
 | Quem | Onde | Pré-requisitos |
@@ -101,6 +103,7 @@ A criação de reservas ainda não tem ecrã: a reserva é feita pela API (`/api
 2. Leia o texto «Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.»
 3. Escolha «Desbloquear bicicleta». Enquanto decorre, o botão mostra «A desbloquear…».
 4. Se correr bem, aparece «Boa viagem!» e «A sua viagem começou às HH:MM.» (hora de Lisboa).
+5. No fim, devolva a bicicleta num hub no cartão «Devolver a bicicleta» do mesmo ecrã: veja [devolver a bicicleta e terminar a viagem](viagem.md#devolver-a-bicicleta-e-terminar-a-viagem).
 
 A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim do prazo definido no contrato. O texto do ecrã indica 15 minutos; o valor que conta é o do contrato em vigor, no campo «Janela de levantamento».
 

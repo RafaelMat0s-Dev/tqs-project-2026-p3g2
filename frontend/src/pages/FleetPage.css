@@ -106,3 +106,8 @@
     display: none;
   }
 }
+.fleet-message:empty {
+  margin: 0;
+  padding: 0;
+  background: none;
+}

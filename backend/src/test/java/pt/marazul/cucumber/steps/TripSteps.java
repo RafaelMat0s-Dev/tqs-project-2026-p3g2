@@ -29,12 +29,14 @@ import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class TripSteps {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
+    private static final AtomicInteger ORIGINS = new AtomicInteger();
     private static final Map<String, Vehicle.Status> VEHICLE_STATES =
             Map.of("Disponível", Vehicle.Status.AVAILABLE, "Reservada", Vehicle.Status.RESERVED, "Em uso", Vehicle.Status.IN_USE);
     private static final Map<String, ReservationView.State> RESERVATION_STATES =
@@ -51,10 +53,12 @@ public class TripSteps {
     private final GuestDirectory directory;
     private final CodeHasher hasher;
     private final GuestReservations guestReservations;
-    private final Map<String, Account> guests = new HashMap<>();
+    private final Map<String, GuestAccess> guests = new HashMap<>();
     private UUID vehicleId;
     private UUID reservationId;
     private Instant start;
+
+    private record GuestAccess(String id, String token) { }
 
     public TripSteps(ApiSteps api, MutableClock clock, ReservationRepository reservationRepository, ReservationFacade facade,
                      VehicleRepository vehicles, ReservationExpiryService expiry,
@@ -85,14 +89,14 @@ public class TripSteps {
     @Quando("a/o {word} desbloqueia às {int}h{int} e {int} s")
     public void desbloqueiaAs(String guest, int hour, int minute, int second) {
         clock.set(at(hour, minute, second));
-        signIn(guest);
+        api.autenticarComoHospede(guest(guest).token());
         api.envioOPedido("/api/trips", "{\"reservationId\":\"" + reservationId + "\"}");
     }
 
     @Quando("a/o {word} desbloqueia às {int}h{int} e {int} s enviando o identificador da/do {word}")
     public void desbloqueiaComOIdentificadorDeOutro(String guest, int hour, int minute, int second, String other) {
         clock.set(at(hour, minute, second));
-        signIn(guest);
+        api.autenticarComoHospede(guest(guest).token());
         api.envioOPedido("/api/trips",
                 "{\"reservationId\":\"" + reservationId + "\",\"guestId\":\"" + guest(other).id() + "\"}");
     }
@@ -130,32 +134,31 @@ public class TripSteps {
         aReservaPassaA(state);
     }
 
-    private Account guest(String name) {
-        return guests.computeIfAbsent(name, this::register);
+    private GuestAccess guest(String name) {
+        return guests.computeIfAbsent(name, this::newGuest);
     }
 
-    private Account register(String name) {
-        Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(),
-                at(0, 0, 0).minus(Duration.ofDays(1)), at(0, 0, 0).plus(Duration.ofDays(7)));
+    private static String origin() {
+        int n = ORIGINS.incrementAndGet();
+        return "198.18." + n / 250 + "." + n % 250;
+    }
+
+    private GuestAccess newGuest(String name) {
+        Instant now = clock.instant();
+        Stay stay = new Stay(UUID.randomUUID(), "ref-" + UUID.randomUUID(), now.minus(Duration.ofDays(1)), now.plus(Duration.ofDays(7)));
         directory.save(stay);
-        UUID id = UUID.randomUUID();
-        String code = "TRIP-" + UUID.randomUUID();
-        directory.save(new Guest(id, stay.id(), name.toLowerCase(), name, LocalDate.of(1990, 4, 12), hasher.hash(code),
-                null, null));
-        return new Account(id.toString(), code);
-    }
-
-    private void signIn(String name) {
+        String code = "CODE-" + UUID.randomUUID();
+        Guest guest = new Guest(UUID.randomUUID(), stay.id(), name.toLowerCase() + "-" + UUID.randomUUID(), name,
+                LocalDate.of(1990, 4, 12), hasher.hash(code), null, null);
+        directory.save(guest);
         Response csrf = given().get("/api/auth/csrf");
         Response login = given().cookies(csrf.getCookies())
                 .header(csrf.jsonPath().getString("headerName"), csrf.jsonPath().getString("token"))
+                .header("X-Forwarded-For", origin())
                 .contentType(ContentType.JSON).accept(ContentType.JSON)
-                .body("{\"code\":\"" + guest(name).code() + "\"}").post("/api/auth/guest");
+                .body("{\"code\":\"" + code + "\"}").post("/api/auth/guest");
         assertThat(login.statusCode()).as(login.asPrettyString()).isEqualTo(200);
-        api.autenticarComoHospede(login.jsonPath().getString("token"));
-    }
-
-    private record Account(String id, String code) {
+        return new GuestAccess(guest.id().toString(), login.jsonPath().getString("token"));
     }
 
     private static Instant at(int hour, int minute, int second) {

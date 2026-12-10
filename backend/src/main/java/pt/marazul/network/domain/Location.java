@@ -12,6 +12,7 @@ public record Location(String code, String name, LocationKind kind, double latit
     private static final Pattern CODE_PATTERN = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
     private static final int MAX_CODE_LENGTH = 64;
     private static final int MAX_NAME_LENGTH = 120;
+    private static final double EARTH_RADIUS_METERS = 6_371_000;
 
     public Location {
         require(code != null && code.length() <= MAX_CODE_LENGTH && CODE_PATTERN.matcher(code).matches(),
@@ -48,6 +49,15 @@ public record Location(String code, String name, LocationKind kind, double latit
             return 0;
         }
         return Math.max(0, docks - parkedVehicles);
+    }
+
+    public long distanceMetersTo(Location other) {
+        double latitudeDelta = Math.toRadians(other.latitude - latitude);
+        double longitudeDelta = Math.toRadians(other.longitude - longitude);
+        double haversine = Math.pow(Math.sin(latitudeDelta / 2), 2)
+                + Math.cos(Math.toRadians(latitude)) * Math.cos(Math.toRadians(other.latitude))
+                * Math.pow(Math.sin(longitudeDelta / 2), 2);
+        return Math.round(2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(haversine)));
     }
 
     private static void require(boolean valid, String message) {

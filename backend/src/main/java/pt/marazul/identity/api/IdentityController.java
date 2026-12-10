@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,10 +36,13 @@ public class IdentityController {
 
     private final StaffAccountService accounts;
     private final JwtService jwt;
+    private final boolean cookieSecure;
 
-    public IdentityController(StaffAccountService accounts, JwtService jwt) {
+    public IdentityController(StaffAccountService accounts, JwtService jwt,
+                              @Value("${marazul.security.cookie-secure:true}") boolean cookieSecure) {
         this.accounts = accounts;
         this.jwt = jwt;
+        this.cookieSecure = cookieSecure;
     }
 
     @PostMapping("/staff")
@@ -79,9 +83,9 @@ public class IdentityController {
         return StaffResponse.from(account);
     }
 
-    private static ResponseCookie sessionCookie(String value, Duration maxAge) {
+    private ResponseCookie sessionCookie(String value, Duration maxAge) {
         return ResponseCookie.from(AUTH_COOKIE, value)
-                .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(maxAge).build();
+                .httpOnly(true).secure(cookieSecure).sameSite("Strict").path("/").maxAge(maxAge).build();
     }
 
     @GetMapping("/csrf")

@@ -139,6 +139,14 @@ public class ReservationService {
         releaseAfterCommit(reservation.paymentAuthorizationId());
     }
 
+    @Transactional
+    public void complete(UUID reservationId) {
+        Reservation reservation = reservations.findById(reservationId).orElseThrow(ReservationNotFound::new);
+        if (reservation.status() != Reservation.Status.COMPLETED) {
+            reservations.update(reservation.complete());
+        }
+    }
+
     private Reservation counted(BookingMetrics.Kind kind, Supplier<Reservation> attempt) {
         try {
             Reservation reservation = attempt.get();

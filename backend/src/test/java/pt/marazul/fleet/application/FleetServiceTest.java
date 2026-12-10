@@ -369,4 +369,43 @@ class FleetServiceTest {
             logger.setLevel(previous);
         }
     }
+
+    @Test
+    void endingATripAtAHubLeavesTheBikeAvailableThere() {
+        Vehicle v = vehicles.seed("B-17", "hotel-alvina-mar", VehicleStatus.IN_USE);
+
+        Vehicle parked = service.endTripAt(v.id(), "praia-da-ribeira");
+
+        assertThat(parked.status()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(parked.baseHubCode()).isEqualTo("praia-da-ribeira");
+    }
+
+    @Test
+    void endingATripAtAHubWithPendingMaintenanceSendsTheBikeToMaintenanceThere() {
+        Vehicle v = vehicles.seed("B-17", "hotel-alvina-mar", VehicleStatus.IN_USE);
+        service.takeOutOfService(v.id());
+
+        Vehicle parked = service.endTripAt(v.id(), "sao-bras");
+
+        assertThat(parked.status()).isEqualTo(VehicleStatus.MAINTENANCE);
+        assertThat(parked.baseHubCode()).isEqualTo("sao-bras");
+    }
+
+    @Test
+    void onlyABikeInUseEndsATripAtAHub() {
+        Vehicle v = vehicles.seed("B-17", "hotel-alvina-mar", VehicleStatus.AVAILABLE);
+
+        assertThatThrownBy(() -> service.endTripAt(v.id(), "sao-bras"))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, e -> assertThat(e.rule()).isEqualTo("VEHICLE_LIFECYCLE"));
+        assertThatThrownBy(() -> service.endTripAt(UUID.randomUUID(), "sao-bras")).isInstanceOf(VehicleNotFound.class);
+    }
+
+    @Test
+    void endingATripAtAHubThatChangedMeanwhileIsAConflict() {
+        Vehicle v = vehicles.seed("B-17", "hotel-alvina-mar", VehicleStatus.IN_USE);
+        vehicles.changeStatusConflicts = true;
+
+        assertThatThrownBy(() -> service.endTripAt(v.id(), "sao-bras"))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class, e -> assertThat(e.rule()).isEqualTo("VEHICLE_STATE_CHANGED"));
+    }
 }

@@ -1,0 +1,22 @@
+groups:
+  - name: marazul-slo
+    rules:
+      - alert: TelemetryDelayP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(marazul_telemetry_delay_seconds_bucket[5m]))) > 5
+        for: 5m
+        labels:
+          severity: warning
+          slo: SLO3
+        annotations:
+          summary: "O p95 do atraso da telemetria passou os 5 s (SLO3)"
+          description: "O p95 do atraso entre a leitura da bicicleta e a sua chegada ao sistema está acima de 5 s há mais de 5 minutos."
+
+      - alert: ServerErrorRateHigh
+        expr: sum(rate(http_server_requests_seconds_count{uri=~"/api/.*", status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count{uri=~"/api/.*"}[5m])) > 0.01
+        for: 10m
+        labels:
+          severity: critical
+          slo: SLO4
+        annotations:
+          summary: "Mais de 1 % dos pedidos à API terminaram com 5xx (SLO4)"
+          description: "A taxa de respostas 5xx nos pedidos a /api/ está acima de 1 % há mais de 10 minutos."

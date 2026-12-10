@@ -10,4 +10,6 @@ public interface ReservationPort {
     List<ReservationSnapshot> findReservedStartedBefore(Instant instant);
     void markUnlocked(UUID reservationId);
     void expire(UUID reservationId);
+
+    void complete(UUID reservationId);
 }
