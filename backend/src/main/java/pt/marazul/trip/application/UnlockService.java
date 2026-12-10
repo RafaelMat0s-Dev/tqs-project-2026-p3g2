@@ -37,7 +37,7 @@ public class UnlockService {
     public Trip unlock(UUID reservationId, String guestId, String destinationCode) {
         requireKnown(destinationCode);
         ReservationSnapshot reservation = reservations.find(reservationId)
-                .filter(r -> r.state() != ReservationSnapshot.State.CONVERTED)
+                .filter(r -> r.state() == ReservationSnapshot.State.RESERVED || r.state() == ReservationSnapshot.State.EXPIRED)
                 .orElseThrow(() -> new ReservationNotFound(reservationId));
         if (!reservation.guestId().equals(guestId)) {
             throw new NotTheGuestsReservation();

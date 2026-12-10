@@ -59,6 +59,11 @@ public class JpaVehicleRepository implements VehicleRepository {
     }
 
     @Override
+    public boolean finishTripAt(UUID id, String hubCode) {
+        return jpa.finishTripAt(id, hubCode) > 0;
+    }
+
+    @Override
     public Optional<Vehicle> findById(UUID id) {
         return jpa.findById(id).map(FleetVehicleEntity::toDomain);
     }

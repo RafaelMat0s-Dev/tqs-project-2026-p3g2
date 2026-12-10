@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiCalls, stubApi } from "../test/mockApi";
-import { getTrip, unlockReservation } from "./trips";
+import { getTrip, returnTrip, unlockReservation } from "./trips";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -36,5 +36,16 @@ describe("trips api", () => {
     const [path, init] = apiCalls(fetchMock)[0];
     expect(path).toBe("/api/trips/t%201");
     expect(init.method).toBeUndefined();
+  });
+
+  it("returnTrip envia só o hub para a devolução da viagem", async () => {
+    const fetchMock = stubApi(() => Response.json({ tripId: "t1", chargeCents: 250 }));
+
+    await expect(returnTrip("t 1", "hotel-alvina-mar")).resolves.toEqual({ tripId: "t1", chargeCents: 250 });
+
+    const [path, init] = apiCalls(fetchMock)[0];
+    expect(path).toBe("/api/trips/t%201/return");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ hubCode: "hotel-alvina-mar" });
   });
 });

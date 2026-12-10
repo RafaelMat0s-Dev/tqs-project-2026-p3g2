@@ -64,4 +64,28 @@ class NetworkApiTest {
     void anUnknownLocationIsEmpty() {
         assertThat(api.location("sitio-desconhecido")).isEmpty();
     }
+
+    @Test
+    void aHubLockedForAReturnReportsItsFreeDocks() {
+        locations.register(Location.hub(HOTEL, "Hotel Alvina Mar", 32.65, -16.91, 20));
+
+        assertThat(api.lockForReturn(HOTEL)).contains(new HubOccupancy(HOTEL, "Hotel Alvina Mar", true, 20));
+        assertThat(api.lockForReturn(SAO_BRAS)).isEmpty();
+    }
+
+    @Test
+    void aPointOfInterestLockedForAReturnHasNoFreeDocks() {
+        locations.register(Location.pointOfInterest("miradouro", "Miradouro da Costa Norte", 32.85, -17.02));
+
+        assertThat(api.lockForReturn("miradouro")).contains(new HubOccupancy("miradouro", "Miradouro da Costa Norte",
+                false, 0));
+    }
+
+    @Test
+    void theNearestHubWithFreeDocksIsProposedWithItsDistance() {
+        locations.register(Location.hub(BEACH, "Praia da Ribeira", 37.0861, -8.2562, 12));
+        locations.register(Location.hub(SAO_BRAS, "São Brás", 37.09195, -8.2562, 12));
+
+        assertThat(api.nearestHubWithFreeDocks(BEACH, 1000)).contains(new NearbyHub(SAO_BRAS, "São Brás", 650));
+    }
 }

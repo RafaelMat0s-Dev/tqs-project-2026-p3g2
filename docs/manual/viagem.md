@@ -1,6 +1,6 @@
-# Hóspede · durante a viagem (aviso de carga)
+# Hóspede · durante a viagem (aviso de carga e devolução)
 
-Esta secção descreve como o hóspede escolhe o destino ao desbloquear a bicicleta e o aviso que o MarAzul mostra durante a viagem quando a carga deixa de chegar para regressar. É preciso ter a sessão de hóspede iniciada (código pessoal do check-in); sem sessão, o MarAzul leva à página «Entrar».
+Esta secção descreve como o hóspede escolhe o destino ao desbloquear a bicicleta, o aviso que o MarAzul mostra durante a viagem quando a carga deixa de chegar para regressar e como devolve a bicicleta num hub para terminar a viagem. É preciso ter a sessão de hóspede iniciada (código pessoal do check-in); sem sessão, o MarAzul leva à página «Entrar».
 
 ## Escolher o destino ao desbloquear
 
@@ -28,6 +28,41 @@ O MarAzul acompanha a bateria da bicicleta durante a viagem. Quando a carga deix
 
 Quando aparecer o aviso, volte já ao hub de origem indicado no texto, enquanto a bateria ainda chega.
 
+## Devolver a bicicleta e terminar a viagem
+
+Origem: US-E8-02 · SCRUM-31 (devolução e hub alternativo, regras BR10 e BR12).
+
+O ecrã da viagem (`/viagens/<viagem>`) tem, por baixo do início e do destino, o cartão «Devolver a bicicleta».
+
+1. Em «Em que hub vai deixar a bicicleta?», escolha o hub onde está. A lista mostra só os hubs (os pontos de interesse não aceitam devoluções), cada um com as docas livres no momento em que a página abriu, por exemplo «Hotel Alvina Mar (6 docas livres)».
+2. Escolha «Devolver a bicicleta». O botão passa a «A devolver…» enquanto o pedido é tratado.
+3. Se o hub tiver uma doca livre, a viagem termina e o foco passa para o título: o título passa a «Viagem terminada», aparece «A viagem terminou às HH:MM. Obrigado por usar a MarAzul.» e o cartão «Encargo da viagem» com o hub, a duração e o encargo. A bicicleta fica «Disponível» nesse hub.
+
+### O encargo (BR10)
+
+O encargo é o preço de desbloqueio mais o preço de cada minuto iniciado, com os valores do contrato que estava em vigor quando a reserva foi feita. Uma versão do contrato publicada depois não muda o encargo de uma viagem já reservada.
+
+| Linha do cartão | Exemplo com o contrato v1 (1,00 € de desbloqueio e 0,05 € por minuto) |
+| :- | :- |
+| «Desbloqueio» | 1,00 € |
+| «Tempo (30 minutos iniciados)» | 1,50 € |
+| «Total» | 2,50 € |
+
+A duração conta em segundos inteiros, do desbloqueio à devolução (as frações de segundo não contam), e cada minuto começado conta inteiro, ou seja, arredonda para cima: 30 min 00 s são 30 minutos (2,50 €) e 30 min 01 s já são 31 minutos (2,55 €). Os valores vêm sempre do contrato; os da tabela são os do contrato v1.
+
+### Quando o hub está cheio (BR12)
+
+Se o hub escolhido não tiver docas livres, a devolução é recusada e a viagem continua. O ecrã mostra uma caixa de alerta:
+
+| Situação | O que o ecrã mostra | O que fazer |
+| :- | :- | :- |
+| Há outro hub com docas livres até 1000 m | «O hub Praia da Ribeira não tem docas livres. O hub São Brás, a 650 m, tem docas livres.» e o botão «Devolver em São Brás (a 650 m)» | Leve a bicicleta até esse hub e escolha o botão (ou escolha o hub na lista) |
+| Não há nenhum hub com docas livres até 1000 m | «O hub … não tem docas livres. Não há outro hub com docas livres perto. Contacte o operador: …» e a ligação de email do operador | Contacte o operador pelo email indicado |
+
+- O hub proposto é o mais próximo com docas livres, em linha reta, até ao raio configurado (1000 m na instalação de referência, `ALTERNATIVE_HUB_RADIUS_METERS`). O contacto do operador também é configurado na instalação (`OPERATOR_CONTACT`).
+- Quando duas pessoas devolvem ao mesmo tempo no último lugar livre, só uma devolução é aceite; a outra recebe a recusa com a proposta de outro hub (ou o contacto do operador).
+- Na demonstração, São Brás fica a 650 m da Praia da Ribeira.
+
 ## Mensagens
 
 | Mensagem | Significado | O que fazer |
@@ -40,6 +75,12 @@ Quando aparecer o aviso, volte já ao hub de origem indicado no texto, enquanto 
 | «Não foi possível carregar os destinos. Tente novamente dentro de momentos.» | A lista de destinos não carregou | Atualize a página |
 | «Não foi possível atualizar a viagem. A tentar de novo…» | Falhou uma consulta; o ecrã continua a tentar | Nada a fazer; desaparece quando a ligação voltar |
 | «Não encontrámos esta viagem.» | A viagem não existe | Volte a «As minhas reservas» |
+| «O hub … não tem docas livres. O hub …, a … m, tem docas livres.» | O hub está cheio (BR12) e há outro perto | Escolha «Devolver em …» |
+| «… Não há outro hub com docas livres perto. Contacte o operador: …» | O hub está cheio e não há outro hub com docas livres até 1000 m (BR12) | Contacte o operador pelo email indicado |
+| «Esta viagem já foi terminada. Atualize a página para ver o encargo.» | A viagem já tinha sido devolvida | Atualize a página |
+| «Não existe nenhum local com o código ….» | O hub escolhido já não existe | Atualize a página e escolha outro hub |
+| «Não foi possível devolver a bicicleta. Verifique a ligação e tente de novo.» | Falha de ligação | Tente de novo |
+| «Não foi possível carregar os hubs para a devolução.» e o botão «Tentar de novo» | A lista de hubs não carregou | Escolha «Tentar de novo» |
 
 ## Demonstração
 

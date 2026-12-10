@@ -12,10 +12,15 @@ class FakeReservationPort implements ReservationPort {
     final Map<UUID, ReservationSnapshot> reservations = new HashMap<>();
     final List<UUID> unlocked = new ArrayList<>();
     final List<UUID> expired = new ArrayList<>();
+    final List<UUID> completed = new ArrayList<>();
 
     UUID add(String guestId, Instant startsAt, ReservationSnapshot.State state) {
+        return add(guestId, startsAt, state, 1);
+    }
+
+    UUID add(String guestId, Instant startsAt, ReservationSnapshot.State state, int contractVersion) {
         UUID id = UUID.randomUUID();
-        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state));
+        reservations.put(id, new ReservationSnapshot(id, UUID.randomUUID(), guestId, startsAt, state, contractVersion));
         return id;
     }
 
@@ -39,5 +44,10 @@ class FakeReservationPort implements ReservationPort {
     @Override
     public void expire(UUID reservationId) {
         expired.add(reservationId);
+    }
+
+    @Override
+    public void complete(UUID reservationId) {
+        completed.add(reservationId);
     }
 }

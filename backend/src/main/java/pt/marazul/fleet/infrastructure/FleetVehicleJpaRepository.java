@@ -49,4 +49,11 @@ public interface FleetVehicleJpaRepository extends JpaRepository<FleetVehicleEnt
             + "else 'AVAILABLE' end, maintenance_pending = false, version = version + 1 "
             + "where id = :id and status = 'IN_USE'", nativeQuery = true)
     int finishTrip(@Param("id") UUID id);
+
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "update fleet_vehicle set status = case when maintenance_pending then 'MAINTENANCE' "
+            + "else 'AVAILABLE' end, base_hub_code = :hub, maintenance_pending = false, version = version + 1 "
+            + "where id = :id and status = 'IN_USE'", nativeQuery = true)
+    int finishTripAt(@Param("id") UUID id, @Param("hub") String hubCode);
 }

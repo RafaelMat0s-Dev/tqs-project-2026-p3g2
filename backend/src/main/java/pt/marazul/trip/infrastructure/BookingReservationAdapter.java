@@ -39,8 +39,13 @@ public class BookingReservationAdapter implements ReservationPort {
         booking.expire(reservationId);
     }
 
+    @Override
+    public void complete(UUID reservationId) {
+        booking.complete(reservationId);
+    }
+
     private static ReservationSnapshot snapshot(ReservationView view) {
         return new ReservationSnapshot(view.id(), view.vehicleId(), view.guestId(), view.startsAt(),
-                ReservationSnapshot.State.valueOf(view.state().name()));
+                ReservationSnapshot.State.valueOf(view.state().name()), view.contractVersion());
     }
 }

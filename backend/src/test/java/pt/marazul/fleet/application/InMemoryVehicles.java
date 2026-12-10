@@ -56,6 +56,18 @@ public class InMemoryVehicles implements VehicleRepository {
     }
 
     @Override
+    public boolean finishTripAt(UUID id, String hubCode) {
+        Vehicle before = store.get(id);
+        if (!finishTrip(id)) {
+            return false;
+        }
+        Vehicle after = store.get(id);
+        store.put(id, new Vehicle(after.id(), after.code(), after.type(), hubCode, after.status(),
+                before.batteryPercentage(), before.lastReadingAt()));
+        return true;
+    }
+
+    @Override
     public Optional<Vehicle> findById(UUID id) {
         return Optional.ofNullable(store.get(id));
     }

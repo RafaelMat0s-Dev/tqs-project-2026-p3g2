@@ -121,6 +121,8 @@ class UnlockServiceTest {
 
         assertThatThrownBy(() -> service.unlock(UUID.randomUUID(), "marta", null)).isInstanceOf(ReservationNotFound.class);
         assertThatThrownBy(() -> service.unlock(converted, "marta", null)).isInstanceOf(ReservationNotFound.class);
+        UUID completed = reservations.add("marta", START, ReservationSnapshot.State.COMPLETED);
+        assertThatThrownBy(() -> service.unlock(completed, "marta", null)).isInstanceOf(ReservationNotFound.class);
     }
 
     @Test

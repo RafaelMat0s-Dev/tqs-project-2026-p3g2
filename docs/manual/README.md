@@ -28,7 +28,7 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 
 | Papel (API) | Nome na aplicação | Páginas e funções |
 | :- | :- | :- |
-| Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, cartão «A minha estadia» na página inicial |
+| Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga e devolução), cartão «A minha estadia» na página inicial |
 | `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/metricas`, `/admin/estadias`; publicar contrato pela API |
 | `COORDINATOR` | Operador | `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/bilhetes`, `/painel/contrato`, `/painel/metricas`; hubs, pontos de interesse e troços pela API |
 | `TECHNICIAN` | Técnico | `/painel`, `/painel/frota/gestao`; hubs e pontos de interesse pela API; sem acesso ao contrato |

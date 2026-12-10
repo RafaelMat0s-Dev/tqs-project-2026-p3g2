@@ -60,6 +60,9 @@ marazul:
     activation-interval: 30s
   trip:
     expiry-interval: 30s
+    returns:
+      alternative-hub-radius-meters: ${ALTERNATIVE_HUB_RADIUS_METERS:1000}
+      operator-contact: ${OPERATOR_CONTACT:operacoes@marazul.test}
   gbfs:
     system-id: marazul
     name: MarAzul
