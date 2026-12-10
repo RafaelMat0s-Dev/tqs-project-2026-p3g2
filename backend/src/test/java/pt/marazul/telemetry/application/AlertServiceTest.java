@@ -2,8 +2,8 @@ package pt.marazul.telemetry.application;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.telemetry.domain.Alert;
-import pt.marazul.telemetry.domain.AlertAlreadyAcknowledged;
 import pt.marazul.telemetry.domain.TelemetryReading;
 
 import java.time.Clock;
@@ -102,13 +102,14 @@ class AlertServiceTest {
     }
 
     @Test
-    void secondAcknowledgementThrowsAlertAlreadyAcknowledged() {
+    void secondAcknowledgementThrowsAlertAcknowledgedConflict() {
         service.onShock(shock("B-17", "sao-bras"));
         UUID id = service.open().get(0).id();
         service.acknowledge(id, "Rui");
 
         assertThatThrownBy(() -> service.acknowledge(id, "Marta"))
-                .isInstanceOf(AlertAlreadyAcknowledged.class);
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
+                        error -> assertThat(error.rule()).isEqualTo("ALERT_ACKNOWLEDGED"));
     }
 
     @Test
