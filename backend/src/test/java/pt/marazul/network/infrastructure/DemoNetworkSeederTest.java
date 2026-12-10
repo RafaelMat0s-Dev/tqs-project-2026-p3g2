@@ -60,11 +60,14 @@ class DemoNetworkSeederTest {
     }
 
     @Test
-    void anExistingLocationIsKeptAsItIs() {
-        locations.register(Location.hub("sao-bras", "São Brás (já existia)", 32.7, -16.8, 8));
+    void aDemoLocationFromAnOlderSeedIsUpdatedToTheCurrentCoordinatesAndDocks() {
+        locations.register(Location.hub("sao-bras", "São Brás", 37.0611, -8.2562, 8));
 
-        seeder.seed();
+        assertThat(seeder.seed()).isEqualTo(6);
 
-        assertThat(locations.find("sao-bras")).map(Location::name).contains("São Brás (já existia)");
+        Location saoBras = locations.find("sao-bras").orElseThrow();
+        assertThat(saoBras).isEqualTo(Location.hub("sao-bras", "São Brás", 37.09195, -8.2562, 20));
+        assertThat(locations.find("praia-da-ribeira").orElseThrow().distanceMetersTo(saoBras)).isEqualTo(650);
+        assertThat(seeder.seed()).isZero();
     }
 }

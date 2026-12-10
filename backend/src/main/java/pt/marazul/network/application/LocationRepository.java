@@ -14,5 +14,7 @@ public interface LocationRepository {
 
     void save(Location location);
 
+    void update(Location location);
+
     List<Location> findAll();
 }

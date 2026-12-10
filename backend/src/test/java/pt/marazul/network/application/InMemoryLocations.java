@@ -36,6 +36,11 @@ public class InMemoryLocations implements LocationRepository {
     }
 
     @Override
+    public synchronized void update(Location location) {
+        locations.replaceAll(existing -> existing.code().equals(location.code()) ? location : existing);
+    }
+
+    @Override
     public synchronized List<Location> findAll() {
         return List.copyOf(locations);
     }

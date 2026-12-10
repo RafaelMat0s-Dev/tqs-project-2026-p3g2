@@ -36,7 +36,8 @@ public class DemoNetworkSeeder implements ApplicationRunner {
     }
 
     public int seed() {
-        return registerAll(LOCATIONS, locationService::register) + registerAll(PLAN, segments::register);
+        int changed = (int) LOCATIONS.stream().filter(locationService::registerOrUpdate).count();
+        return changed + registerAll(PLAN, segments::register);
     }
 
     private static <T> int registerAll(List<T> items, Consumer<T> register) {

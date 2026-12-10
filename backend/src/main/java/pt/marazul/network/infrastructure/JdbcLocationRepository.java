@@ -57,6 +57,15 @@ class JdbcLocationRepository implements LocationRepository {
     }
 
     @Override
+    public void update(Location location) {
+        jdbc.update("""
+                UPDATE network_location SET name = ?, kind = ?, latitude = ?, longitude = ?, docks = ?
+                WHERE code = ?
+                """, location.name(), location.kind().name(), location.latitude(), location.longitude(),
+                location.docks(), location.code());
+    }
+
+    @Override
     public List<Location> findAll() {
         return jdbc.query(SELECT + "ORDER BY kind, name", JdbcLocationRepository::map);
     }
