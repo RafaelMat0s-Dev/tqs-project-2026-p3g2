@@ -9,12 +9,15 @@ import pt.marazul.maintenance.domain.Ticket;
 import pt.marazul.maintenance.domain.TicketState;
 
 public record TicketView(UUID id, String vehicleCode, Severity severity, String description, Instant openedAt,
-        Instant deadline, TicketState state, boolean overdue, AssigneeView assignee) {
+        Instant deadline, TicketState state, boolean overdue, AssigneeView assignee,
+        Instant closedAt, String resolution, Boolean closedOnTime) {
 
     static TicketView of(Ticket ticket, boolean overdue) {
         return new TicketView(ticket.id(), ticket.vehicleCode(), ticket.severity(), ticket.description(),
                 ticket.openedAt(), ticket.deadline(), ticket.state(), overdue,
-                ticket.assignee() == null ? null : AssigneeView.of(ticket.assignee()));
+                ticket.assignee() == null ? null : AssigneeView.of(ticket.assignee()),
+                ticket.closedAt(), ticket.resolution(),
+                ticket.state() == TicketState.CLOSED ? ticket.onTime() : null);
     }
 
     static TicketView of(ListedTicket listed) {

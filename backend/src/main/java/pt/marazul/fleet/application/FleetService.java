@@ -87,6 +87,20 @@ public class FleetService {
         return moveTo(id, VehicleOperation.SEND_TO_MAINTENANCE);
     }
 
+    public Vehicle returnFromMaintenance(UUID id) {
+        Vehicle vehicle = vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+        if (vehicle.status() == VehicleStatus.MAINTENANCE) {
+            return moveTo(id, VehicleOperation.COMPLETE_MAINTENANCE);
+        }
+        if (vehicle.status() == VehicleStatus.IN_USE) {
+            if (!vehicles.clearMaintenancePending(id)) {
+                throw stateChanged(vehicle);
+            }
+            return vehicles.findById(id).orElseThrow(() -> new VehicleNotFound(id));
+        }
+        return vehicle;
+    }
+
     public Vehicle sendToMaintenance(UUID id) {
         return moveTo(id, VehicleOperation.SEND_TO_MAINTENANCE);
     }

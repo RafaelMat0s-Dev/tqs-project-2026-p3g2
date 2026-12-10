@@ -25,6 +25,8 @@ public interface VehicleRepository {
 
     boolean markMaintenancePending(UUID id);
 
+    boolean clearMaintenancePending(UUID id);
+
     boolean finishTrip(UUID id);
 
     boolean finishTripAt(UUID id, String hubCode);

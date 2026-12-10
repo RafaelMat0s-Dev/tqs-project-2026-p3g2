@@ -8,6 +8,7 @@ import pt.marazul.metrics.application.BusinessMetricsService;
 import pt.marazul.metrics.application.TechnicalMetricsService;
 import pt.marazul.metrics.application.TicketResolutionPort;
 import pt.marazul.metrics.application.TripUsagePort;
+import pt.marazul.maintenance.api.TicketStatistics;
 import pt.marazul.trip.api.TripStatistics;
 import pt.marazul.metrics.domain.MetricsWindow;
 
@@ -37,8 +38,8 @@ public class MetricsConfiguration {
     }
 
     @Bean
-    TicketResolutionPort ticketResolutionPort() {
-        return new NoTicketResolutionAdapter();
+    TicketResolutionPort ticketResolutionPort(TicketStatistics statistics) {
+        return new TicketStatisticsAdapter(statistics);
     }
 
     @Bean

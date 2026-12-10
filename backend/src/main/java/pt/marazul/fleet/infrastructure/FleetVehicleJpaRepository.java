@@ -45,6 +45,12 @@ public interface FleetVehicleJpaRepository extends JpaRepository<FleetVehicleEnt
 
     @Transactional
     @Modifying
+    @Query(value = "update fleet_vehicle set maintenance_pending = false where id = :id and status = 'IN_USE'",
+            nativeQuery = true)
+    int clearMaintenancePending(@Param("id") UUID id);
+
+    @Transactional
+    @Modifying
     @Query(value = "update fleet_vehicle set status = case when maintenance_pending then 'MAINTENANCE' "
             + "else 'AVAILABLE' end, maintenance_pending = false, version = version + 1 "
             + "where id = :id and status = 'IN_USE'", nativeQuery = true)

@@ -54,6 +54,11 @@ public class JpaVehicleRepository implements VehicleRepository {
     }
 
     @Override
+    public boolean clearMaintenancePending(UUID id) {
+        return jpa.clearMaintenancePending(id) > 0;
+    }
+
+    @Override
     public boolean finishTrip(UUID id) {
         return jpa.finishTrip(id) > 0;
     }
