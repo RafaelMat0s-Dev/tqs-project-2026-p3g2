@@ -149,8 +149,8 @@ class ReturnWarningServiceTest {
         CyclicBarrier bothHaveRead = new CyclicBarrier(2);
         InMemoryTripRepository racing = new InMemoryTripRepository(trips) {
             @Override
-            public Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode) {
-                Optional<Trip> found = super.findLatestAwaitingReturnWarning(vehicleCode);
+            public Optional<Trip> findLatestOfVehicle(String vehicleCode) {
+                Optional<Trip> found = super.findLatestOfVehicle(vehicleCode);
                 awaitTheOtherReading(bothHaveRead);
                 return found;
             }

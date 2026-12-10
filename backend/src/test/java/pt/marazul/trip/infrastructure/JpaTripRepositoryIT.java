@@ -67,31 +67,45 @@ class JpaTripRepositoryIT {
     }
 
     @Test
-    void theLatestAwaitingTripOfABikeIsTheOneStartedLast() {
+    void theLatestTripOfABikeIsTheOneStartedLast() {
         Trip older = new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), vehicleCode, "rui-" + UUID.randomUUID(),
                 TripFixtures.STARTED_AT.minus(Duration.ofDays(1)), TripFixtures.HUB, TripFixtures.VIEWPOINT, new BigDecimal("24.3"), null);
         Trip latest = TripFixtures.toViewpoint(vehicleCode, "marta-" + UUID.randomUUID());
         repository.save(older);
         repository.save(latest);
 
-        assertThat(repository.findLatestAwaitingReturnWarning(vehicleCode)).contains(latest);
+        assertThat(repository.findLatestOfVehicle(vehicleCode)).contains(latest);
     }
 
     @Test
-    void aWarnedTripAndATripWithoutRequirementAreNotAwaiting() {
+    void theLatestTripIsReturnedEvenWhenAnOlderOneStillAwaitsAWarning() {
+        Trip older = new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), vehicleCode, "rui-" + UUID.randomUUID(),
+                TripFixtures.STARTED_AT.minus(Duration.ofDays(1)), TripFixtures.HUB, TripFixtures.VIEWPOINT, new BigDecimal("24.3"), null);
+        Trip latest = TripFixtures.withoutDestination(vehicleCode, "marta-" + UUID.randomUUID());
+        repository.save(older);
+        repository.save(latest);
+
+        Trip found = repository.findLatestOfVehicle(vehicleCode).orElseThrow();
+
+        assertThat(found).isEqualTo(latest);
+        assertThat(found.awaitsReturnWarning()).isFalse();
+    }
+
+    @Test
+    void aWarnedTripAndATripWithoutRequirementDoNotAwaitAWarning() {
         Trip warned = repository.save(TripFixtures.toViewpoint(vehicleCode, "marta-" + UUID.randomUUID())
                 .withReturnWarning(new ReturnWarning(Instant.parse("2026-12-01T15:20:03Z"), 24)));
         String otherBike = "B-" + UUID.randomUUID();
         repository.save(TripFixtures.withoutDestination(otherBike, "rui-" + UUID.randomUUID()));
 
-        assertThat(repository.findLatestAwaitingReturnWarning(vehicleCode)).isEmpty();
-        assertThat(repository.findLatestAwaitingReturnWarning(otherBike)).isEmpty();
+        assertThat(repository.findLatestOfVehicle(vehicleCode)).get().extracting(Trip::awaitsReturnWarning).isEqualTo(false);
+        assertThat(repository.findLatestOfVehicle(otherBike)).get().extracting(Trip::awaitsReturnWarning).isEqualTo(false);
         assertThat(repository.findById(warned.id())).isPresent();
     }
 
     @Test
-    void aBikeWithoutTripsHasNoAwaitingTrip() {
-        assertThat(repository.findLatestAwaitingReturnWarning("B-000")).isEmpty();
+    void aBikeWithoutTripsHasNoLatestTrip() {
+        assertThat(repository.findLatestOfVehicle("B-000")).isEmpty();
         assertThat(repository.findById(UUID.randomUUID())).isEmpty();
     }
 
@@ -139,12 +153,12 @@ class JpaTripRepositoryIT {
     }
 
     @Test
-    void theIndexOfTheAwaitingTripsIsPartial() {
+    void theLatestTripLookupIsServedByAnIndexOnTheVehicleAndTheStartInstant() {
         String definition = jdbc.queryForObject(
-                "SELECT indexdef FROM pg_indexes WHERE tablename = 'trip_trip' AND indexdef LIKE '%WHERE%'", String.class);
+                "SELECT indexdef FROM pg_indexes WHERE tablename = 'trip_trip' AND indexname = 'trip_trip_vehicle_latest'",
+                String.class);
 
-        assertThat(definition).contains("(vehicle_code, started_at DESC)", "return_required_pp IS NOT NULL",
-                "return_warning_at IS NULL");
+        assertThat(definition).contains("(vehicle_code, started_at DESC)").doesNotContain("WHERE");
     }
 
     @Test

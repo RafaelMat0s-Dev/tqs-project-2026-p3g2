@@ -34,10 +34,9 @@ public class InMemoryTripRepository implements TripRepository {
     }
 
     @Override
-    public Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode) {
+    public Optional<Trip> findLatestOfVehicle(String vehicleCode) {
         return trips.values().stream()
                 .filter(trip -> trip.vehicleCode().equals(vehicleCode))
-                .filter(Trip::awaitsReturnWarning)
                 .max(Comparator.comparing(Trip::startedAt));
     }
 

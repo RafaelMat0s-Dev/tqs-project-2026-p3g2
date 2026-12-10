@@ -68,7 +68,7 @@ class TelemetryReturnWarningListenerTest {
             }
 
             @Override
-            public Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode) {
+            public Optional<Trip> findLatestOfVehicle(String vehicleCode) {
                 throw new IllegalStateException("base de dados indisponível");
             }
 

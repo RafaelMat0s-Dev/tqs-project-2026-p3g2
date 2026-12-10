@@ -54,8 +54,8 @@ class UnlockAtomicityIT {
         }
 
         @Override
-        public Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode) {
-            return delegate.findLatestAwaitingReturnWarning(vehicleCode);
+        public Optional<Trip> findLatestOfVehicle(String vehicleCode) {
+            return delegate.findLatestOfVehicle(vehicleCode);
         }
 
         @Override

@@ -31,7 +31,8 @@ public class ReturnWarningService {
         if (locked) {
             return;
         }
-        trips.findLatestAwaitingReturnWarning(vehicleCode)
+        trips.findLatestOfVehicle(vehicleCode)
+                .filter(Trip::awaitsReturnWarning)
                 .filter(trip -> autonomy.isBreached(trip.returnRequiredPercentage(), batteryPercentage))
                 .ifPresent(trip -> warn(trip, batteryPercentage, originAt));
     }

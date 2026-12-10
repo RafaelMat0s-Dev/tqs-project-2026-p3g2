@@ -32,8 +32,8 @@ public class JpaTripRepository implements TripRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode) {
-        return jpa.findAwaitingReturnWarning(vehicleCode, FIRST).stream().findFirst().map(TripEntity::toDomain);
+    public Optional<Trip> findLatestOfVehicle(String vehicleCode) {
+        return jpa.findLatestOfVehicle(vehicleCode, FIRST).stream().findFirst().map(TripEntity::toDomain);
     }
 
     @Override

@@ -13,9 +13,9 @@ import java.util.UUID;
 public interface TripJpaRepository extends JpaRepository<TripEntity, UUID> {
     @Query("""
             SELECT t FROM TripEntity t
-            WHERE t.vehicleCode = :vehicleCode AND t.returnRequiredPercentage IS NOT NULL AND t.returnWarningAt IS NULL
+            WHERE t.vehicleCode = :vehicleCode
             ORDER BY t.startedAt DESC""")
-    List<TripEntity> findAwaitingReturnWarning(@Param("vehicleCode") String vehicleCode, Pageable page);
+    List<TripEntity> findLatestOfVehicle(@Param("vehicleCode") String vehicleCode, Pageable page);
 
     @Modifying
     @Query("""

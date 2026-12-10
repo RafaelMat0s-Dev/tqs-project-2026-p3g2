@@ -11,7 +11,7 @@ public interface TripRepository {
 
     Optional<Trip> findById(UUID id);
 
-    Optional<Trip> findLatestAwaitingReturnWarning(String vehicleCode);
+    Optional<Trip> findLatestOfVehicle(String vehicleCode);
 
     /** Grava o aviso só se a viagem ainda não tiver um; devolve se foi esta chamada que o gravou. */
     boolean recordReturnWarning(UUID tripId, ReturnWarning warning);
