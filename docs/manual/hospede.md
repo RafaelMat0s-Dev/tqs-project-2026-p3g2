@@ -61,6 +61,25 @@ Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71; US-E
 
 A carga exigida é o consumo estimado a partir da distância e da subida do percurso (regra BR2) mais a margem definida no contrato (regra BR3). O mínimo para reservar (regra BR1) continua a aplicar-se.
 
+### Destino sem hub: ida e volta
+
+Um ponto de interesse, como o «Miradouro da Costa Norte», não tem docas: a bicicleta tem de voltar ao hub onde foi levantada. Por isso, a carga exigida conta a ida, o regresso e a margem do contrato (regra BR4).
+
+| Percurso desde o «Hotel Alvina Mar» | Ida | Regresso | Margem | Carga exigida |
+| :- | :- | :- | :- | :- |
+| «Miradouro da Costa Norte» (6,2 km, 410 m de subida) | 33,9 pp | 9,3 pp | 15 pp | 58,2 pp: uma bicicleta com 58 % não aparece e uma com 59 % aparece |
+
+O regresso é mais barato porque é a descer, e a descida não recupera carga. Se a rede não tiver o troço de regresso até ao hub, a lista fica vazia, porque não é possível garantir que a bicicleta volta.
+
+Ainda sem ecrã: o campo «Destino» da página «Bicicletas disponíveis» só lista hubs. A pesquisa para um ponto de interesse faz-se pela API, com o token do código pessoal:
+
+1. `GET /api/hubs/<hub>/percurso?destino=<código do ponto de interesse>`: `consumptionPp` é o consumo de ida e volta (43,2 pp para o Miradouro) e `requiredBatteryPercentage` a carga mínima (59 %).
+2. `GET /api/hubs/<hub>/vehicles?destino=<código do ponto de interesse>`: só devolve as bicicletas com essa carga ou mais.
+
+No ambiente de demonstração, o pedido do passo 2 é `GET /api/hubs/hotel-alvina-mar/vehicles?destino=miradouro-costa-norte`.
+
+Origem: US-E7-02 · SCRUM-38.
+
 Os hubs que a interface lista hoje são «Hotel Alvina Mar», «Praia da Ribeira» e «São Brás».
 
 A rede completa, com os hubs e os pontos de interesse registados pelo operador, já está na API em `GET /api/locations`, com o mesmo token do código pessoal. Para cada hub mostra as docas livres (`freeDocks`), ou seja, quantas bicicletas ainda pode lá devolver. Os pontos de interesse, como o «Miradouro da Costa Norte», são destinos de passeio: não têm docas e não aceitam devoluções (`acceptsReturns` a `false`). Ainda não há ecrã para esta lista. Origem: US-E3-01 · SCRUM-22.
