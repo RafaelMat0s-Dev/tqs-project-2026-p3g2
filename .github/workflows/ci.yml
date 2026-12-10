@@ -135,6 +135,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
+      - name: Prometheus alert rules (promtool)
+        run: ./scripts/test-alerts.sh
       - name: docker compose up (the whole application with one command)
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Smoke test through nginx
@@ -143,6 +145,15 @@ jobs:
           curl -fsS http://localhost:5173/actuator/health/readiness | grep -q '"status":"UP"'
           curl -fsS http://localhost:5173/v3/api-docs > /dev/null
           curl -fsS http://localhost:8090/health | grep -q '"status":"UP"'
+      - name: Prometheus and Grafana smoke test
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:9090/api/v1/targets | grep -q '"health":"up"'; then up=1; break; fi
+            sleep 3
+          done
+          test "${up:-0}" = 1 || { echo "Prometheus target marazul-backend is not up" >&2; exit 1; }
+          curl -fsS http://localhost:5173/grafana/api/health | grep -q '"database": "ok"'
+          curl -fsS -u admin:admin http://localhost:5173/grafana/api/search | grep -q marazul-slo
       - name: Telemetry smoke test
         run: |
           for i in $(seq 1 30); do
