@@ -13,7 +13,8 @@ CI (ci.yml): backend, frontend, simulator, dependencias, compose, quality-gate
    ▼
 CD (cd.yml), job publish, nos servidores do GitHub
    constrói as imagens do backend, do frontend e do simulador
-   e publica-as no GHCR com o SHA do commit (e latest)
+   e publica-as no GHCR com o SHA do commit (e latest), ligadas ao repositório
+   pela etiqueta org.opencontainers.image.source
    │
    ▼
 CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production

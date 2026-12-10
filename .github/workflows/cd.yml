@@ -57,6 +57,7 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
             ${{ env.REGISTRY }}/${{ matrix.service }}:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 

@@ -79,6 +79,9 @@ done
 grep -qE '^ *secrets=".*\bGRAFANA_ADMIN_PASSWORD\b' "$CD" \
   || add_failure "cd.yml: must check GRAFANA_ADMIN_PASSWORD and write it to .env"
 
+grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$CD" \
+  || add_failure "cd.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"
+
 if [ -n "$FAILURES" ]; then
   echo "$FAILURES" >&2
   exit 1
