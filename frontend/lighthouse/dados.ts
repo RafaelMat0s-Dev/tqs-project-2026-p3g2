@@ -1,6 +1,6 @@
 import type { Alert } from "../src/api/alerts.ts";
 import type { Booking, BookingTerms } from "../src/api/bookings.ts";
-import type { Contract } from "../src/api/contract.ts";
+import type { Contract, ContractHistoryEntry } from "../src/api/contract.ts";
 import type { FleetVehicle } from "../src/api/fleet.ts";
 import type { MyStay } from "../src/api/guests.ts";
 import type { BusinessMetrics, TechnicalMetrics } from "../src/api/metrics.ts";
@@ -118,7 +118,20 @@ const CONTRATO: Contract = {
   maxDurationMinutes: 240,
   minimumAge: 16,
   adultAge: 18,
+  returnDeadline: "18:00",
+  roundTripSpeedKmh: 15,
 };
+
+const HISTORICO_CONTRATO: ContractHistoryEntry[] = [
+  {
+    version: 1,
+    effectiveFrom: "1970-01-01T00:00:00Z",
+    publishedAt: "1970-01-01T00:00:00Z",
+    author: null,
+    changes: [],
+    contract: CONTRATO,
+  },
+];
 
 const METRICAS: TechnicalMetrics = {
   requests: 1200,
@@ -274,6 +287,7 @@ const RESPOSTAS_GET: Record<string, unknown> = {
   "/api/vehicles": FROTA,
   "/api/vehicles/low-battery-threshold": { minimumBatteryPercentage: 25 },
   "/api/contract": CONTRATO,
+  "/api/contract/versions": HISTORICO_CONTRATO,
   "/api/metrics/technical": METRICAS,
   "/api/metrics/business": INDICADORES,
   "/api/auth/staff": Object.values(CONTAS),

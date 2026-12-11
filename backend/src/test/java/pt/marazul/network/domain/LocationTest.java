@@ -128,4 +128,26 @@ class LocationTest {
         assertViolates(Location.RULE, () -> Location.hub(HOTEL, " ", LATITUDE, LONGITUDE, 12));
         assertViolates(Location.RULE, () -> Location.hub(HOTEL, null, LATITUDE, LONGITUDE, 12));
     }
+
+    @ParameterizedTest(name = "lotação {0} com {1} estacionadas é aceite")
+    @CsvSource({"4, 0", "4, 4", "10, 10", "40, 10"})
+    void withDocksAcceptsCapacityAtOrAboveParkedBikesWithinLimits(int newDocks, int parked) {
+        Location updated = hubWith(12).withDocks(newDocks, parked);
+
+        assertThat(updated.docks()).isEqualTo(newDocks);
+        assertThat(updated.freeDocks(parked)).isEqualTo(newDocks - parked);
+    }
+
+    @ParameterizedTest(name = "lotação {0} com {1} estacionadas viola BR12")
+    @CsvSource({"3, 0", "41, 0", "9, 10", "8, 10"})
+    void withDocksRejectsOutOfRangeOrBelowParkedBikesWithBr12(int newDocks, int parked) {
+        assertViolates("BR12", () -> hubWith(12).withDocks(newDocks, parked));
+    }
+
+    @Test
+    void withDocksRejectsPointOfInterestWithBr12() {
+        Location viewpoint = Location.pointOfInterest(VIEWPOINT, "Miradouro da Costa Norte", LATITUDE, LONGITUDE);
+
+        assertViolates("BR12", () -> viewpoint.withDocks(10, 0));
+    }
 }

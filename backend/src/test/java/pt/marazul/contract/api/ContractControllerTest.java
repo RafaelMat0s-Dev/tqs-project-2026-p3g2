@@ -1,5 +1,6 @@
 package pt.marazul.contract.api;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -64,6 +65,14 @@ class ContractControllerTest {
 
     @MockitoBean
     GuestLoginService guestLogin;
+
+    @Autowired
+    InMemoryContractVersionRepository versionRepository;
+
+    @BeforeEach
+    void resetContractVersions() {
+        versionRepository.reset();
+    }
 
     private static String body(String field, int value) {
         String json = "{\"unlockFeeCents\":100,\"perMinuteCents\":7,\"depositCents\":2500,"
@@ -201,8 +210,9 @@ class ContractControllerTest {
             "slaPlannedHours, 0, BR15",
             "minimumBatteryPercentage, 101, BR1",
             "pickupWindowMinutes, 0, BR6",
-            "maxDurationMinutes, 29, BR7",
-            "maxDurationMinutes, 481, BR7",
+            "maxDurationMinutes, 29, BR11",
+            "maxDurationMinutes, 481, BR11",
+            "maxDurationMinutes, 500, BR11",
             "minimumAge, -1, BR14",
             "adultAge, 15, BR14",
             "consumptionHundredthsPerKm, -1, BR2",
@@ -266,5 +276,92 @@ class ContractControllerTest {
     void aMissingFieldIs400() throws Exception {
         mvc.perform(publish(body(null, 0).replace("\"perMinuteCents\":7,", "")))
                 .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest(name = "{0} altera regras de uso")
+    @ValueSource(strings = {"CLIENT_MANAGER", "ADMINISTRATOR"})
+    void clientManagerAndAdministratorUpdateUsageRules(String role) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/contract/usage-rules")
+                        .with(csrf()).with(user("helena@marazul.test").roles(role))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxDurationMinutes\":180,\"minimumAge\":16,\"adultAge\":18}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.maxDurationMinutes").value(180))
+                .andExpect(jsonPath("$.perMinuteCents").value(5));
+
+        mvc.perform(get("/api/contract/versions").with(user("helena@marazul.test").roles(role)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].version").value(2))
+                .andExpect(jsonPath("$[0].author").value("helena@marazul.test"))
+                .andExpect(jsonPath("$[0].changes[0].field").value("maxDurationMinutes"))
+                .andExpect(jsonPath("$[0].changes[0].previousValue").value("240"))
+                .andExpect(jsonPath("$[0].changes[0].newValue").value("180"))
+                .andExpect(jsonPath("$[1].version").value(1))
+                .andExpect(jsonPath("$[1].changes").isEmpty());
+    }
+
+    @ParameterizedTest(name = "{0} não altera regras de uso")
+    @ValueSource(strings = {"COORDINATOR", "TECHNICIAN"})
+    void nonManagersCannotUpdateUsageRules(String role) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/contract/usage-rules")
+                        .with(csrf()).with(user("staff").roles(role))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxDurationMinutes\":180,\"minimumAge\":16,\"adultAge\":18}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "duração {0} dá 422 com {1}")
+    @CsvSource({"29, BR11", "481, BR11", "500, BR11"})
+    @WithMockUser(username = "helena@marazul.test", roles = "CLIENT_MANAGER")
+    void invalidMaxDurationInUsageRulesReturns422Br11(int duration, String rule) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/contract/usage-rules")
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxDurationMinutes\":" + duration + ",\"minimumAge\":16,\"adultAge\":18}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value(rule));
+    }
+
+    @Test
+    @WithMockUser(username = "helena@marazul.test", roles = "CLIENT_MANAGER")
+    void inconsistentAgesInUsageRulesReturn422Br14() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/contract/usage-rules")
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxDurationMinutes\":180,\"minimumAge\":18,\"adultAge\":17}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("BR14"));
+    }
+
+    @Test
+    @WithMockUser(username = "helena@marazul.test", roles = "CLIENT_MANAGER")
+    void clientManagerUpdatesReturnDeadlineAndSpeedWithBr5Validation() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/contract/usage-rules")
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxDurationMinutes\":180,\"minimumAge\":16,\"adultAge\":18,\"returnDeadline\":\"19:00\",\"roundTripSpeedKmh\":20}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.returnDeadline").value("19:00"))
+                .andExpect(jsonPath("$.roundTripSpeedKmh").value(20));
+
+        mvc.perform(get("/api/contract/versions").with(user("helena@marazul.test").roles("CLIENT_MANAGER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].changes[?(@.field == 'returnDeadline')].newValue").value("19:00"))
+                .andExpect(jsonPath("$[0].changes[?(@.field == 'roundTripSpeedKmh')].newValue").value("20"));
+    }
+
+    @ParameterizedTest(name = "velocidade {0} dá 422 com BR5")
+    @CsvSource({"0", "101"})
+    @WithMockUser(username = "helena@marazul.test", roles = "CLIENT_MANAGER")
+    void invalidRoundTripSpeedInUsageRulesReturns422Br5(int speed) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/contract/usage-rules")
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxDurationMinutes\":240,\"minimumAge\":16,\"adultAge\":18,\"returnDeadline\":\"18:00\",\"roundTripSpeedKmh\":" + speed + "}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.rule").value("BR5"));
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void technicianCannotReadVersionHistory() throws Exception {
+        mvc.perform(get("/api/contract/versions")).andExpect(status().isForbidden());
     }
 }

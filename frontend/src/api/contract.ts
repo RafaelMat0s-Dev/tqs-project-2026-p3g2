@@ -20,6 +20,8 @@ export interface ContractTerms {
 export interface Contract extends ContractTerms {
   version: number;
   effectiveFrom: string;
+  returnDeadline: string;
+  roundTripSpeedKmh: number;
 }
 
 export const MAX_INTEGER = 2147483647;
@@ -105,5 +107,39 @@ export function publishContract(
   return apiFetch<Contract>("/api/contract", {
     method: "PUT",
     body: JSON.stringify({ ...inherited, ...terms, effectiveFrom }),
+  });
+}
+
+export interface ContractChange {
+  field: string;
+  previousValue: string;
+  newValue: string;
+}
+
+export interface ContractHistoryEntry {
+  version: number;
+  effectiveFrom: string;
+  publishedAt: string;
+  author: string | null;
+  changes: ContractChange[];
+  contract: Contract;
+}
+
+export interface UsageRulesUpdate {
+  maxDurationMinutes: number;
+  minimumAge: number;
+  adultAge: number;
+  returnDeadline?: string;
+  roundTripSpeedKmh?: number;
+}
+
+export function getContractVersions(): Promise<ContractHistoryEntry[]> {
+  return apiFetch<ContractHistoryEntry[]>("/api/contract/versions");
+}
+
+export function updateUsageRules(rules: UsageRulesUpdate): Promise<Contract> {
+  return apiFetch<Contract>("/api/contract/usage-rules", {
+    method: "PATCH",
+    body: JSON.stringify(rules),
   });
 }

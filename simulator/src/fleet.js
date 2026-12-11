@@ -1,6 +1,5 @@
 const CHARGE_STEP = 1;
 const DRAIN_STEP = 0.5;
-const SHOCK_PROBABILITY = 0.001;
 
 export function createFleet({ size, hubs, random }) {
   return Array.from({ length: size }, (_, i) => ({
@@ -12,12 +11,12 @@ export function createFleet({ size, hubs, random }) {
   }));
 }
 
-export function stepVehicle(vehicle, random) {
+export function stepVehicle(vehicle, random, shockProbability) {
   const parked = vehicle.hubId !== null && vehicle.locked;
   const delta = parked ? CHARGE_STEP : -DRAIN_STEP;
   return {
     ...vehicle,
     batteryPercentage: Math.min(100, Math.max(0, vehicle.batteryPercentage + delta)),
-    shock: random() < SHOCK_PROBABILITY,
+    shock: random() < shockProbability,
   };
 }

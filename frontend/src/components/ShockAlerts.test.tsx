@@ -241,4 +241,100 @@ describe("ShockAlerts", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(text);
     await vi.waitFor(() => expect(listCalls()).toBeGreaterThan(before));
   });
+
+  describe("com muitos alertas", () => {
+    // B-01 é o mais antigo (mais segundos atrás); a ordem da API é de propósito misturada.
+    function many(n: number) {
+      return Array.from({ length: n }, (_, i) => ({
+        ...alert(`a${i + 1}`, (n - i) * 10),
+        vehicleCode: `B-${String(i + 1).padStart(2, "0")}`,
+      })).reverse();
+    }
+    const blocks = () => screen.queryAllByText(/^Choque · B-/);
+
+    it.each([
+      [1, "1 alerta de choque por confirmar"],
+      [3, "3 alertas de choque por confirmar"],
+      [39, "39 alertas de choque por confirmar"],
+    ])("com %i alerta(s) diz o total: «%s»", async (n, text) => {
+      fakeApi({ [LIST]: () => Response.json(many(n)) }, RUI);
+      renderAs();
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    });
+
+    it.each([1, 3])("com %i alerta(s) mostra todos e não tem o botão «Ver todos»", async (n) => {
+      fakeApi({ [LIST]: () => Response.json(many(n)) }, RUI);
+      renderAs();
+
+      await screen.findByText(/alerta/);
+      expect(blocks()).toHaveLength(n);
+      expect(screen.queryByRole("button", { name: /Ver todos|Mostrar menos/ })).not.toBeInTheDocument();
+    });
+
+    it("com 4 alertas mostra só os 3 mais recentes, do mais recente para o mais antigo", async () => {
+      fakeApi({ [LIST]: () => Response.json(many(4)) }, RUI);
+      renderAs();
+
+      await screen.findByText("4 alertas de choque por confirmar");
+      expect(blocks().map((block) => block.textContent)).toEqual([
+        "Choque · B-04 · São Brás",
+        "Choque · B-03 · São Brás",
+        "Choque · B-02 · São Brás",
+      ]);
+      expect(screen.queryByText(/B-01/)).not.toBeInTheDocument();
+    });
+
+    it("«Ver todos os alertas (N)» expande e «Mostrar menos» recolhe, com aria-expanded e aria-controls", async () => {
+      fakeApi({ [LIST]: () => Response.json(many(5)) }, RUI);
+      renderAs();
+
+      const toggle = await screen.findByRole("button", { name: "Ver todos os alertas (5)" });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      const listId = toggle.getAttribute("aria-controls");
+      expect(listId).toBeTruthy();
+      expect(document.getElementById(listId ?? "")).toContainElement(blocks()[0]);
+
+      await userEvent.click(toggle);
+      const less = screen.getByRole("button", { name: "Mostrar menos" });
+      expect(less).toHaveAttribute("aria-expanded", "true");
+      expect(blocks()).toHaveLength(5);
+      expect(blocks().at(-1)).toHaveTextContent("B-01");
+
+      await userEvent.click(less);
+      expect(screen.getByRole("button", { name: "Ver todos os alertas (5)" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(blocks()).toHaveLength(3);
+    });
+
+    it("só o alerta mais recente tem role=alert, mesmo expandido", async () => {
+      fakeApi({ [LIST]: () => Response.json(many(5)) }, RUI);
+      renderAs();
+
+      await userEvent.click(await screen.findByRole("button", { name: /Ver todos/ }));
+
+      const live = screen.getAllByRole("alert");
+      expect(live).toHaveLength(1);
+      expect(live[0]).toHaveTextContent("Choque · B-05 · São Brás");
+    });
+
+    it("confirmar um alerta visível deixa entrar o seguinte e atualiza o total", async () => {
+      fakeApi(
+        {
+          [LIST]: () => Response.json(many(4)),
+          "PATCH /api/alerts/a4/ack": () => Response.json({ ...alert("a4"), acknowledgedBy: "Rui" }),
+        },
+        RUI,
+      );
+      renderAs();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Confirmar alerta da B-04" }));
+
+      expect(await screen.findByText("3 alertas de choque por confirmar")).toBeInTheDocument();
+      expect(screen.getByText(/B-01/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Ver todos/ })).not.toBeInTheDocument();
+    });
+  });
 });

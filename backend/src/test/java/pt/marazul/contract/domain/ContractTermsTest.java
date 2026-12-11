@@ -43,6 +43,24 @@ class ContractTermsTest {
         assertThat(terms.roundTripSpeedKmh()).isEqualTo(15);
     }
 
+    @Test
+    void withUsageRulesUpdatesOnlyUsageRules() {
+        ContractTerms updated = ContractFixtures.v1Terms().withUsageRules(180, 14, 18);
+
+        assertThat(updated.maxDurationMinutes()).isEqualTo(180);
+        assertThat(updated.minimumAge()).isEqualTo(14);
+        assertThat(updated.adultAge()).isEqualTo(18);
+        assertThat(updated.returnDeadline()).isEqualTo(LocalTime.of(18, 0));
+        assertThat(updated.roundTripSpeedKmh()).isEqualTo(15);
+        assertThat(updated.unlockFeeCents()).isEqualTo(100);
+        assertThat(updated.depositCents()).isEqualTo(2500);
+
+        ContractTerms withDeadlineAndSpeed = ContractFixtures.v1Terms()
+                .withUsageRules(180, 14, 18, LocalTime.of(19, 0), 20);
+        assertThat(withDeadlineAndSpeed.returnDeadline()).isEqualTo(LocalTime.of(19, 0));
+        assertThat(withDeadlineAndSpeed.roundTripSpeedKmh()).isEqualTo(20);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("validBoundaries")
     void acceptsTheBoundaryValue(String description, Consumer<Builder> change) {
@@ -108,8 +126,9 @@ class ContractTermsTest {
                 Arguments.of("bateria mínima -1 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(-1), "BR1"),
                 Arguments.of("bateria mínima 101 %", (Consumer<Builder>) b -> b.minimumBatteryPercentage(101), "BR1"),
                 Arguments.of("janela de levantamento 0 minutos", (Consumer<Builder>) b -> b.pickupWindowMinutes(0), "BR6"),
-                Arguments.of("duração máxima 29 minutos", (Consumer<Builder>) b -> b.maxDurationMinutes(29), "BR7"),
-                Arguments.of("duração máxima 481 minutos", (Consumer<Builder>) b -> b.maxDurationMinutes(481), "BR7"),
+                Arguments.of("duração máxima 29 minutos", (Consumer<Builder>) b -> b.maxDurationMinutes(29), "BR11"),
+                Arguments.of("duração máxima 481 minutos", (Consumer<Builder>) b -> b.maxDurationMinutes(481), "BR11"),
+                Arguments.of("duração máxima 500 minutos", (Consumer<Builder>) b -> b.maxDurationMinutes(500), "BR11"),
                 Arguments.of("idade mínima -1 anos", (Consumer<Builder>) b -> b.minimumAge(-1).adultAge(18), "BR14"),
                 Arguments.of("idade adulta um ano abaixo da mínima (16 e 15)", (Consumer<Builder>) b -> b.minimumAge(16).adultAge(15), "BR14"),
                 Arguments.of("consumo por km -1", (Consumer<Builder>) b -> b.consumptionHundredthsPerKm(-1), "BR2"),

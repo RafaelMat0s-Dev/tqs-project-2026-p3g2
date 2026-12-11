@@ -61,6 +61,8 @@ O operador (Rui), a gestora do cliente (Helena) e o coordenador consultam o cont
 
 O formulário «Publicar nova versão» não aparece. Se a conta tentar publicar na mesma por outro meio, o servidor responde 403 e a aplicação mostra «Sem permissão para publicar».
 
+Para alterar apenas as regras de uso («Duração máxima da reserva», idades e «Lotação dos hubs») e consultar o «Histórico de versões», a gestora e a administradora usam `/painel/regras` (`PATCH /api/contract/usage-rules`, `PATCH /api/hubs/{code}/capacity` e `GET /api/contract/versions`; ver [Regras de uso e histórico](gestora.md#regras-de-uso-e-histórico)).
+
 ## Quem não tem acesso
 
 | Papel | O que acontece |

@@ -22,7 +22,7 @@ const clock = () => new Date();
 const fleet = createFleet({ size: config.fleetSize, hubs: HUBS, random });
 const publisher = createPublisher(client);
 
-createLoop({ fleet, publisher, rate: config.publishRate, random, clock }).start();
+createLoop({ fleet, publisher, rate: config.publishRate, random, clock, shockProbability: config.shockProbability }).start();
 createServer({
   brokerUrl: config.mqttUrl,
   publisher,

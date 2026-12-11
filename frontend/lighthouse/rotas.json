@@ -75,6 +75,11 @@
     "sessao": "COORDINATOR"
   },
   {
+    "padrao": "/painel/regras",
+    "url": "/painel/regras",
+    "sessao": "CLIENT_MANAGER"
+  },
+  {
     "padrao": "/painel/metricas",
     "url": "/painel/metricas",
     "sessao": "CLIENT_MANAGER"

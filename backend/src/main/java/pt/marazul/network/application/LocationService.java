@@ -45,6 +45,15 @@ public class LocationService {
         return true;
     }
 
+    @Transactional
+    public LocationAvailability updateCapacity(String code, int docks) {
+        Location current = locations.lockByCode(code).orElseThrow(() -> new LocationNotFound(code));
+        int parked = parkedVehicles.parkedByHub().getOrDefault(code, 0);
+        Location updated = current.withDocks(docks, parked);
+        locations.update(updated);
+        return new LocationAvailability(updated, updated.freeDocks(parked));
+    }
+
     public Optional<Location> find(String code) {
         return locations.findByCode(code);
     }

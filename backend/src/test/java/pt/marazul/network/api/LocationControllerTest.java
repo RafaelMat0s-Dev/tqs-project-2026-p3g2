@@ -201,4 +201,64 @@ class LocationControllerTest {
         mvc.perform(get("/api/locations").with(user("ana").roles("CLIENT_MANAGER")))
                 .andExpect(status().isOk());
     }
+
+    @ParameterizedTest(name = "{0} altera lotação do hub")
+    @ValueSource(strings = {"CLIENT_MANAGER", "ADMINISTRATOR"})
+    void clientManagerAndAdministratorUpdateHubCapacity(String role) throws Exception {
+        postJson("/api/hubs", hubBody(12)).andExpect(status().isCreated());
+        PARKED.put(hotel, 10);
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/hubs/{code}/capacity", hotel)
+                        .with(csrf()).with(user("helena").roles(role))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"docks\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.docks").value(10))
+                .andExpect(jsonPath("$.freeDocks").value(0));
+    }
+
+    @ParameterizedTest(name = "{0} não altera lotação do hub")
+    @ValueSource(strings = {"COORDINATOR", "TECHNICIAN"})
+    void operatorAndTechnicianCannotUpdateHubCapacity(String role) throws Exception {
+        postJson("/api/hubs", hubBody(12)).andExpect(status().isCreated());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/hubs/{code}/capacity", hotel)
+                        .with(csrf()).with(user("staff").roles(role))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"docks\":10}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reducingHubCapacityBelowParkedBikesReturns422Br12() throws Exception {
+        postJson("/api/hubs", hubBody(12)).andExpect(status().isCreated());
+        PARKED.put(hotel, 10);
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/hubs/{code}/capacity", hotel)
+                        .with(csrf()).with(user("helena").roles("CLIENT_MANAGER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"docks\":8}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.rule").value("BR12"));
+    }
+
+    @Test
+    void updatingUnknownHubCapacityReturns404() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/hubs/{code}/capacity", "hub-que-nao-existe")
+                        .with(csrf()).with(user("helena").roles("CLIENT_MANAGER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"docks\":10}"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void updatingHubCapacityWithoutDocksIs400() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/hubs/{code}/capacity", hotel)
+                        .with(csrf()).with(user("helena").roles("CLIENT_MANAGER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
 }
