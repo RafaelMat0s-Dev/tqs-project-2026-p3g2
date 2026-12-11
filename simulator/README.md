@@ -9,7 +9,10 @@ Serviço Node.js autónomo que simula a frota de bicicletas do MarAzul. Publica 
 | `MQTT_URL`    | `mqtt://localhost:1883` | URL do broker MQTT                             |
 | `PUBLISH_RATE`| `10`                    | Leituras publicadas por segundo (número > 0)   |
 | `FLEET_SIZE`  | `60`                    | Número de bicicletas (`B-01`, `B-02`, ...)     |
+| `SHOCK_PROBABILITY` | `0`               | Probabilidade de choque em cada leitura, entre 0 e 1 (0 = nunca) |
 | `PORT`        | `8090`                  | Porta HTTP                                     |
+
+Por omissão o simulador não gera choques: os da demonstração fazem-se com `POST /scenarios` (por exemplo a `B-17` em `sao-bras`). Com `SHOCK_PROBABILITY=0.001` há um choque aleatório em cerca de uma leitura em mil, o que a 10 leituras por segundo são dezenas de alertas por hora.
 
 No `docker-compose.yml`, `PUBLISH_RATE` e `FLEET_SIZE` podem ser definidos no ambiente do anfitrião. Um valor inválido termina o processo com mensagem de erro.
 
@@ -47,7 +50,7 @@ Devolve 200 com `service`, `status`, `brokerUrl` e `mqttConnected`.
 
 ### `POST /scenarios`
 
-Publica uma leitura à medida. `vehicleId` é obrigatório e tem de existir na frota; os restantes campos (`originAt`, `batteryPercentage`, `locked`, `hubId`, `shock`) são opcionais e sobrepõem-se ao estado atual da bicicleta.
+Publica uma leitura à medida. `vehicleId` é obrigatório e tem de existir na frota; os restantes campos (`originAt`, `batteryPercentage`, `locked`, `hubId`, `shock`) são opcionais e sobrepõem-se ao estado atual da bicicleta. `batteryPercentage`, `locked` e `hubId` ficam gravados na bicicleta: as leituras seguintes partem daí (por exemplo, uma bicicleta parada e trancada a 15 % passa a 16 %). O `shock` vale só para a leitura publicada e não fica gravado.
 
 ```bash
 curl -X POST http://localhost:8090/scenarios \

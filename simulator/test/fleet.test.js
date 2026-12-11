@@ -49,36 +49,36 @@ describe("stepVehicle", () => {
 
   it("charges a bike parked at a hub", () => {
     const parked = { vehicleId: "B-17", batteryPercentage: 40, locked: true, hubId: "sao-bras", shock: false };
-    assert.ok(stepVehicle(parked, calm).batteryPercentage > 40);
+    assert.ok(stepVehicle(parked, calm, 0.001).batteryPercentage > 40);
   });
 
   it("drains a bike on a trip", () => {
     const riding = { vehicleId: "B-17", batteryPercentage: 40, locked: false, hubId: null, shock: false };
-    assert.ok(stepVehicle(riding, calm).batteryPercentage < 40);
+    assert.ok(stepVehicle(riding, calm, 0.001).batteryPercentage < 40);
   });
 
   it("keeps a full parked battery at 100", () => {
     const parked = { vehicleId: "B-17", batteryPercentage: 100, locked: true, hubId: "sao-bras", shock: false };
-    assert.equal(stepVehicle(parked, calm).batteryPercentage, 100);
+    assert.equal(stepVehicle(parked, calm, 0.001).batteryPercentage, 100);
   });
 
   it("keeps an empty battery on a trip at 0", () => {
     const riding = { vehicleId: "B-17", batteryPercentage: 0, locked: false, hubId: null, shock: false };
-    assert.equal(stepVehicle(riding, calm).batteryPercentage, 0);
+    assert.equal(stepVehicle(riding, calm, 0.001).batteryPercentage, 0);
   });
 
   it("keeps the battery within 0 and 100 over many random steps", () => {
     const random = seeded(42);
     let vehicle = createFleet({ size: 1, hubs: HUBS, random })[0];
     for (let i = 0; i < 5000; i += 1) {
-      vehicle = stepVehicle(vehicle, random);
+      vehicle = stepVehicle(vehicle, random, 0.001);
       assert.ok(vehicle.batteryPercentage >= 0 && vehicle.batteryPercentage <= 100);
     }
   });
 
   it("does not change the state or raise a shock when nothing rare happens", () => {
     const parked = { vehicleId: "B-17", batteryPercentage: 40, locked: true, hubId: "sao-bras", shock: false };
-    const next = stepVehicle(parked, calm);
+    const next = stepVehicle(parked, calm, 0.001);
     assert.equal(next.locked, true);
     assert.equal(next.hubId, "sao-bras");
     assert.equal(next.shock, false);
@@ -86,6 +86,28 @@ describe("stepVehicle", () => {
 
   it("raises a shock only on a very rare draw", () => {
     const parked = { vehicleId: "B-17", batteryPercentage: 40, locked: true, hubId: "sao-bras", shock: false };
-    assert.equal(stepVehicle(parked, () => 0).shock, true);
+    assert.equal(stepVehicle(parked, () => 0, 0.001).shock, true);
+  });
+
+  it("never raises a shock with probability 0, whatever the draw", () => {
+    const parked = { vehicleId: "B-17", batteryPercentage: 40, locked: true, hubId: "sao-bras", shock: false };
+    assert.equal(stepVehicle(parked, () => 0, 0).shock, false);
+    let vehicle = parked;
+    const random = seeded(3);
+    for (let i = 0; i < 5000; i += 1) {
+      vehicle = stepVehicle(vehicle, random, 0);
+      assert.equal(vehicle.shock, false);
+    }
+  });
+
+  it("always raises a shock with probability 1", () => {
+    const parked = { vehicleId: "B-17", batteryPercentage: 40, locked: true, hubId: "sao-bras", shock: false };
+    assert.equal(stepVehicle(parked, () => 0.999999, 1).shock, true);
+  });
+
+  it("raises a shock only below the given probability", () => {
+    const parked = { vehicleId: "B-17", batteryPercentage: 40, locked: true, hubId: "sao-bras", shock: false };
+    assert.equal(stepVehicle(parked, () => 0.49, 0.5).shock, true);
+    assert.equal(stepVehicle(parked, () => 0.5, 0.5).shock, false);
   });
 });

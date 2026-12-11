@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
+import { stepVehicle } from "../src/fleet.js";
 import { createServer } from "../src/server.js";
 
 describe("simulator server", () => {
@@ -8,9 +9,8 @@ describe("simulator server", () => {
   let readings;
   let raws;
   let connected;
-  const fleet = [
-    { vehicleId: "B-17", batteryPercentage: 80, locked: true, hubId: "sao-bras", shock: false },
-  ];
+  const INITIAL = { vehicleId: "B-17", batteryPercentage: 80, locked: true, hubId: "sao-bras", shock: false };
+  const fleet = [{ ...INITIAL }];
   const publisher = {
     publish: async (reading) => readings.push(reading),
     publishRaw: async (vehicleId, text) => raws.push({ vehicleId, text }),
@@ -32,6 +32,7 @@ describe("simulator server", () => {
     readings = [];
     raws = [];
     connected = true;
+    Object.assign(fleet[0], INITIAL);
   });
 
   after(() => server.close());
@@ -136,5 +137,44 @@ describe("simulator server", () => {
 
     assert.equal(response.status, 400);
     assert.equal(readings.length, 0);
+  });
+
+  it("saves battery, locked and hub in the fleet, so the next readings start from there", async () => {
+    await post({ vehicleId: "B-17", batteryPercentage: 15, locked: false, hubId: null });
+
+    assert.equal(fleet[0].batteryPercentage, 15);
+    assert.equal(fleet[0].locked, false);
+    assert.equal(fleet[0].hubId, null);
+    assert.equal(stepVehicle(fleet[0], () => 0.5, 0).batteryPercentage, 14.5);
+  });
+
+  it("a parked and locked bike at 15 percent charges to 16 on the next reading", async () => {
+    await post({ vehicleId: "B-17", batteryPercentage: 15 });
+
+    assert.equal(fleet[0].batteryPercentage, 15);
+    assert.equal(stepVehicle(fleet[0], () => 0.5, 0).batteryPercentage, 16);
+  });
+
+  it("keeps the saved values when a later scenario leaves them out", async () => {
+    await post({ vehicleId: "B-17", batteryPercentage: 15, locked: false, hubId: null });
+    await post({ vehicleId: "B-17", shock: true });
+
+    assert.equal(fleet[0].batteryPercentage, 15);
+    assert.equal(readings[1].batteryPercentage, 15);
+    assert.equal(readings[1].locked, false);
+  });
+
+  it("does not save the shock: it belongs to that reading only", async () => {
+    await post({ vehicleId: "B-17", shock: true });
+
+    assert.equal(readings[0].shock, true);
+    assert.equal(fleet[0].shock, false);
+  });
+
+  it("does not change the fleet for a raw scenario or a rejected one", async () => {
+    await post({ vehicleId: "B-17", raw: "{isto não é json", batteryPercentage: 5 });
+    await post({ vehicleId: "B-17", batteryPercentage: 150 });
+
+    assert.deepEqual(fleet[0], INITIAL);
   });
 });

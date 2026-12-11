@@ -9,6 +9,7 @@ describe("readConfig", () => {
       publishRate: 10,
       fleetSize: 60,
       port: 8090,
+      shockProbability: 0,
     });
   });
 
@@ -18,6 +19,7 @@ describe("readConfig", () => {
       PUBLISH_RATE: "25",
       FLEET_SIZE: "12",
       PORT: "9000",
+      SHOCK_PROBABILITY: "0.25",
     });
 
     assert.deepEqual(config, {
@@ -25,6 +27,7 @@ describe("readConfig", () => {
       publishRate: 25,
       fleetSize: 12,
       port: 9000,
+      shockProbability: 0.25,
     });
   });
 
@@ -45,5 +48,21 @@ describe("readConfig", () => {
         });
       });
     }
+  }
+
+  for (const [value, expected] of [["0", 0], ["0.5", 0.5], ["1", 1], ["", 0]]) {
+    it(`accepts SHOCK_PROBABILITY=${JSON.stringify(value)} as ${expected}`, () => {
+      assert.equal(readConfig({ SHOCK_PROBABILITY: value }).shockProbability, expected);
+    });
+  }
+
+  for (const value of ["-0.1", "1.1", "abc", "NaN", "Infinity"]) {
+    it(`rejects SHOCK_PROBABILITY=${JSON.stringify(value)} naming the variable`, () => {
+      assert.throws(() => readConfig({ SHOCK_PROBABILITY: value }), (error) => {
+        assert.ok(error instanceof Error);
+        assert.match(error.message, /SHOCK_PROBABILITY/);
+        return true;
+      });
+    });
   }
 });
