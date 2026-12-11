@@ -48,6 +48,7 @@ class GuestChargeTest {
         GuestCharge charge = opened(chargeCents).settled(extraAccepted, AT);
 
         assertThat(charge.status()).isEqualTo(status);
+        assertThat(charge.isPending()).isEqualTo(status == ChargeStatus.PENDING);
         assertThat(charge.pendingCents()).isEqualTo(pendingCents);
         assertThat(charge.settledAt()).isEqualTo(AT);
         assertThat(charge.attempts()).isEqualTo(1);

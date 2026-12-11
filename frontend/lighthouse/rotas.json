@@ -40,6 +40,11 @@
     "sessao": "hospede"
   },
   {
+    "padrao": "/historico",
+    "url": "/historico",
+    "sessao": "hospede"
+  },
+  {
     "padrao": "/reservas/:reservationId",
     "url": "/reservas/r-1",
     "sessao": "hospede"

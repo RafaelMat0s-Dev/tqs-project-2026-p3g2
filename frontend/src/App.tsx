@@ -15,6 +15,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MetricsPage } from "./pages/MetricsPage";
 import { MyBookingsPage } from "./pages/MyBookingsPage";
+import { MyHistoryPage } from "./pages/MyHistoryPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ReservationPage } from "./pages/ReservationPage";
 import { ReservePage } from "./pages/ReservePage";
@@ -79,6 +80,7 @@ export function App() {
               element={guestOnly(<ScheduleReservePage />)}
             />
             <Route path="/reservas" element={guestOnly(<MyBookingsPage />)} />
+            <Route path="/historico" element={guestOnly(<MyHistoryPage />)} />
             <Route path="/reservas/:reservationId" element={guestOnly(<ReservationPage />)} />
             <Route path="/reservas/:reservationId/desbloquear" element={guestOnly(<UnlockPage />)} />
             <Route path="/viagens/:tripId" element={guestOnly(<TripPage />)} />

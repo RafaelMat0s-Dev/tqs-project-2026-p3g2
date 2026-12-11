@@ -7,6 +7,7 @@ import pt.marazul.trip.application.TripRepository;
 import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +29,12 @@ public class JpaTripRepository implements TripRepository {
     @Override
     public Optional<Trip> findById(UUID id) {
         return jpa.findById(id).map(TripEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Trip> findByGuest(String guestId) {
+        return jpa.findByGuestIdOrderByStartedAtDesc(guestId).stream().map(TripEntity::toDomain).toList();
     }
 
     @Override

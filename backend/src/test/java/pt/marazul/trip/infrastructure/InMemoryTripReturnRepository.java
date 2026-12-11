@@ -5,6 +5,8 @@ import pt.marazul.trip.application.ReturnService;
 import pt.marazul.trip.application.TripReturnRepository;
 import pt.marazul.trip.domain.TripReturn;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +23,18 @@ public class InMemoryTripReturnRepository implements TripReturnRepository {
     @Override
     public Optional<TripReturn> findByTripId(UUID tripId) {
         return Optional.ofNullable(returns.get(tripId));
+    }
+
+    @Override
+    public Map<UUID, TripReturn> findByTripIds(Collection<UUID> tripIds) {
+        Map<UUID, TripReturn> found = new HashMap<>();
+        for (UUID tripId : tripIds) {
+            TripReturn tripReturn = returns.get(tripId);
+            if (tripReturn != null) {
+                found.put(tripId, tripReturn);
+            }
+        }
+        return Map.copyOf(found);
     }
 
     @Override

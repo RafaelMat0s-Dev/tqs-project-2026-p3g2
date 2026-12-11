@@ -46,6 +46,7 @@ import pt.marazul.trip.domain.ReturnPolicy;
 import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.domain.TripFixtures;
+import pt.marazul.trip.domain.TripReturn;
 import pt.marazul.trip.infrastructure.BookingReservationAdapter;
 import pt.marazul.trip.infrastructure.ContractPickupWindowAdapter;
 import pt.marazul.trip.infrastructure.ContractReturnDeadlineAdapter;
@@ -54,8 +55,10 @@ import pt.marazul.trip.infrastructure.InMemoryTripReturnRepository;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -152,12 +155,21 @@ class TripControllerTest {
         void settle(UUID tripId, long depositCents, long chargeCents) {
             long captured = Math.min(depositCents, chargeCents);
             settlements.put(tripId, new TripSettlement(depositCents, captured, depositCents - captured,
-                    chargeCents - captured, TripSettlement.Status.CAPTURED, false));
+                    chargeCents - captured, TripSettlement.Status.CAPTURED, false, 0));
+        }
+
+        void put(UUID tripId, TripSettlement settlement) {
+            settlements.put(tripId, settlement);
         }
 
         @Override
         public Optional<TripSettlement> settlementOf(UUID tripId) {
             return Optional.ofNullable(settlements.get(tripId));
+        }
+
+        @Override
+        public Map<UUID, TripSettlement> settlementsOfGuest(String guestId) {
+            return new HashMap<>(settlements);
         }
     }
 
@@ -195,6 +207,12 @@ class TripControllerTest {
 
     @Autowired
     InMemoryTripRepository trips;
+
+    @Autowired
+    InMemoryTripReturnRepository tripReturns;
+
+    @Autowired
+    SettlementTable settlementTable;
 
     @Autowired
     HubTable hubTable;
@@ -490,6 +508,61 @@ class TripControllerTest {
         mvc.perform(post("/api/trips/{id}/return", UUID.randomUUID()).with(csrf())
                         .with(user("rui.sampaio").roles("COORDINATOR"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"hubCode\":\"hotel-alvina-mar\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listsFinishedAndOngoingTripsWithDurationBreakdownAndPendingAmount() throws Exception {
+        Trip finishedOne = trips.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-01",
+                marta.toString(), NOW.minus(Duration.ofHours(12)), "hotel-alvina-mar", null, null, null));
+        Trip finishedTwo = trips.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-02",
+                marta.toString(), NOW.minus(Duration.ofHours(11)), "hotel-alvina-mar", null, null, null));
+        Trip ongoing = trips.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-03",
+                marta.toString(), NOW.minus(Duration.ofMinutes(15)), "hotel-alvina-mar", null, null, null));
+        trips.save(TripFixtures.withoutDestination("B-04", pedro.toString()));
+
+        tripReturns.save(TripReturn.of(finishedOne.id(), finishedOne.startedAt(), "hotel-alvina-mar",
+                finishedOne.startedAt().plus(Duration.ofMinutes(30)), 1, FareFixtures.CONTRACT_V1));
+        tripReturns.save(TripReturn.of(finishedTwo.id(), finishedTwo.startedAt(), "praia-da-ribeira",
+                finishedTwo.startedAt().plus(Duration.ofMinutes(600)), 1, FareFixtures.CONTRACT_V1));
+        settlementTable.put(finishedOne.id(),
+                new TripSettlement(2500, 250, 2250, 0, TripSettlement.Status.CAPTURED, false, 0));
+        settlementTable.put(finishedTwo.id(),
+                new TripSettlement(2500, 2500, 0, 3100, TripSettlement.Status.PENDING, false, 3100));
+
+        mvc.perform(get("/api/trips?mine").header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].id").value(ongoing.id().toString()))
+                .andExpect(jsonPath("$[0].status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$[0].durationSeconds").value(900))
+                .andExpect(jsonPath("$[0].unlockFeeCents").value(100))
+                .andExpect(jsonPath("$[0].timeCents").value(75))
+                .andExpect(jsonPath("$[0].surchargeCents").value(0))
+                .andExpect(jsonPath("$[0].pendingCents").value(0))
+                .andExpect(jsonPath("$[1].id").value(finishedTwo.id().toString()))
+                .andExpect(jsonPath("$[1].status").value("FINISHED"))
+                .andExpect(jsonPath("$[1].surchargeCents").value(2500))
+                .andExpect(jsonPath("$[1].pendingCents").value(3100))
+                .andExpect(jsonPath("$[2].id").value(finishedOne.id().toString()))
+                .andExpect(jsonPath("$[2].status").value("FINISHED"))
+                .andExpect(jsonPath("$[2].chargeCents").value(250));
+    }
+
+    @Test
+    void requestingAnotherGuestsHistoryIsForbidden() throws Exception {
+        mvc.perform(get("/api/trips").param("guestId", pedro.toString()).header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:acesso-negado"));
+        mvc.perform(get("/api/trips").param("mine", "false").header(AUTHORIZATION, MARTA_TOKEN))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("urn:marazul:erro:acesso-negado"));
+    }
+
+    @Test
+    void historyRequiresAGuestSession() throws Exception {
+        mvc.perform(get("/api/trips?mine")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/trips?mine").with(user("rui.sampaio").roles("COORDINATOR")))
                 .andExpect(status().isForbidden());
     }
 }
