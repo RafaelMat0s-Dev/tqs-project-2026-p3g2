@@ -1,5 +1,8 @@
 package pt.marazul.gbfs.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +17,7 @@ import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/gbfs/v3")
+@Tag(name = "Feed GBFS", description = "Estado da rede no formato aberto GBFS v3.0, para aplicações de turismo (US-E12-01). Público, sem sessão, sem dados de hóspedes nem preços. Comece sempre por `gbfs.json` e siga os endereços que ele anuncia. `ttl` é 0: os valores calculam-se em cada pedido.")
 public class GbfsController {
     private static final String SYSTEM_INFORMATION = "system_information";
     private static final String STATION_INFORMATION = "station_information";
@@ -26,6 +30,9 @@ public class GbfsController {
     }
 
     @GetMapping("/gbfs.json")
+    @Operation(summary = "Descoberta dos feeds",
+            description = "Lista os endereços dos outros três feeds.")
+    @ApiResponse(responseCode = "200", description = "Endereços dos feeds")
     public GbfsEnvelope<GbfsViews.Discovery> discovery() {
         List<GbfsViews.Feed> feeds = Stream.of(SYSTEM_INFORMATION, STATION_INFORMATION, STATION_STATUS)
                 .map(name -> new GbfsViews.Feed(name, ServletUriComponentsBuilder.fromCurrentContextPath()
@@ -35,6 +42,9 @@ public class GbfsController {
     }
 
     @GetMapping("/" + SYSTEM_INFORMATION + ".json")
+    @Operation(summary = "Informação do sistema",
+            description = "Nome, idioma, horário, contacto de quem publica o feed (variável GBFS_CONTACT_EMAIL) e fuso horário.")
+    @ApiResponse(responseCode = "200", description = "Informação do sistema")
     public GbfsEnvelope<GbfsViews.SystemInformation> systemInformation() {
         SystemProfile system = service.system();
         return GbfsEnvelope.of(service.now(), new GbfsViews.SystemInformation(system.systemId(),
@@ -43,6 +53,9 @@ public class GbfsController {
     }
 
     @GetMapping("/" + STATION_INFORMATION + ".json")
+    @Operation(summary = "Hubs (informação fixa)",
+            description = "Código, nome, coordenadas e lotação de cada hub. Os pontos de interesse não aparecem, porque não aceitam devoluções.")
+    @ApiResponse(responseCode = "200", description = "Hubs da rede")
     public GbfsEnvelope<GbfsViews.StationList<GbfsViews.StationInformation>> stationInformation() {
         List<GbfsViews.StationInformation> stations = service.stations().stream()
                 .map(station -> new GbfsViews.StationInformation(station.id(), text(station.name()),
@@ -52,6 +65,9 @@ public class GbfsController {
     }
 
     @GetMapping("/" + STATION_STATUS + ".json")
+    @Operation(summary = "Estado dos hubs (muda a cada pedido)",
+            description = "`num_vehicles_available` conta as bicicletas que um hóspede consegue reservar (disponíveis e com a bateria mínima do contrato, BR1). `num_docks_available` são as docas do hub menos as bicicletas estacionadas, incluindo as em manutenção.")
+    @ApiResponse(responseCode = "200", description = "Estado dos hubs")
     public GbfsEnvelope<GbfsViews.StationList<GbfsViews.StationStatus>> stationStatus() {
         Instant now = service.now();
         List<GbfsViews.StationStatus> stations = service.stations().stream()
