@@ -124,11 +124,15 @@ class JdbcContractVersionRepositoryIT {
 
     @Test
     void publishingANewVersionPersistsItAndLeavesVersion1Untouched() {
-        ContractVersion published = service.publish(ContractFixtures.terms().perMinuteCents(7).build(), null);
+        ContractVersion published = service.publish(ContractFixtures.terms().perMinuteCents(7).build(), null,
+                "helena@marazul.test");
 
         assertThat(published.number()).isEqualTo(2);
         assertThat(published.effectiveFrom()).isEqualTo(NOW);
+        assertThat(published.author()).isEqualTo("helena@marazul.test");
+        assertThat(published.publishedAt()).isEqualTo(NOW);
         assertThat(repository.findAll()).contains(published);
+        assertThat(ContractFixtures.v1().author()).isNull();
         assertThat(facade.version(published.number())).get().extracting(view -> view.perMinuteCents()).isEqualTo(7);
         assertThat(facade.version(1)).get().extracting(view -> view.perMinuteCents()).isEqualTo(5);
         assertThat(facade.inForceAt(ContractFixtures.V1_EFFECTIVE_FROM).version()).isEqualTo(1);

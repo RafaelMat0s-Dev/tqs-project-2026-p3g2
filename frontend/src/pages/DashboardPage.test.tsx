@@ -234,4 +234,35 @@ describe("DashboardPage", () => {
     await screen.findByRole("list", { name: "Frota por estado" });
     expect(screen.queryByText("Indicadores")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["administradora", SOFIA],
+    ["gestora do cliente", HELENA],
+  ])("mostra o atalho das regras de uso a: %s", async (_name, account) => {
+    fakeApi({}, account);
+    renderAt("/painel");
+
+    expect(await screen.findByRole("link", { name: "Regras de uso" })).toHaveAttribute(
+      "href",
+      "/painel/regras",
+    );
+  });
+
+  it.each([
+    ["coordenador", RUI],
+    ["técnico", NIDIA],
+  ])("não mostra o atalho das regras de uso a: %s", async (_name, account) => {
+    fakeApi(
+      {
+        "GET /api/vehicles": () => Response.json(FLEET),
+        "GET /api/vehicles/low-battery-threshold": () => Response.json({ minimumBatteryPercentage: 25 }),
+        "GET /api/contract": () => problem(403),
+      },
+      account,
+    );
+    renderAt("/painel");
+
+    await screen.findByRole("list", { name: "Frota por estado" });
+    expect(screen.queryByText("Regras de uso")).not.toBeInTheDocument();
+  });
 });

@@ -123,6 +123,7 @@ describe("servidor simulado do Lighthouse", () => {
     "/api/vehicles",
     "/api/vehicles/low-battery-threshold",
     "/api/contract",
+    "/api/contract/versions",
     "/api/metrics/technical",
     "/api/metrics/business?from=2026-11-01&to=2026-11-30",
     "/api/auth/staff",

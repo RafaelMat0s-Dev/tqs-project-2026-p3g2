@@ -8,6 +8,7 @@ import pt.marazul.support.ContractFixtures;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -58,9 +59,43 @@ class ContractHistoryTest {
 
         ContractVersion published = history.publish(terms, next, NOW);
 
-        assertThat(published).isEqualTo(new ContractVersion(4, next, terms));
+        assertThat(published).isEqualTo(new ContractVersion(4, next, terms, null, NOW));
         assertThat(history.versions()).containsExactly(v1, v2, v3);
         assertThat(history.byNumber(1).orElseThrow().terms().perMinuteCents()).isEqualTo(5);
+    }
+
+    @Test
+    void publishingRecordsTheAuthorAndDiffsChangesBetweenVersions() {
+        Instant t1 = Instant.parse("2026-11-05T10:00:00Z");
+        Instant t2 = Instant.parse("2026-11-12T10:00:00Z");
+        Instant t3 = Instant.parse("2026-11-20T10:00:00Z");
+        ContractHistory novHistory = new ContractHistory(List.of(v1));
+        ContractVersion nov2 = novHistory.publish(v1.terms().withUsageRules(180, 16, 18), t1, t1, "helena@marazul.test");
+        novHistory = new ContractHistory(List.of(v1, nov2));
+        ContractVersion nov3 = novHistory.publish(nov2.terms().withUsageRules(180, 15, 18), t2, t2, "helena@marazul.test");
+        novHistory = new ContractHistory(List.of(v1, nov2, nov3));
+        ContractVersion nov4 = novHistory.publish(nov3.terms().withUsageRules(210, 15, 19), t3, t3, "sofia@marazul.test");
+        novHistory = new ContractHistory(List.of(v1, nov2, nov3, nov4));
+
+        assertThat(nov4.author()).isEqualTo("sofia@marazul.test");
+        assertThat(nov4.publishedAt()).isEqualTo(t3);
+        assertThat(novHistory.changesFor(1)).isEmpty();
+        assertThat(novHistory.changesFor(99)).isEmpty();
+        assertThat(novHistory.changesFor(2)).containsExactly(new ContractChange("maxDurationMinutes", "240", "180"));
+        assertThat(novHistory.changesFor(3)).containsExactly(new ContractChange("minimumAge", "16", "15"));
+        assertThat(novHistory.changesFor(4)).containsExactly(
+                new ContractChange("maxDurationMinutes", "180", "210"),
+                new ContractChange("adultAge", "18", "19"));
+    }
+
+    @Test
+    void diffDetectsChangesAcrossAllContractFields() {
+        ContractTerms base = ContractFixtures.v1Terms();
+        ContractTerms modified = new ContractTerms(200, 8, 3000, 15, 10, 3000, 5, 25, 75, 30, 20, 180, 15, 19,
+                160, 7, 180, LocalTime.of(19, 0), 20);
+
+        assertThat(ContractHistory.diff(base, modified)).hasSize(19);
+        assertThat(ContractHistory.diff(base, base)).isEmpty();
     }
 
     @Test

@@ -16,3 +16,10 @@ export interface Location {
 export function listLocations(): Promise<Location[]> {
   return apiFetch<Location[]>("/api/locations");
 }
+
+export function updateHubCapacity(code: string, docks: number): Promise<Location> {
+  return apiFetch<Location>(`/api/hubs/${encodeURIComponent(code)}/capacity`, {
+    method: "PATCH",
+    body: JSON.stringify({ docks }),
+  });
+}

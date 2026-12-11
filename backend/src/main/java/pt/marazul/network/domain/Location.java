@@ -40,6 +40,18 @@ public record Location(String code, String name, LocationKind kind, double latit
         return new Location(code, name, LocationKind.POINT_OF_INTEREST, latitude, longitude, null);
     }
 
+    public Location withDocks(int newDocks, int parkedVehicles) {
+        if (!acceptsReturns()) {
+            throw new BusinessRuleViolation("BR12", "Só os hubs têm lotação de docas.");
+        }
+        Location updated = hub(code, name, latitude, longitude, newDocks);
+        if (newDocks < parkedVehicles) {
+            throw new BusinessRuleViolation("BR12",
+                    "A lotação não pode ser inferior às " + parkedVehicles + " bicicletas estacionadas neste hub.");
+        }
+        return updated;
+    }
+
     public boolean acceptsReturns() {
         return kind == LocationKind.HUB;
     }

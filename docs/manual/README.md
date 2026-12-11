@@ -29,10 +29,10 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 | Papel (API) | Nome na aplicação | Páginas e funções |
 | :- | :- | :- |
 | Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga, devolução e encargo), cartão «A minha estadia» na página inicial |
-| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`, `/admin/estadias`; publicar contrato pela API |
+| `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/regras`, `/painel/metricas`, `/painel/indicadores`, `/admin/estadias`; publicar contrato pela API |
 | `COORDINATOR` | Operador | `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/bilhetes` (abrir e atribuir bilhetes; API `PUT /api/tickets/{id}/assignee` e `GET /api/tickets/technicians`, `GET /api/tickets` só do operador), `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`; hubs, pontos de interesse e troços pela API |
 | `TECHNICIAN` | Técnico | `/painel`, `/painel/frota/gestao`, `/painel/meus-bilhetes` (API `GET /api/tickets/mine`); hubs e pontos de interesse pela API; sem acesso ao contrato |
-| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`, `/painel/indicadores`, `/painel/metricas`; sem acesso à frota |
+| `CLIENT_MANAGER` | Gestora do cliente | `/painel`, `/painel/contrato`, `/painel/regras`, `/painel/indicadores`, `/painel/metricas`; sem acesso à frota |
 
 ## O que ainda não tem ecrã
 
@@ -54,6 +54,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | US-E1-02 Estadias | SCRUM-24 | [Administradora](administradora.md#importar-estadias), [Hóspede](hospede.md#a-minha-estadia-e-a-autorização-de-menores) |
 | US-E1-03 Login do hóspede | SCRUM-27 | [Hóspede](hospede.md#entrar-com-o-código-pessoal) |
 | US-E2-01 Contrato | SCRUM-25 | [Administradora](administradora.md#consultar-o-contrato), [Gestora](gestora.md) |
+| US-E2-02 Regras de uso e histórico | SCRUM-39 | [Gestora](gestora.md#regras-de-uso-e-histórico), [Contrato](contrato.md) |
 | US-E3-01 Hubs e pontos de interesse | SCRUM-22 | [Operador](operador.md#hubs-e-pontos-de-interesse), [Técnica](tecnica.md#o-que-a-técnica-pode-e-não-pode-fazer), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E3-02 Troços | SCRUM-26 | [Operador](operador.md#troços-distância-e-desnível) |
 | US-E4-01 Ciclo de vida da bicicleta | SCRUM-20 e SCRUM-337 (interface) | [Operador](operador.md#ciclo-de-vida-das-bicicletas), [Técnica](tecnica.md) |

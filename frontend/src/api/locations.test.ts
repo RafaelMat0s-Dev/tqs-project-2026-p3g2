@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiCalls, stubApi } from "../test/mockApi";
 import { ApiError } from "./client";
-import { listLocations } from "./locations";
+import { listLocations, updateHubCapacity } from "./locations";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,5 +40,15 @@ describe("locations api", () => {
     stubApi(() => new Response("{}", { status: 500 }));
 
     await expect(listLocations()).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("updateHubCapacity faz PATCH a /api/hubs/{code}/capacity com docks", async () => {
+    const updated = { ...LOCATIONS[0], docks: 12, freeDocks: 6 };
+    const fetchMock = stubApi(() => Response.json(updated));
+
+    await expect(updateHubCapacity("sao-bras", 12)).resolves.toEqual(updated);
+    const patchCall = apiCalls(fetchMock).find(([url]) => url === "/api/hubs/sao-bras/capacity");
+    expect(patchCall?.[1]?.method).toBe("PATCH");
+    expect(JSON.parse(patchCall?.[1]?.body as string)).toEqual({ docks: 12 });
   });
 });

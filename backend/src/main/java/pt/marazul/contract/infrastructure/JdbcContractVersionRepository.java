@@ -25,7 +25,7 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                    sla_critical_hours, sla_normal_hours, sla_planned_hours,
                    minimum_battery_percentage, pickup_window_minutes, max_duration_minutes, minimum_age, adult_age,
                    consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp,
-                   return_deadline, round_trip_speed_kmh
+                   return_deadline, round_trip_speed_kmh, published_by, published_at
             FROM contract_version
             """;
     private static final String FIND_ALL = SELECT + "ORDER BY version";
@@ -38,8 +38,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                  sla_critical_hours, sla_normal_hours, sla_planned_hours,
                  minimum_battery_percentage, pickup_window_minutes, max_duration_minutes, minimum_age, adult_age,
                  consumption_hundredths_per_km, consumption_hundredths_per_climb_meter, autonomy_margin_tenths_pp,
-                 return_deadline, round_trip_speed_kmh)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 return_deadline, round_trip_speed_kmh, published_by, published_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
     private final JdbcTemplate jdbc;
@@ -60,9 +60,11 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
     }
 
     private static ContractVersion map(ResultSet rs, int row) throws SQLException {
+        Instant effectiveFrom = rs.getObject("effective_from", OffsetDateTime.class).toInstant();
+        OffsetDateTime publishedAt = rs.getObject("published_at", OffsetDateTime.class);
         return new ContractVersion(
                 rs.getInt("version"),
-                rs.getObject("effective_from", OffsetDateTime.class).toInstant(),
+                effectiveFrom,
                 new ContractTerms(
                         rs.getInt("unlock_fee_cents"),
                         rs.getInt("per_minute_cents"),
@@ -82,7 +84,9 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                         rs.getInt("consumption_hundredths_per_climb_meter"),
                         rs.getInt("autonomy_margin_tenths_pp"),
                         rs.getObject("return_deadline", LocalTime.class),
-                        rs.getInt("round_trip_speed_kmh")));
+                        rs.getInt("round_trip_speed_kmh")),
+                rs.getString("published_by"),
+                publishedAt != null ? publishedAt.toInstant() : effectiveFrom);
     }
 
     @Override
@@ -95,7 +99,8 @@ class JdbcContractVersionRepository implements ContractVersionRepository {
                     terms.slaCriticalHours(), terms.slaNormalHours(), terms.slaPlannedHours(),
                     terms.minimumBatteryPercentage(), terms.pickupWindowMinutes(), terms.maxDurationMinutes(), terms.minimumAge(), terms.adultAge(),
                     terms.consumptionHundredthsPerKm(), terms.consumptionHundredthsPerClimbMeter(), terms.autonomyMarginTenthsPp(),
-                    terms.returnDeadline(), terms.roundTripSpeedKmh());
+                    terms.returnDeadline(), terms.roundTripSpeedKmh(),
+                    version.author(), OffsetDateTime.ofInstant(version.publishedAt(), ZoneOffset.UTC));
         } catch (DuplicateKeyException exception) {
             throw new BusinessRuleConflict("BR10", "Outra versão do contrato foi publicada entretanto; volte a tentar.");
         }

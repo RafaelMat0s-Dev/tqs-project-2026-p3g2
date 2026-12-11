@@ -10,7 +10,9 @@ import pt.marazul.shared.domain.BusinessRuleViolation;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -40,10 +42,19 @@ public class ContractService {
         return history().byNumber(number);
     }
 
+    public List<ContractVersion> allVersions() {
+        return history().versions();
+    }
+
     public ContractVersion publish(ContractTerms terms, Instant effectiveFrom) {
+        return publish(terms, effectiveFrom, null);
+    }
+
+    public ContractVersion publish(ContractTerms terms, Instant effectiveFrom, String author) {
         Instant now = clock.instant();
         try {
-            ContractVersion version = history().publish(terms, effectiveFrom == null ? nextMillisecond(now) : effectiveFrom, now);
+            ContractVersion version = history().publish(terms,
+                    effectiveFrom == null ? nextMillisecond(now) : effectiveFrom, now, author);
             versions.save(version);
             metrics.published();
             log.atInfo().setMessage("contract version published")
@@ -56,6 +67,39 @@ public class ContractService {
             metrics.rejected(violation.rule());
             log.atWarn().setMessage("contract publication rejected")
                     .addKeyValue("effectiveFrom", effectiveFrom)
+                    .addKeyValue("rule", violation.rule())
+                    .log();
+            throw violation;
+        }
+    }
+
+    public ContractVersion updateUsageRules(int maxDurationMinutes, int minimumAge, int adultAge, String author) {
+        return updateUsageRules(maxDurationMinutes, minimumAge, adultAge, null, null, author);
+    }
+
+    public ContractVersion updateUsageRules(int maxDurationMinutes, int minimumAge, int adultAge,
+                                            LocalTime returnDeadline, Integer roundTripSpeedKmh, String author) {
+        Instant now = clock.instant();
+        try {
+            ContractHistory currentHistory = history();
+            ContractTerms base = currentHistory.versions().getLast().terms();
+            LocalTime resolvedDeadline = returnDeadline == null ? base.returnDeadline() : returnDeadline;
+            int resolvedSpeed = roundTripSpeedKmh == null ? base.roundTripSpeedKmh() : roundTripSpeedKmh;
+            ContractTerms updated = base.withUsageRules(maxDurationMinutes, minimumAge, adultAge,
+                    resolvedDeadline, resolvedSpeed);
+            ContractVersion version = currentHistory.publish(updated, nextMillisecond(now), now, author);
+            versions.save(version);
+            metrics.published();
+            log.atInfo().setMessage("contract version published")
+                    .addKeyValue("version", version.number())
+                    .addKeyValue("effectiveFrom", version.effectiveFrom())
+                    .addKeyValue("rule", "none")
+                    .log();
+            return version;
+        } catch (BusinessRuleViolation violation) {
+            metrics.rejected(violation.rule());
+            log.atWarn().setMessage("contract publication rejected")
+                    .addKeyValue("effectiveFrom", now)
                     .addKeyValue("rule", violation.rule())
                     .log();
             throw violation;
