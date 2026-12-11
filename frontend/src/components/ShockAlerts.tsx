@@ -13,6 +13,9 @@ const FORBIDDEN = 403;
 const CONFLICT = 409;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
+// Limite de apresentação (não é regra do contrato): evita que dezenas de alertas empurrem a frota para fora do ecrã.
+const VISIBLE_ALERTS = 3;
+const LIST_ID = "shock-alert-list";
 
 function elapsedText(seconds: number): string {
   if (seconds < SECONDS_PER_MINUTE) {
@@ -33,6 +36,7 @@ export function ShockAlerts() {
   const [retryable, setRetryable] = useState(false);
   const [ackMessage, setAckMessage] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string[]>([]);
+  const [showAll, setShowAll] = useState(false);
 
   const refresh = useCallback(() => {
     return listAlerts()
@@ -82,6 +86,8 @@ export function ShockAlerts() {
       .finally(() => setConfirming((current) => current.filter((pending) => pending !== id)));
   }
 
+  const sorted = [...alerts].sort((a, b) => Date.parse(b.detectedAt) - Date.parse(a.detectedAt));
+  const shown = showAll ? sorted : sorted.slice(0, VISIBLE_ALERTS);
   const canConfirm = session.status === "signed-in" && session.account.role === "COORDINATOR";
   if (alerts.length === 0 && message === null && ackMessage === null) {
     return null;
@@ -104,29 +110,49 @@ export function ShockAlerts() {
           {ackMessage}
         </p>
       )}
-      {alerts.map((alert) => (
-        <div key={alert.id} className="shock-alert">
-          <span role="alert">
-            Choque · {alert.vehicleCode} · {hubName(alert.hubId, network)}
-          </span>
-          <span>
-            {elapsedText(
-              Math.max(0, Math.floor((now - new Date(alert.detectedAt).getTime()) / MS_PER_SECOND)),
+      {alerts.length > 0 && (
+        <p className="shock-total">
+          {alerts.length === 1
+            ? "1 alerta de choque por confirmar"
+            : `${alerts.length} alertas de choque por confirmar`}
+        </p>
+      )}
+      <div id={LIST_ID} className="shock-alert-list">
+        {shown.map((alert, index) => (
+          <div key={alert.id} className="shock-alert">
+            <span role={index === 0 ? "alert" : undefined}>
+              Choque · {alert.vehicleCode} · {hubName(alert.hubId, network)}
+            </span>
+            <span>
+              {elapsedText(
+                Math.max(0, Math.floor((now - new Date(alert.detectedAt).getTime()) / MS_PER_SECOND)),
+              )}
+            </span>
+            {canConfirm && (
+              <button
+                type="button"
+                className="button-small"
+                aria-label={`Confirmar alerta da ${alert.vehicleCode}`}
+                disabled={confirming.includes(alert.id)}
+                onClick={() => confirm(alert.id)}
+              >
+                Confirmar
+              </button>
             )}
-          </span>
-          {canConfirm && (
-            <button
-              type="button"
-              className="button-small"
-              aria-label={`Confirmar alerta da ${alert.vehicleCode}`}
-              disabled={confirming.includes(alert.id)}
-              onClick={() => confirm(alert.id)}
-            >
-              Confirmar
-            </button>
-          )}
-        </div>
-      ))}
+          </div>
+        ))}
+      </div>
+      {alerts.length > VISIBLE_ALERTS && (
+        <button
+          type="button"
+          className="button-small shock-toggle"
+          aria-expanded={showAll}
+          aria-controls={LIST_ID}
+          onClick={() => setShowAll((current) => !current)}
+        >
+          {showAll ? "Mostrar menos" : `Ver todos os alertas (${alerts.length})`}
+        </button>
+      )}
     </div>
   );
 }
