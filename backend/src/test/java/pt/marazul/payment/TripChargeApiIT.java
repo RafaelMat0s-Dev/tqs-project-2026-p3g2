@@ -94,8 +94,7 @@ class TripChargeApiIT {
         }
     }
 
-    private StartedTrip tripOf(String name, String paymentMethod) {
-        GuestAccess guest = journeys.guest(name);
+    private StartedTrip tripOf(GuestAccess guest, String paymentMethod) {
         VehicleView bike = journeys.bikeAt(network.hubNorthOf("Hub de partida", 20, 0, 5000));
         Response reserved = TripJourneys.withCsrf().header("Authorization", "Bearer " + guest.token())
                 .body("{\"vehicleId\":\"" + bike.id() + "\",\"paymentMethod\":\"" + paymentMethod + "\"}")
@@ -104,6 +103,10 @@ class TripChargeApiIT {
         Response unlocked = journeys.unlock(guest.token(), UUID.fromString(reserved.jsonPath().getString("id")), null);
         assertThat(unlocked.statusCode()).as(unlocked.asPrettyString()).isEqualTo(201);
         return new StartedTrip(guest, bike, unlocked.jsonPath().getString("id"));
+    }
+
+    private StartedTrip tripOf(String name, String paymentMethod) {
+        return tripOf(journeys.guest(name), paymentMethod);
     }
 
     private StartedTrip tripOf(String name) {
@@ -248,5 +251,48 @@ class TripChargeApiIT {
                 .accept(ContentType.JSON).get("/api/charges");
 
         assertThat(charges.statusCode()).as(charges.asPrettyString()).isEqualTo(403);
+    }
+
+    @Test
+    void guestHistoryShowsFinishedAndOngoingTripsWithBreakdownAndPendingHighlight() {
+        GuestAccess marta = journeys.guest("Marta");
+        StartedTrip first = after(tripOf(marta, "tok_visa"), Duration.ofMinutes(30));
+        returnNow(first);
+        marta = journeys.signInAgain(first.guest());
+        StartedTrip second = after(tripOf(marta, "tok_chargeCustomerFail"), Duration.ofMinutes(600));
+        returnNow(second);
+        marta = journeys.signInAgain(second.guest());
+        StartedTrip ongoing = after(tripOf(marta, "tok_visa"), Duration.ofMinutes(15));
+        marta = ongoing.guest();
+
+        Response history = given().header("Authorization", "Bearer " + marta.token())
+                .accept(ContentType.JSON).get("/api/trips?mine");
+
+        assertThat(history.statusCode()).as(history.asPrettyString()).isEqualTo(200);
+        assertThat(history.jsonPath().getList("$")).hasSize(3);
+        assertThat(history.jsonPath().getString("[0].id")).isEqualTo(ongoing.tripId());
+        assertThat(history.jsonPath().getString("[0].status")).isEqualTo("IN_PROGRESS");
+        assertThat(history.jsonPath().getLong("[0].unlockFeeCents")).isEqualTo(100);
+        assertThat(history.jsonPath().getString("[1].id")).isEqualTo(second.tripId());
+        assertThat(history.jsonPath().getString("[1].status")).isEqualTo("FINISHED");
+        assertThat(history.jsonPath().getLong("[1].surchargeCents")).isEqualTo(2500);
+        assertThat(history.jsonPath().getLong("[1].pendingCents")).isEqualTo(3100);
+        assertThat(history.jsonPath().getString("[2].id")).isEqualTo(first.tripId());
+        assertThat(history.jsonPath().getString("[2].status")).isEqualTo("FINISHED");
+        assertThat(history.jsonPath().getLong("[2].chargeCents")).isEqualTo(250);
+    }
+
+    @Test
+    void authenticatedGuestRequestingAnotherGuestsHistoryGets403() {
+        GuestAccess marta = journeys.guest("Marta");
+        GuestAccess pedro = journeys.guest("Pedro");
+
+        Response tripsResponse = given().header("Authorization", "Bearer " + marta.token())
+                .accept(ContentType.JSON).get("/api/trips?guestId=" + pedro.guestId());
+        Response chargesResponse = given().header("Authorization", "Bearer " + marta.token())
+                .accept(ContentType.JSON).get("/api/charges/" + pedro.guestId());
+
+        assertThat(tripsResponse.statusCode()).isEqualTo(403);
+        assertThat(chargesResponse.statusCode()).isEqualTo(403);
     }
 }

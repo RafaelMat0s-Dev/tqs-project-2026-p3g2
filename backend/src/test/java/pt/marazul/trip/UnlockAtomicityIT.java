@@ -23,6 +23,7 @@ import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.infrastructure.JpaTripRepository;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -52,6 +53,11 @@ class UnlockAtomicityIT {
         @Override
         public Optional<Trip> findById(UUID id) {
             return delegate.findById(id);
+        }
+
+        @Override
+        public List<Trip> findByGuest(String guestId) {
+            return delegate.findByGuest(guestId);
         }
 
         @Override

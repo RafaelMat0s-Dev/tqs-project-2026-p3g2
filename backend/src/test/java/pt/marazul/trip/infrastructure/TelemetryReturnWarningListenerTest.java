@@ -12,6 +12,7 @@ import pt.marazul.trip.domain.TripFixtures;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,6 +66,11 @@ class TelemetryReturnWarningListenerTest {
             @Override
             public Optional<Trip> findById(UUID id) {
                 return Optional.empty();
+            }
+
+            @Override
+            public List<Trip> findByGuest(String guestId) {
+                return List.of();
             }
 
             @Override

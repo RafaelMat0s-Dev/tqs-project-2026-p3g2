@@ -17,11 +17,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -269,6 +272,13 @@ class ReturnServiceTest {
         @Override
         public Optional<TripReturn> findByTripId(UUID tripId) {
             return saved.stream().filter(tripReturn -> tripReturn.tripId().equals(tripId)).findFirst();
+        }
+
+        @Override
+        public Map<UUID, TripReturn> findByTripIds(Collection<UUID> tripIds) {
+            return saved.stream()
+                    .filter(tripReturn -> tripIds.contains(tripReturn.tripId()))
+                    .collect(Collectors.toMap(TripReturn::tripId, Function.identity()));
         }
 
         @Override

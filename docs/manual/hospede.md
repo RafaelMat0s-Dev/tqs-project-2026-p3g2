@@ -182,3 +182,13 @@ Quem não é adulto não vê este cartão. Os menores de uma estadia só reserva
 | Não há menores na sua estadia. | A estadia só tem adultos. | Nada a fazer. |
 | Só um adulto desta estadia pode autorizar. | Regra BR14: só um adulto da mesma estadia autoriza, e só menores com a idade mínima. | Peça a um adulto da estadia. |
 | Não foi possível alterar a autorização. Tente novamente dentro de momentos. | Falha inesperada. | Tente outra vez. |
+
+## Hóspede · histórico e encargos
+
+Origem: US-E9-02 · SCRUM-43.
+
+1. Com a sessão iniciada, escolha «O meu histórico» na barra superior (ou abra `/historico`).
+2. A página lista todas as suas viagens, tanto as terminadas como as que estão em curso, pela mais recente primeiro.
+3. Cada cartão mostra o código da bicicleta, o percurso, a duração (`min s`) e o encargo separado em **Desbloqueio**, **Tempo**, **Sobretaxa** e **Total** (ou **Total estimado** nas viagens em curso).
+4. Se alguma viagem tiver um encargo pendente (por exemplo, uma cobrança à parte recusada), aparece um aviso destacado no topo da página e no cartão dessa viagem com o valor em falta.
+5. Cada hóspede só vê o seu próprio histórico (`GET /api/trips?mine` e `GET /api/charges`). Pedir o histórico de outro hóspede devolve `403`.

@@ -187,4 +187,17 @@ class JpaTripRepositoryIT {
 
         assertThatThrownBy(() -> repository.save(again)).isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    void findsTripsByGuestOrderedByMostRecentStartFirst() {
+        String marta = "marta-" + UUID.randomUUID();
+        String pedro = "pedro-" + UUID.randomUUID();
+        Trip older = repository.save(new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), vehicleCode,
+                marta, TripFixtures.STARTED_AT.minus(Duration.ofHours(2)), TripFixtures.HUB, null, null, null));
+        Trip newer = repository.save(TripFixtures.withoutDestination(vehicleCode, marta));
+        repository.save(TripFixtures.withoutDestination(vehicleCode, pedro));
+
+        assertThat(repository.findByGuest(marta)).containsExactly(newer, older);
+        assertThat(repository.findByGuest("desconhecido-" + UUID.randomUUID())).isEmpty();
+    }
 }

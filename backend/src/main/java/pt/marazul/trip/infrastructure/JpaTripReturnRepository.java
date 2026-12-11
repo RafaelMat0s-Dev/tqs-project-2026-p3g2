@@ -7,8 +7,12 @@ import pt.marazul.trip.application.ReturnService;
 import pt.marazul.trip.application.TripReturnRepository;
 import pt.marazul.trip.domain.TripReturn;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 public class JpaTripReturnRepository implements TripReturnRepository {
@@ -26,6 +30,16 @@ public class JpaTripReturnRepository implements TripReturnRepository {
     @Override
     public Optional<TripReturn> findByTripId(UUID tripId) {
         return jpa.findById(tripId).map(TripReturnEntity::toDomain);
+    }
+
+    @Override
+    public Map<UUID, TripReturn> findByTripIds(Collection<UUID> tripIds) {
+        if (tripIds.isEmpty()) {
+            return Map.of();
+        }
+        return jpa.findAllById(tripIds).stream()
+                .map(TripReturnEntity::toDomain)
+                .collect(Collectors.toMap(TripReturn::tripId, Function.identity()));
     }
 
     @Override

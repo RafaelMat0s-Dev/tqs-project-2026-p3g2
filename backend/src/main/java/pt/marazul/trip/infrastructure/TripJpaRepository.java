@@ -14,6 +14,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface TripJpaRepository extends JpaRepository<TripEntity, UUID> {
+    List<TripEntity> findByGuestIdOrderByStartedAtDesc(String guestId);
+
     @Query("""
             SELECT t FROM TripEntity t
             WHERE t.vehicleCode = :vehicleCode

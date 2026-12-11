@@ -52,7 +52,11 @@ public record GuestCharge(UUID tripId, String guestId, String authorizationId, D
         return retrying(policy) && !nextAttemptAt.isAfter(now);
     }
 
+    public boolean isPending() {
+        return status == ChargeStatus.PENDING;
+    }
+
     public long pendingCents() {
-        return status == ChargeStatus.PENDING ? settlement.extraCents() : 0;
+        return isPending() ? settlement.extraCents() : 0;
     }
 }

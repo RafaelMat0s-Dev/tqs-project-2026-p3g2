@@ -5,6 +5,7 @@ import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,14 @@ public class InMemoryTripRepository implements TripRepository {
     @Override
     public Optional<Trip> findById(UUID id) {
         return Optional.ofNullable(trips.get(id));
+    }
+
+    @Override
+    public List<Trip> findByGuest(String guestId) {
+        return trips.values().stream()
+                .filter(trip -> trip.isOwnedBy(guestId))
+                .sorted(Comparator.comparing(Trip::startedAt).reversed())
+                .toList();
     }
 
     @Override

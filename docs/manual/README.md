@@ -28,7 +28,7 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 
 | Papel (API) | Nome na aplicação | Páginas e funções |
 | :- | :- | :- |
-| Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga, devolução e encargo), cartão «A minha estadia» na página inicial |
+| Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/reservas`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga, devolução e encargo), `/historico` (viagens e encargos), cartão «A minha estadia» na página inicial |
 | `ADMINISTRATOR` | Administradora | `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/regras`, `/painel/metricas`, `/painel/indicadores`, `/admin/estadias`; publicar contrato pela API |
 | `COORDINATOR` | Operador | `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/bilhetes` (abrir e atribuir bilhetes; API `PUT /api/tickets/{id}/assignee` e `GET /api/tickets/technicians`, `GET /api/tickets` só do operador), `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`; hubs, pontos de interesse e troços pela API |
 | `TECHNICIAN` | Técnico | `/painel`, `/painel/frota/gestao`, `/painel/meus-bilhetes` (API `GET /api/tickets/mine`); hubs e pontos de interesse pela API; sem acesso ao contrato |
@@ -43,7 +43,6 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | Publicar versão do contrato (`PUT /api/contract`) | Administradora | [Administradora](administradora.md#publicar-uma-nova-versão-do-contrato) |
 | Registar hubs e pontos de interesse e consultar a rede (`/api/hubs`, `/api/points-of-interest`, `/api/locations`) | Operador ou Técnico (registar); staff e hóspede com sessão (consultar) | [Operador](operador.md#hubs-e-pontos-de-interesse), [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | Registar e consultar troços (`/api/segments`) | Operador ou Administradora (registar) | [Operador](operador.md#troços-distância-e-desnível) |
-| Histórico de encargos e valor pendente do hóspede (`GET /api/charges`) | Hóspede com sessão | [Encargos e caução](encargos.md#quando-a-cobrança-à-parte-é-recusada) |
 | Criar reservas (`/api/bookings`) | Provisório: ainda sem autenticação definitiva (muda com a US-E6-02) | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 
 ## Histórias documentadas
@@ -62,6 +61,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | US-E6-01 Pesquisa por hub e tipo | SCRUM-23 (subtarefa SCRUM-71) | [Hóspede](hospede.md#hóspede--encontrar-uma-bicicleta) |
 | US-E7-02 Pontos de interesse com ida e volta, e hora-limite | SCRUM-38 | [Hóspede](hospede.md#destino-sem-hub-ida-e-volta) |
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
+| US-E9-02 Histórico do hóspede | SCRUM-43 | [Hóspede](hospede.md#hóspede--histórico-e-encargos), [Encargos](encargos.md) |
 | US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
 | US-E10-02 Atribuir bilhete a um técnico | SCRUM-36 | [Operador](operador.md#atribuir-um-bilhete-a-um-técnico), [Técnica](tecnica.md#os-meus-bilhetes) |
 | US-E10-03 Fechar bilhete no terreno | SCRUM-40 | [Técnica](tecnica.md#fechar-um-bilhete) |

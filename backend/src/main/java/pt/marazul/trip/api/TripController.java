@@ -14,8 +14,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pt.marazul.trip.application.NotTheGuestsHistory;
 import pt.marazul.trip.application.NotTheGuestsReservation;
 import pt.marazul.trip.application.ReservationNotFound;
 import pt.marazul.trip.application.ReturnHubNotFound;
@@ -30,11 +32,13 @@ import pt.marazul.trip.domain.ReturnWarning;
 import pt.marazul.trip.domain.Trip;
 import pt.marazul.trip.application.TripSettlement;
 import pt.marazul.trip.domain.TripCharge;
+import pt.marazul.trip.domain.TripHistoryEntry;
 import pt.marazul.trip.domain.TripReturn;
 
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -59,16 +63,24 @@ public class TripController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TripResponse unlock(@Valid @RequestBody UnlockRequest request, Authentication authentication) {
-        return TripResponse.from(unlock.unlock(request.reservationId(), authentication.getName(), request.destinationCode()),
-                null);
+        Trip trip = unlock.unlock(request.reservationId(), authentication.getName(), request.destinationCode());
+        return TripResponse.from(trips.describe(trip));
+    }
+
+    @GetMapping
+    public List<TripResponse> list(@RequestParam(name = "mine", required = false) String mine,
+                                   @RequestParam(name = "guestId", required = false) String guestId,
+                                   Authentication authentication) {
+        boolean ownHistory = mine == null || mine.isBlank() || "true".equalsIgnoreCase(mine);
+        return trips.listForGuest(authentication.getName(), guestId, ownHistory).stream()
+                .map(TripResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
     public TripResponse get(@PathVariable UUID id, Authentication authentication) {
         Trip trip = trips.find(id, authentication.getName());
-        return TripResponse.from(trip, trips.returnOf(trip.id())
-                .map(tripReturn -> TripReturnResponse.from(tripReturn, trips.settlementOf(trip.id()).orElse(null)))
-                .orElse(null));
+        return TripResponse.from(trips.describe(trip));
     }
 
     @PostMapping("/{id}/return")
@@ -109,6 +121,11 @@ public class TripController {
         return problem(HttpStatus.FORBIDDEN, ACCESS_DENIED_TYPE, "Sem permissão", exception, request);
     }
 
+    @ExceptionHandler(NotTheGuestsHistory.class)
+    ProblemDetail historyForbidden(NotTheGuestsHistory exception, HttpServletRequest request) {
+        return problem(HttpStatus.FORBIDDEN, ACCESS_DENIED_TYPE, "Acesso negado", exception, request);
+    }
+
     @ExceptionHandler(ReservationNotFound.class)
     ProblemDetail reservationNotFound(ReservationNotFound exception, HttpServletRequest request) {
         return problem(HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Reserva não encontrada", exception, request);
@@ -145,11 +162,23 @@ public class TripController {
 
     public record TripResponse(UUID id, UUID reservationId, UUID vehicleId, String vehicleCode, Instant startedAt,
                                String originHubCode, String destinationCode, BigDecimal returnRequiredPercentage,
-                               ReturnWarningResponse returnWarning, TripReturnResponse tripReturn) {
-        static TripResponse from(Trip trip, TripReturnResponse tripReturn) {
-            return new TripResponse(trip.id(), trip.reservationId(), trip.vehicleId(), trip.vehicleCode(), trip.startedAt(),
-                    trip.originHubCode(), trip.destinationCode(), trip.returnRequiredPercentage(),
-                    ReturnWarningResponse.from(trip.returnWarning()), tripReturn);
+                               ReturnWarningResponse returnWarning, TripReturnResponse tripReturn,
+                               TripHistoryEntry.Status status, long durationSeconds, long chargedMinutes,
+                               long unlockFeeCents, long timeCents, long surchargeMinutes, long surchargeCents,
+                               long chargeCents, long pendingCents) {
+        static TripResponse from(TripService.TripHistoryItem item) {
+            TripHistoryEntry entry = item.entry();
+            Trip trip = entry.trip();
+            TripCharge charge = entry.charge();
+            TripReturnResponse tripReturn = entry.tripReturn() == null
+                    ? null
+                    : TripReturnResponse.from(entry.tripReturn(), item.settlement());
+            return new TripResponse(trip.id(), trip.reservationId(), trip.vehicleId(), trip.vehicleCode(),
+                    trip.startedAt(), trip.originHubCode(), trip.destinationCode(), trip.returnRequiredPercentage(),
+                    ReturnWarningResponse.from(trip.returnWarning()), tripReturn, entry.status(),
+                    entry.duration().toSeconds(), charge.chargedMinutes(), charge.unlockFeeCents(),
+                    charge.timeCents(), charge.surchargeMinutes(), charge.surchargeCents(), charge.totalCents(),
+                    entry.pendingCents());
         }
     }
 
@@ -167,11 +196,11 @@ public class TripController {
     }
 
     public record SettlementResponse(long depositCents, long capturedCents, long releasedCents, long extraCents,
-                                     TripSettlement.Status status, boolean retrying) {
+                                     TripSettlement.Status status, boolean retrying, long pendingCents) {
         static SettlementResponse from(TripSettlement settlement) {
             return settlement == null ? null : new SettlementResponse(settlement.depositCents(),
                     settlement.capturedCents(), settlement.releasedCents(), settlement.extraCents(), settlement.status(),
-                    settlement.retrying());
+                    settlement.retrying(), settlement.pendingCents());
         }
     }
 }

@@ -43,7 +43,7 @@ A devolução fica sempre registada: a bicicleta fica «Disponível» no hub e a
 
 «A cobrança à parte de 31,00 € foi recusada. A devolução ficou registada e o valor fica pendente no seu histórico de encargos.»
 
-O valor pendente fica no histórico de encargos do hóspede (pedido `GET /api/charges`, só com a sessão do próprio hóspede). O ecrã do histórico chega com a US-E9-02.
+O valor pendente fica no histórico de encargos do hóspede (ecrã «O meu histórico» em `/historico`, pedido `GET /api/charges`, só com a sessão do próprio hóspede).
 
 ## Quando o serviço de pagamentos falha
 
@@ -69,7 +69,8 @@ A devolução fica sempre registada, mesmo que o serviço de pagamentos esteja e
 | :- | :- | :- |
 | `POST /api/trips/{id}/return` | Hóspede dono da viagem | Encargo com `surchargeMinutes`, `surchargeCents`, `chargeCents` e `settlement` (`depositCents`, `capturedCents`, `releasedCents`, `extraCents`, `status`: `SETTLING`, `CAPTURED`, `CHARGED`, `PENDING` ou `FAILED`, e `retrying`) |
 | `GET /api/trips/{id}` | Hóspede dono da viagem | O mesmo em `tripReturn` |
-| `GET /api/charges` | Hóspede com sessão (401 sem sessão, 403 para a equipa) | `charges` (mais recente primeiro) e `pendingCents` |
+| `GET /api/trips?mine` | Hóspede com sessão (403 se pedir outro hóspede) | Lista de viagens em curso e terminadas com duração, encargo separado e `pendingCents` |
+| `GET /api/charges` | Hóspede com sessão (401 sem sessão, 403 para a equipa ou outro hóspede) | `charges` (mais recente primeiro) e `pendingCents` |
 
 - No pagamento simulado, uma reserva feita com o meio de pagamento `tok_chargeCustomerFail` pré-autoriza a caução, mas a cobrança à parte é recusada. `tok_chargeDeclined` continua a recusar a pré-autorização.
 - A liquidação corre depois de a devolução ficar gravada. Primeiro grava o registo do encargo (`payment_charge`, chave `trip_id`, estado `SETTLING`); depois chama o pagamento com a chave de idempotência da viagem (`<viagem>:capture` e `<viagem>:charge`), por isso uma nova tentativa nunca captura nem cobra duas vezes; por fim grava `CAPTURED`, `CHARGED`, `PENDING` (cobrança à parte recusada) ou `FAILED` (com o número de tentativas e o último erro).

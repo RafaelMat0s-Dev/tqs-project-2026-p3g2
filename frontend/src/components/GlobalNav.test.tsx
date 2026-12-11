@@ -74,6 +74,14 @@ describe("GlobalNav", () => {
     const banner = screen.getByRole("banner");
 
     expect(within(banner).getByText("Olá, Marta")).toBeInTheDocument();
+    expect(within(banner).getByRole("link", { name: "O meu histórico" })).toHaveAttribute(
+      "href",
+      "/historico",
+    );
+    expect(within(banner).getByRole("link", { name: "O meu histórico" })).toHaveAttribute(
+      "href",
+      "/historico",
+    );
     await userEvent.click(within(banner).getByRole("button", { name: "Sair" }));
 
     expect(within(banner).getByRole("link", { name: "Entrar" })).toBeInTheDocument();

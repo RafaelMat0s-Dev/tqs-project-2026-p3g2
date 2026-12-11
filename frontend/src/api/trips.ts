@@ -22,6 +22,7 @@ export interface TripReturn {
 }
 
 export type SettlementStatus = "SETTLING" | "CAPTURED" | "CHARGED" | "PENDING" | "FAILED";
+export type TripHistoryStatus = "IN_PROGRESS" | "FINISHED";
 
 export interface TripSettlement {
   depositCents: number;
@@ -30,6 +31,7 @@ export interface TripSettlement {
   extraCents: number;
   status: SettlementStatus;
   retrying: boolean;
+  pendingCents?: number;
 }
 
 export interface ReturnRefusal {
@@ -51,9 +53,22 @@ export interface Trip {
   returnRequiredPercentage: number | null;
   returnWarning: ReturnWarning | null;
   tripReturn?: TripReturn | null;
+  status?: TripHistoryStatus;
+  durationSeconds?: number;
+  chargedMinutes?: number;
+  unlockFeeCents?: number;
+  timeCents?: number;
+  surchargeMinutes?: number;
+  surchargeCents?: number;
+  chargeCents?: number;
+  pendingCents?: number;
 }
 
 const TRIPS_PATH = "/api/trips";
+
+export function listMyTrips(): Promise<Trip[]> {
+  return apiFetch<Trip[]>(`${TRIPS_PATH}?mine`);
+}
 
 export function unlockReservation(reservationId: string, destinationCode: string): Promise<Trip> {
   return apiFetch<Trip>(TRIPS_PATH, {
