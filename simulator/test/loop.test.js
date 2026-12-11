@@ -84,4 +84,20 @@ describe("loop", () => {
     assert.match(errors[0], /B-01/);
     assert.doesNotMatch(errors[0], /B-02/);
   });
+
+  it("uses the configured shock probability", () => {
+    const certain = createLoop({ fleet: vehicles(1), publisher, rate: 10, random: () => 0, clock, shockProbability: 1 });
+    certain.start();
+    mock.timers.tick(100);
+    certain.stop();
+    assert.equal(published[0].shock, true);
+
+    published.length = 0;
+    const never = createLoop({ fleet: vehicles(1), publisher, rate: 10, random: () => 0, clock, shockProbability: 0 });
+    never.start();
+    mock.timers.tick(1000);
+    never.stop();
+    assert.ok(published.length > 0);
+    assert.ok(published.every((reading) => reading.shock === false));
+  });
 });
