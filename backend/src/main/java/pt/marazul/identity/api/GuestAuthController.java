@@ -1,5 +1,10 @@
 package pt.marazul.identity.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -27,6 +32,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth/guest")
+@Tag(name = "Sessão do hóspede", description = "Entrada do hóspede com o código pessoal do check-in (US-E1-03). A sessão é um token que se envia em `Authorization: Bearer <token>`; dura no máximo 8 horas e nunca ultrapassa 2 horas depois do check-out (BR13).")
 public class GuestAuthController {
     private static final String BEARER = "Bearer ";
 
@@ -37,6 +43,12 @@ public class GuestAuthController {
     }
 
     @PostMapping
+    @Operation(summary = "Entrar com o código pessoal",
+            description = "Troca o código do check-in por um token de sessão. O código é validado contra o HMAC guardado, nunca em claro. Há um limite de tentativas por origem: ao excedê-lo a resposta é 429 com `Retry-After` em segundos.")
+    @ApiResponse(responseCode = "200", description = "Sessão criada; guarde o `token`")
+    @ApiResponse(responseCode = "400", description = "Pedido inválido: corpo mal formado ou campo obrigatório em falta (Problem Details com os campos em erro)")
+    @ApiResponse(responseCode = "401", description = "Código inválido ou fora do período de validade (BR13)")
+    @ApiResponse(responseCode = "429", description = "Demasiadas tentativas; aguarde o tempo de `Retry-After`")
     public GuestLoginResponse login(@Valid @RequestBody GuestLoginRequest body, HttpServletRequest request) {
         LoginResult result = login.login(body.code(), request.getRemoteAddr());
         GuestSession session = result.session();
@@ -44,6 +56,11 @@ public class GuestAuthController {
     }
 
     @GetMapping("/session")
+    @Operation(summary = "Ver a sessão do hóspede",
+            description = "Confirma que o token ainda vale e devolve quem é e quando expira. Serve para a interface decidir se pede o código outra vez.")
+    @ApiResponse(responseCode = "200", description = "Sessão válida")
+    @ApiResponse(responseCode = "401", description = "Token em falta, inválido ou expirado")
+    @SecurityRequirement(name = "guestBearer")
     public ResponseEntity<?> session(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
                                      HttpServletRequest request) {
         if (authorization != null && authorization.startsWith(BEARER)) {
@@ -79,9 +96,12 @@ public class GuestAuthController {
         return problem;
     }
 
-    public record GuestLoginRequest(@NotBlank String code) { }
+    @Schema(description = "Pedido de entrada do hóspede")
+    public record GuestLoginRequest(@Schema(description = "Código pessoal do check-in, por exemplo MARTA-2026 na demonstração") @NotBlank String code) { }
 
-    public record GuestLoginResponse(String token, UUID guestId, String name, Instant expiresAt) { }
+    @Schema(description = "Sessão criada")
+    public record GuestLoginResponse(@Schema(description = "Token a enviar em `Authorization: Bearer`") String token, @Schema(description = "Identificador do hóspede") UUID guestId, @Schema(description = "Nome do hóspede") String name, @Schema(description = "Instante em que a sessão deixa de valer (UTC)") Instant expiresAt) { }
 
-    public record GuestSessionResponse(UUID guestId, String name, Instant expiresAt) { }
+    @Schema(description = "Sessão do hóspede")
+    public record GuestSessionResponse(@Schema(description = "Identificador do hóspede") UUID guestId, @Schema(description = "Nome do hóspede") String name, @Schema(description = "Instante em que a sessão deixa de valer (UTC)") Instant expiresAt) { }
 }
