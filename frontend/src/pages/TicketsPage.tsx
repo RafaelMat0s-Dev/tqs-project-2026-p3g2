@@ -18,7 +18,8 @@ import { FieldError } from "../components/FieldError";
 import { formatWhen, TicketBadges } from "../components/TicketBadges";
 import { type VehicleChoice, VehicleCombobox } from "../components/VehicleCombobox";
 import { hubName, useHubs, type HubOption } from "../data/hubs";
-import { type Load, TicketAssign } from "./TicketAssign";
+import { type Load } from "./load";
+import { TicketAssign } from "./TicketAssign";
 import "./TicketsPage.css";
 
 const MAX_DESCRIPTION = 500;
@@ -108,6 +109,7 @@ export function TicketsPage() {
   }
 
   function retry() {
+    setNotOpen(0);
     setTickets({ kind: "loading" });
     setFormData({ kind: "loading" });
     reload();
@@ -151,7 +153,10 @@ export function TicketsPage() {
           network={network}
           technicians={technicians}
           onRetryTechnicians={retryTechnicians}
-          onChanged={reload}
+          onChanged={() => {
+            setNotOpen(0);
+            reload();
+          }}
           onNotOpen={() => {
             setNotOpen((current) => current + 1);
             reload();

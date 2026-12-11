@@ -87,13 +87,12 @@ Origem: US-E11-01 · SCRUM-42 e SCRUM-184 (utilizações por dia e bilhetes reso
 3. Para mudar de período, escolha «Início» e «Fim» (ambos incluídos) e carregue em «Consultar», ou use um dos atalhos «Este mês», «Mês anterior» ou «Últimos 30 dias».
 4. Leia os dois cartões, que só mostram totais agregados:
    - «Utilizações por dia»: média diária do período até uma casa decimal, seguida do total de utilizações e do número de dias (por exemplo, `1 271 utilizações em 31 dias` dá `41`).
-   - «Bilhetes resolvidos no prazo»: percentagem de bilhetes fechados dentro do prazo (por exemplo, `18 de 19 bilhetes fechados no prazo` dá `94,7 %`), ou «Sem bilhetes fechados no período» quando ainda não há bilhetes fechados nesse intervalo.
+   - «Bilhetes resolvidos no prazo»: percentagem dos bilhetes fechados pela técnica dentro do prazo (por exemplo, `18 de 19 bilhetes fechados no prazo` dá `94,7 %`; ver [Fechar um bilhete](tecnica.md#fechar-um-bilhete)), ou «Sem bilhetes fechados no período» quando ainda não há bilhetes fechados nesse intervalo.
 5. Pela API, pode pedir diretamente `GET /api/metrics/business?from=2026-01-01&to=2026-01-31` (`AAAA-MM-DD`).
 
 Notas:
 - Os dias contam-se no calendário de Lisboa: o dia começa e acaba à meia-noite de Lisboa.
 - A página e a resposta nunca trazem hóspedes, viagens individuais nem trajetos, só totais.
-- O fecho de bilhetes chega com a SCRUM-40. Enquanto não houver bilhetes fechados no período, o cartão mostra «Sem bilhetes fechados no período» (na API, `ticketsClosed` e `ticketsOnTime` vêm a 0 e `ticketsOnTimePercent` vem `null`).
 - O operador e a administradora veem os mesmos números. O técnico e o hóspede não têm acesso.
 
 ### Mensagens

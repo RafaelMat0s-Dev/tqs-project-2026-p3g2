@@ -62,8 +62,25 @@ public class TicketService {
                 .orElseThrow(() -> new BusinessRuleViolation("ASSIGNEE_NOT_TECHNICIAN",
                         "Só se pode atribuir um bilhete a um técnico ativo."));
         Ticket assigned = ticket.assignTo(technician);
-        repository.updateAssignee(assigned);
+        if (!repository.updateAssignee(assigned)) {
+            throw new TicketNotFound(ticketId);
+        }
         return new ListedTicket(assigned, assigned.overdue(clock.instant()));
+    }
+
+    @Transactional
+    public Ticket close(UUID ticketId, String technicianEmail, String resolution) {
+        Technician technician = technicians.findActiveByEmail(technicianEmail)
+                .orElseThrow(() -> new TicketNotFound(ticketId));
+        Ticket ticket = repository.findOpenById(ticketId)
+                .filter(t -> t.assignee() != null && t.assignee().id().equals(technician.id()))
+                .orElseThrow(() -> new TicketNotFound(ticketId));
+        Ticket closed = ticket.close(resolution, clock.instant());
+        if (!repository.close(closed)) {
+            throw new TicketNotFound(ticketId);
+        }
+        fleet.returnToService(closed.vehicleId());
+        return closed;
     }
 
     public List<Technician> technicians() {

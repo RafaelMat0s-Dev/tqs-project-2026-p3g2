@@ -15,7 +15,9 @@ public interface TicketRepository {
 
     Optional<Ticket> findOpenById(UUID id);
 
-    void updateAssignee(Ticket ticket);
+    boolean updateAssignee(Ticket ticket);
+
+    boolean close(Ticket closed);
 
     List<Ticket> findOpenAssignedTo(UUID technicianId);
 }

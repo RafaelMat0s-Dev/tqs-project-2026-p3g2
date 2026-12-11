@@ -25,4 +25,9 @@ class FleetApiMaintenanceAdapter implements MaintenanceFleet {
     public void takeOutOfService(UUID vehicleId) {
         fleetApi.takeOutOfService(vehicleId);
     }
+
+    @Override
+    public void returnToService(UUID vehicleId) {
+        fleetApi.returnFromMaintenance(vehicleId);
+    }
 }

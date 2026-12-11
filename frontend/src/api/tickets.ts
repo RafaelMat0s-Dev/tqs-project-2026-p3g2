@@ -22,6 +22,9 @@ export interface Ticket {
   state: string;
   overdue: boolean;
   assignee?: TicketAssignee | null;
+  closedAt?: string | null;
+  resolution?: string | null;
+  closedOnTime?: boolean | null;
 }
 
 export interface OpenTicketRequest {
@@ -59,4 +62,11 @@ export function assignTicket(ticketId: string, technicianId: string): Promise<Ti
 
 export function listMyTickets(): Promise<Ticket[]> {
   return apiFetch<Ticket[]>("/api/tickets/mine");
+}
+
+export function closeTicket(ticketId: string, resolution: string): Promise<Ticket> {
+  return apiFetch<Ticket>(`/api/tickets/${encodeURIComponent(ticketId)}/close`, {
+    method: "POST",
+    body: JSON.stringify({ resolution }),
+  });
 }

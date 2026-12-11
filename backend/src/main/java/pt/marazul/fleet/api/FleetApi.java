@@ -63,6 +63,10 @@ public class FleetApi {
         return VehicleView.of(service.completeMaintenance(id));
     }
 
+    public VehicleView returnFromMaintenance(UUID id) {
+        return VehicleView.of(service.returnFromMaintenance(id));
+    }
+
     public Optional<VehicleView> findById(UUID id) {
         return service.findById(id).map(VehicleView::of);
     }

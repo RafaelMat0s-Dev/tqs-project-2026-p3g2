@@ -63,6 +63,7 @@ Estas funções existem na API e ainda não têm página. Estão descritas nas s
 | US-E8-01 Desbloqueio | SCRUM-30 | [Hóspede](hospede.md#desbloquear-uma-reserva) |
 | US-E10-01 Abrir bilhete de manutenção | SCRUM-33 | [Operador](operador.md#abrir-um-bilhete-de-manutenção) |
 | US-E10-02 Atribuir bilhete a um técnico | SCRUM-36 | [Operador](operador.md#atribuir-um-bilhete-a-um-técnico), [Técnica](tecnica.md#os-meus-bilhetes) |
+| US-E10-03 Fechar bilhete no terreno | SCRUM-40 | [Técnica](tecnica.md#fechar-um-bilhete) |
 | US-E11-01 Indicadores de negócio | SCRUM-42 e SCRUM-184 | [Gestora](gestora.md#indicadores-do-serviço) |
 | US-E11-02 Métricas técnicas | SCRUM-37 | [Gestora](gestora.md#métricas-técnicas) |
 

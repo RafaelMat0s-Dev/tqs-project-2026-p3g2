@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import pt.marazul.maintenance.domain.Severity;
 import pt.marazul.maintenance.domain.Technician;
 import pt.marazul.maintenance.domain.Ticket;
+import pt.marazul.maintenance.domain.TicketState;
 import pt.marazul.shared.domain.BusinessRuleConflict;
 import pt.marazul.shared.domain.BusinessRuleViolation;
 
@@ -36,6 +37,8 @@ class TicketServiceTest {
 
     private final List<Technician> technicians = new ArrayList<>(List.of(NIDIA));
     private Clock clock = Clock.fixed(START, LISBON);
+    private boolean closeWritesNoRow;
+    private boolean assignWritesNoRow;
     private TicketService service;
 
     @BeforeEach
@@ -52,28 +55,48 @@ class TicketServiceTest {
 
             @Override
             public boolean hasOpenTicketFor(UUID vehicleId) {
-                return saved.stream().anyMatch(t -> t.vehicleId().equals(vehicleId));
+                return saved.stream().anyMatch(t -> t.vehicleId().equals(vehicleId) && t.state() == TicketState.OPEN);
             }
 
             @Override
             public List<Ticket> findOpenOrderedByDeadline() {
-                return saved.stream().sorted(Comparator.comparing(Ticket::deadline)).toList();
+                return saved.stream().filter(t -> t.state() == TicketState.OPEN)
+                        .sorted(Comparator.comparing(Ticket::deadline)).toList();
             }
 
             @Override
             public Optional<Ticket> findOpenById(UUID id) {
-                return saved.stream().filter(t -> t.id().equals(id)).findFirst();
+                return saved.stream().filter(t -> t.id().equals(id) && t.state() == TicketState.OPEN).findFirst();
             }
 
             @Override
-            public void updateAssignee(Ticket ticket) {
-                saved.replaceAll(t -> t.id().equals(ticket.id()) ? ticket : t);
+            public boolean updateAssignee(Ticket ticket) {
+                if (assignWritesNoRow) {
+                    return false;
+                }
+                boolean open = saved.stream()
+                        .anyMatch(t -> t.id().equals(ticket.id()) && t.state() == TicketState.OPEN);
+                saved.replaceAll(t -> t.id().equals(ticket.id()) && t.state() == TicketState.OPEN ? ticket : t);
+                return open;
+            }
+
+            @Override
+            public boolean close(Ticket closed) {
+                if (closeWritesNoRow) {
+                    return false;
+                }
+                boolean matches = saved.stream().anyMatch(t -> t.id().equals(closed.id())
+                        && t.state() == TicketState.OPEN && t.assignee() != null && closed.assignee() != null
+                        && t.assignee().id().equals(closed.assignee().id()));
+                saved.replaceAll(t -> t.id().equals(closed.id()) && matches ? closed : t);
+                return matches;
             }
 
             @Override
             public List<Ticket> findOpenAssignedTo(UUID technicianId) {
                 return saved.stream()
-                        .filter(t -> t.assignee() != null && t.assignee().id().equals(technicianId))
+                        .filter(t -> t.state() == TicketState.OPEN && t.assignee() != null
+                                && t.assignee().id().equals(technicianId))
                         .sorted(Comparator.comparing(Ticket::deadline).thenComparing(Ticket::id)).toList();
             }
         };
@@ -86,6 +109,11 @@ class TicketServiceTest {
             @Override
             public void takeOutOfService(UUID vehicleId) {
                 calls.add("fleet");
+            }
+
+            @Override
+            public void returnToService(UUID vehicleId) {
+                calls.add("fleet-return");
             }
         };
         SlaHours hours = severity -> switch (severity) {
@@ -229,6 +257,84 @@ class TicketServiceTest {
         saved.add(savedTicket("MAR-010", 4).assignTo(NIDIA));
 
         assertThat(service.listMine("ninguem@marazul.test")).isEmpty();
+    }
+
+    private static final Technician RUI = new Technician(UUID.fromString("00000000-0000-0000-0000-0000000000a2"),
+            "Rui Sampaio");
+
+    private Ticket assignedTicket() {
+        Ticket ticket = Ticket.open(UUID.randomUUID(), BIKE_ID, "MAR-001", Severity.NORMAL, "Avaria", START, 4,
+                LISBON).assignTo(NIDIA);
+        saved.add(ticket);
+        return ticket;
+    }
+
+    @Test
+    void closeByTheAssignedTechnicianClosesAndReturnsTheBike() {
+        Ticket ticket = assignedTicket();
+
+        Ticket closed = service.close(ticket.id(), NIDIA_EMAIL, "Travão ajustado");
+
+        assertThat(closed.state()).isEqualTo(TicketState.CLOSED);
+        assertThat(closed.resolution()).isEqualTo("Travão ajustado");
+        assertThat(closed.closedAt()).isEqualTo(START);
+        assertThat(closed.onTime()).isTrue();
+        assertThat(saved).containsExactly(closed);
+        assertThat(calls).containsExactly("fleet-return");
+    }
+
+    @Test
+    void closeAtTwelveOhOneIsLate() {
+        Ticket ticket = assignedTicket();
+        clock = Clock.fixed(ZonedDateTime.of(2026, 12, 7, 12, 1, 0, 0, LISBON).toInstant(), LISBON);
+        service = build();
+
+        Ticket closed = service.close(ticket.id(), NIDIA_EMAIL, "Travão ajustado");
+
+        assertThat(closed.onTime()).isFalse();
+    }
+
+    @Test
+    void closeByAnotherTechnicianIsNotFound() {
+        Ticket ticket = Ticket.open(UUID.randomUUID(), BIKE_ID, "MAR-001", Severity.NORMAL, "Avaria", START, 4,
+                LISBON).assignTo(RUI);
+        saved.add(ticket);
+
+        assertThatThrownBy(() -> service.close(ticket.id(), NIDIA_EMAIL, "Feito"))
+                .isInstanceOf(TicketNotFound.class);
+
+        assertThat(saved).containsExactly(ticket);
+        assertThat(calls).isEmpty();
+    }
+
+    @Test
+    void closeByAnUnknownEmailIsNotFound() {
+        Ticket ticket = assignedTicket();
+
+        assertThatThrownBy(() -> service.close(ticket.id(), "ninguem@marazul.test", "Feito"))
+                .isInstanceOf(TicketNotFound.class);
+
+        assertThat(saved).containsExactly(ticket);
+        assertThat(calls).isEmpty();
+    }
+
+    @Test
+    void closeThatWritesNoRowIsNotFound() {
+        Ticket ticket = assignedTicket();
+        closeWritesNoRow = true;
+
+        assertThatThrownBy(() -> service.close(ticket.id(), NIDIA_EMAIL, "Feito"))
+                .isInstanceOf(TicketNotFound.class);
+
+        assertThat(calls).isEmpty();
+    }
+
+    @Test
+    void assignThatWritesNoRowIsNotFound() {
+        Ticket ticket = savedTicket("MAR-010", 4);
+        assignWritesNoRow = true;
+
+        assertThatThrownBy(() -> service.assign(ticket.id(), NIDIA.id())).isInstanceOf(TicketNotFound.class);
     }
 
     @Test

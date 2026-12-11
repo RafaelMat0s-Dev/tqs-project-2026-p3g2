@@ -3,14 +3,17 @@ package pt.marazul.maintenance.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import pt.marazul.maintenance.application.TicketRepository;
 import pt.marazul.maintenance.domain.Severity;
 import pt.marazul.maintenance.domain.Technician;
@@ -25,10 +28,11 @@ class JdbcTicketRepositoryIT {
     private static final Instant OPENED = Instant.parse("2026-12-08T10:15:30Z");
 
     @Autowired TicketRepository repository;
+    @Autowired JdbcTemplate jdbc;
 
     private Ticket ticket(UUID vehicleId, String code, Instant deadline) {
         return new Ticket(UUID.randomUUID(), vehicleId, code, Severity.CRITICAL, "Travão avariado", OPENED,
-                deadline, TicketState.OPEN, null);
+                deadline, TicketState.OPEN, null, null, null);
     }
 
     @Test
@@ -100,5 +104,70 @@ class JdbcTicketRepositoryIT {
     @Test
     void findOpenByIdIsEmptyForUnknownId() {
         assertThat(repository.findOpenById(UUID.randomUUID())).isEmpty();
+    }
+
+    private static final Instant CLOSED_AT = OPENED.plusSeconds(1800);
+    private static final Technician NIDIA = new Technician(UUID.randomUUID(), "Nídia Tavares");
+
+    private Ticket savedAssigned(String code) {
+        Ticket assigned = ticket(UUID.randomUUID(), code, OPENED.plusSeconds(3600)).assignTo(NIDIA);
+        repository.save(assigned);
+        return assigned;
+    }
+
+    @Test
+    void closeStoresStateTimeAndResolution() {
+        Ticket assigned = savedAssigned("BIC-010");
+        Ticket closed = assigned.close("substituído o travão traseiro", CLOSED_AT);
+
+        assertThat(repository.close(closed)).isTrue();
+
+        assertThat(repository.findOpenById(assigned.id())).isEmpty();
+        assertThat(repository.findOpenOrderedByDeadline()).extracting(Ticket::id).doesNotContain(assigned.id());
+        assertThat(repository.findOpenAssignedTo(NIDIA.id())).extracting(Ticket::id).doesNotContain(assigned.id());
+        assertThat(repository.hasOpenTicketFor(assigned.vehicleId())).isFalse();
+        Map<String, Object> row = jdbc.queryForMap(
+                "SELECT state, closed_at, resolution FROM maintenance_ticket WHERE id = ?", assigned.id());
+        assertThat(row.get("state")).isEqualTo("CLOSED");
+        assertThat(((Timestamp) row.get("closed_at")).toInstant()).isEqualTo(CLOSED_AT);
+        assertThat(row.get("resolution")).isEqualTo("substituído o travão traseiro");
+    }
+
+    @Test
+    void closeOfAnAlreadyClosedTicketWritesNothing() {
+        Ticket assigned = savedAssigned("BIC-011");
+        assertThat(repository.close(assigned.close("feito", CLOSED_AT))).isTrue();
+
+        assertThat(repository.close(assigned.close("outra vez", CLOSED_AT.plusSeconds(60)))).isFalse();
+    }
+
+    @Test
+    void closeByAnotherTechnicianWritesNothing() {
+        Ticket assigned = savedAssigned("BIC-012");
+        Technician bruno = new Technician(UUID.randomUUID(), "Bruno Reis");
+        Ticket closedByBruno = assigned.assignTo(bruno).close("feito", CLOSED_AT);
+
+        assertThat(repository.close(closedByBruno)).isFalse();
+        assertThat(repository.findOpenById(assigned.id())).contains(assigned);
+    }
+
+    @Test
+    void aVehicleCanHaveANewTicketAfterTheOldOneIsClosed() {
+        Ticket assigned = savedAssigned("BIC-013");
+        repository.close(assigned.close("feito", CLOSED_AT));
+
+        Ticket next = ticket(assigned.vehicleId(), "BIC-013", OPENED.plusSeconds(7200));
+        repository.save(next);
+
+        assertThat(repository.findOpenById(next.id())).contains(next);
+    }
+
+    @Test
+    void updateAssigneeOfAClosedTicketWritesNothing() {
+        Ticket assigned = savedAssigned("BIC-014");
+        repository.close(assigned.close("feito", CLOSED_AT));
+
+        assertThat(repository.updateAssignee(assigned.assignTo(new Technician(UUID.randomUUID(), "Bruno Reis"))))
+                .isFalse();
     }
 }

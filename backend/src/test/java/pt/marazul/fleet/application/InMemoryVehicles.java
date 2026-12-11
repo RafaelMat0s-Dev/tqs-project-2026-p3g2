@@ -43,6 +43,16 @@ public class InMemoryVehicles implements VehicleRepository {
     }
 
     @Override
+    public boolean clearMaintenancePending(UUID id) {
+        Vehicle v = store.get(id);
+        if (changeStatusConflicts || v == null || v.status() != VehicleStatus.IN_USE) {
+            return false;
+        }
+        maintenancePending.remove(id);
+        return true;
+    }
+
+    @Override
     public boolean finishTrip(UUID id) {
         Vehicle v = store.get(id);
         VehicleStatus target = maintenancePending.contains(id) ? VehicleStatus.MAINTENANCE : VehicleStatus.AVAILABLE;

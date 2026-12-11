@@ -12,6 +12,7 @@ import pt.marazul.shared.domain.BusinessRuleConflict;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -30,7 +31,7 @@ class JdbcTicketRepository implements TicketRepository {
             """;
     private static final String FIND_OPEN = """
             SELECT id, vehicle_id, vehicle_code, severity, description, state, opened_at, deadline,
-                   assignee_id, assignee_name
+                   assignee_id, assignee_name, closed_at, resolution
             FROM maintenance_ticket
             WHERE state = 'OPEN'
             ORDER BY deadline, id
@@ -38,19 +39,24 @@ class JdbcTicketRepository implements TicketRepository {
 
     private static final String FIND_OPEN_BY_ID = """
             SELECT id, vehicle_id, vehicle_code, severity, description, state, opened_at, deadline,
-                   assignee_id, assignee_name
+                   assignee_id, assignee_name, closed_at, resolution
             FROM maintenance_ticket
             WHERE id = ? AND state = 'OPEN'
             """;
     private static final String FIND_OPEN_ASSIGNED = """
             SELECT id, vehicle_id, vehicle_code, severity, description, state, opened_at, deadline,
-                   assignee_id, assignee_name
+                   assignee_id, assignee_name, closed_at, resolution
             FROM maintenance_ticket
             WHERE assignee_id = ? AND state = 'OPEN'
             ORDER BY deadline, id
             """;
     private static final String UPDATE_ASSIGNEE = """
             UPDATE maintenance_ticket SET assignee_id = ?, assignee_name = ? WHERE id = ? AND state = 'OPEN'
+            """;
+
+    private static final String CLOSE = """
+            UPDATE maintenance_ticket SET state = 'CLOSED', closed_at = ?, resolution = ?
+            WHERE id = ? AND state = 'OPEN' AND assignee_id = ?
             """;
 
     private final JdbcTemplate jdbc;
@@ -90,11 +96,20 @@ class JdbcTicketRepository implements TicketRepository {
     }
 
     @Override
-    public void updateAssignee(Ticket ticket) {
-        jdbc.update(UPDATE_ASSIGNEE,
+    public boolean updateAssignee(Ticket ticket) {
+        return jdbc.update(UPDATE_ASSIGNEE,
                 ticket.assignee() == null ? null : ticket.assignee().id(),
                 ticket.assignee() == null ? null : ticket.assignee().name(),
-                ticket.id());
+                ticket.id()) == 1;
+    }
+
+    @Override
+    public boolean close(Ticket closed) {
+        if (closed.assignee() == null || closed.closedAt() == null) {
+            return false;
+        }
+        return jdbc.update(CLOSE, OffsetDateTime.ofInstant(closed.closedAt(), ZoneOffset.UTC), closed.resolution(),
+                closed.id(), closed.assignee().id()) == 1;
     }
 
     @Override
@@ -112,7 +127,14 @@ class JdbcTicketRepository implements TicketRepository {
                 rs.getObject("opened_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("deadline", OffsetDateTime.class).toInstant(),
                 TicketState.valueOf(rs.getString("state")),
-                assignee(rs));
+                assignee(rs),
+                closedAt(rs),
+                rs.getString("resolution"));
+    }
+
+    private static Instant closedAt(ResultSet rs) throws SQLException {
+        OffsetDateTime closedAt = rs.getObject("closed_at", OffsetDateTime.class);
+        return closedAt == null ? null : closedAt.toInstant();
     }
 
     private static Technician assignee(ResultSet rs) throws SQLException {
