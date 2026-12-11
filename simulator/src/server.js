@@ -46,6 +46,8 @@ async function postScenario(request, response, { publisher, fleet }) {
   const { originAt, batteryPercentage, locked, hubId, shock } = scenario;
   const overrides = { batteryPercentage, locked, hubId, shock };
   const defined = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
+  const { shock: _shock, ...kept } = defined; // o choque é só desta leitura
+  Object.assign(vehicle, kept);
   const reading = { ...toReading({ ...vehicle, ...defined }, () => new Date()), ...(originAt && { originAt }) };
   await publisher.publish(reading);
   return send(response, 202, reading);
