@@ -39,7 +39,8 @@ public class ReturnSteps {
     private static final Instant SCENARIO_START = LocalDateTime.of(2026, 12, 2, 10, 0)
             .atZone(ClockConfiguration.OPERATING_ZONE).toInstant();
     private static final Map<String, VehicleView.Status> STATES = Map.of(
-            "Disponível", VehicleView.Status.AVAILABLE, "Em uso", VehicleView.Status.IN_USE);
+            "Disponível", VehicleView.Status.AVAILABLE, "Em uso", VehicleView.Status.IN_USE,
+            "Manutenção", VehicleView.Status.MAINTENANCE);
 
     private final ApiSteps api;
     private final MutableClock clock;

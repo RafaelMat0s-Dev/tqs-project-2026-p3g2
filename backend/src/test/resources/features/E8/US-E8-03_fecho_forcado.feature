@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-46 @US-E8-03 @E8 @wip
+@REQ_SCRUM-46 @US-E8-03 @E8
 Funcionalidade: Fecho forçado e manutenção no fim da viagem
   Como coordenador de operações
   Quero fechar viagens abandonadas
