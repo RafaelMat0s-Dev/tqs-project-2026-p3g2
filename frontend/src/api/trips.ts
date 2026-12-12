@@ -7,7 +7,8 @@ export interface ReturnWarning {
 
 export interface TripReturn {
   tripId: string;
-  hubCode: string;
+  /** null quando o coordenador fez o fecho forçado da viagem (US-E8-03). */
+  hubCode: string | null;
   startedAt: string;
   endedAt: string;
   durationSeconds: number;
@@ -79,6 +80,23 @@ export function unlockReservation(reservationId: string, destinationCode: string
 
 export function getTrip(id: string): Promise<Trip> {
   return apiFetch<Trip>(`${TRIPS_PATH}/${encodeURIComponent(id)}`);
+}
+
+export interface TripInProgress {
+  id: string;
+  vehicleCode: string;
+  originHubCode: string;
+  destinationCode: string | null;
+  startedAt: string;
+  elapsedSeconds: number;
+}
+
+export function listTripsInProgress(): Promise<TripInProgress[]> {
+  return apiFetch<TripInProgress[]>(`${TRIPS_PATH}/in-progress`);
+}
+
+export function forceCloseTrip(id: string): Promise<TripReturn> {
+  return apiFetch<TripReturn>(`${TRIPS_PATH}/${encodeURIComponent(id)}/forced-close`, { method: "POST" });
 }
 
 export function returnTrip(id: string, hubCode: string): Promise<TripReturn> {

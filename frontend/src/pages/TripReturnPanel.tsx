@@ -135,12 +135,14 @@ export function ReturnForm({ tripId, hubs, onReturned }: ReturnFormProps) {
   );
 }
 
-export function TripSummary({ tripReturn, hubName }: { tripReturn: TripReturn; hubName: string }) {
+export function TripSummary({ tripReturn, hubName }: { tripReturn: TripReturn; hubName: string | null }) {
   return (
     <section className="panel trip-summary" aria-labelledby="trip-summary-title">
       <h2 id="trip-summary-title">Encargo da viagem</h2>
       <p>
-        Devolveu a bicicleta em {hubName} ao fim de {formatDuration(tripReturn.durationSeconds)}.
+        {hubName === null
+          ? `A viagem foi encerrada pelo operador ao fim de ${formatDuration(tripReturn.durationSeconds)}.`
+          : `Devolveu a bicicleta em ${hubName} ao fim de ${formatDuration(tripReturn.durationSeconds)}.`}
       </p>
       <dl className="trip-charge">
         <dt>Desbloqueio</dt>
