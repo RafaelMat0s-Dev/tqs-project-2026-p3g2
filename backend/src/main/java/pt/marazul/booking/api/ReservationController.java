@@ -152,7 +152,7 @@ public class ReservationController {
     }
 
     @Schema(description = "Condições da reserva em vigor")
-    public record BookingTermsResponse(@Schema(description = "Caução pré-autorizada, em cêntimos (BR9)") long depositCents, @Schema(description = "Minutos, a contar do início da reserva, em que se pode desbloquear (BR6)") int pickupWindowMinutes, @Schema(description = "Duração máxima da reserva, em minutos (BR7)") int maxDurationMinutes) { }
+    public record BookingTermsResponse(@Schema(description = "Caução pré-autorizada, em cêntimos (BR9)") long depositCents, @Schema(description = "Minutos, a contar do início da reserva, em que se pode desbloquear (BR6)") int pickupWindowMinutes, @Schema(description = "Duração máxima da reserva, em minutos (BR11)") int maxDurationMinutes) { }
 
     @Schema(description = "Pedido de reserva")
     public record ReservationRequest(@Schema(description = "Identificador da bicicleta (campo `id` da pesquisa)") @NotNull UUID vehicleId, @Schema(description = "Início da reserva (UTC); omitido significa agora, e se vier tem de estar no futuro") Instant startsAt,

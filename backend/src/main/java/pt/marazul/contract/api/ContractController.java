@@ -87,7 +87,7 @@ public class ContractController {
 
     @PutMapping
     @Operation(summary = "Publicar uma nova versão do contrato",
-            description = "Cria a versão seguinte; não altera a anterior. `effectiveFrom` vazio significa «agora»; tem de ser posterior à entrada em vigor da versão anterior e nunca no passado (BR10). Cada valor tem de respeitar a sua regra: preços não negativos (BR10), caução (BR9), sobretaxa (BR11), prazos de pelo menos 1 hora (BR15), bateria mínima entre 0 e 100 % (BR1), janela de levantamento (BR6), duração máxima entre 30 e 480 minutos (BR7), idades (BR14), consumos (BR2), margem de autonomia (BR3), hora-limite e velocidade de ida e volta (BR5). Duas publicações em simultâneo dão uma só versão e um 409.")
+            description = "Cria a versão seguinte; não altera a anterior. `effectiveFrom` vazio significa «agora»; tem de ser posterior à entrada em vigor da versão anterior e nunca no passado (BR10). Cada valor tem de respeitar a sua regra: preços não negativos (BR10), caução (BR9), sobretaxa (BR11), prazos de pelo menos 1 hora (BR15), bateria mínima entre 0 e 100 % (BR1), janela de levantamento (BR6), duração máxima entre 30 e 480 minutos (BR11), idades (BR14), consumos (BR2), margem de autonomia (BR3), hora-limite e velocidade de ida e volta (BR5). Duas publicações em simultâneo dão uma só versão e um 409.")
     @ApiResponse(responseCode = "201", description = "Versão criada")
     @ApiResponse(responseCode = "400", description = "Pedido inválido: corpo mal formado ou campo obrigatório em falta (Problem Details com os campos em erro)")
     @ApiResponse(responseCode = "401", description = "Sem sessão da equipa: faça login em POST /api/auth/login")
@@ -103,13 +103,13 @@ public class ContractController {
 
     @PatchMapping("/usage-rules")
     @Operation(summary = "Alterar as regras de utilização do contrato",
-            description = "Publica uma nova versão do contrato igual à em vigor, só com as regras de utilização alteradas: duração máxima (BR7), idade mínima e idade adulta (BR14) e, se vierem, a hora-limite e a velocidade de ida e volta (BR5). Os outros valores mantêm-se. A nova versão entra em vigor de imediato e as reservas já feitas continuam presas à versão em que nasceram (BR10).")
+            description = "Publica uma nova versão do contrato igual à em vigor, só com as regras de utilização alteradas: duração máxima (BR11), idade mínima e idade adulta (BR14) e, se vierem, a hora-limite e a velocidade de ida e volta (BR5). Os outros valores mantêm-se. A nova versão entra em vigor de imediato e as reservas já feitas continuam presas à versão em que nasceram (BR10).")
     @ApiResponse(responseCode = "201", description = "Nova versão criada")
     @ApiResponse(responseCode = "400", description = "Pedido inválido: corpo mal formado ou campo obrigatório em falta (Problem Details com os campos em erro)")
     @ApiResponse(responseCode = "401", description = "Sem sessão da equipa: faça login em POST /api/auth/login")
     @ApiResponse(responseCode = "403", description = "Só administradora e gestora do cliente, ou falta o cabeçalho CSRF")
     @ApiResponse(responseCode = "409", description = "Outra versão foi publicada entretanto (BR10); releia o contrato e tente de novo")
-    @ApiResponse(responseCode = "422", description = "Um valor viola a sua regra (Problem Details com `rule`: BR7, BR14 ou BR5)")
+    @ApiResponse(responseCode = "422", description = "Um valor viola a sua regra (Problem Details com `rule`: BR11, BR14 ou BR5)")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ADMINISTRATOR', 'CLIENT_MANAGER')")
     public ContractView updateUsageRules(@Valid @RequestBody UpdateUsageRulesRequest request,
@@ -122,7 +122,7 @@ public class ContractController {
 
     @Schema(description = "Regras de utilização a alterar")
     public record UpdateUsageRulesRequest(
-            @Schema(description = "Duração máxima de uma reserva, em minutos; entre 30 e 480 (BR7)") @NotNull Integer maxDurationMinutes,
+            @Schema(description = "Duração máxima de uma reserva, em minutos; entre 30 e 480 (BR11)") @NotNull Integer maxDurationMinutes,
             @Schema(description = "Idade mínima para reservar; abaixo desta nem com autorização (BR14)") @NotNull Integer minimumAge,
             @Schema(description = "Idade a partir da qual o hóspede é adulto e pode autorizar menores (BR14)") @NotNull Integer adultAge,
             @Schema(description = "Hora-limite (HH:mm, hora de Lisboa) a que a bicicleta tem de estar de volta quando o destino é um ponto de interesse (BR5); omitida mantém a atual") LocalTime returnDeadline,
@@ -143,7 +143,7 @@ public class ContractController {
             @Schema(description = "Prazo de reparação de um bilhete planeado, em horas de operação; pelo menos 1 (BR15)") @NotNull Integer slaPlannedHours,
             @Schema(description = "Bateria mínima, em %, para uma bicicleta ser reservável; entre 0 e 100 (BR1)") @NotNull Integer minimumBatteryPercentage,
             @Schema(description = "Minutos, a contar do início da reserva, em que se pode desbloquear; pelo menos 1 (BR6)") @NotNull Integer pickupWindowMinutes,
-            @Schema(description = "Duração máxima de uma reserva, em minutos; entre 30 e 480 (BR7)") @NotNull Integer maxDurationMinutes,
+            @Schema(description = "Duração máxima de uma reserva, em minutos; entre 30 e 480 (BR11)") @NotNull Integer maxDurationMinutes,
             @Schema(description = "Idade mínima para reservar; abaixo desta nem com autorização (BR14)") @NotNull Integer minimumAge,
             @Schema(description = "Idade a partir da qual o hóspede é adulto e pode autorizar menores (BR14)") @NotNull Integer adultAge,
             @Schema(description = "Consumo de bateria por km, em centésimas de ponto percentual (BR2)") @NotNull Integer consumptionHundredthsPerKm,

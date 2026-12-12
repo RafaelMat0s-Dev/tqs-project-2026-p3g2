@@ -53,7 +53,7 @@ public class OpenApiConfiguration {
             | :- | :- | :- |
             | 400 | Pedido mal formado ou campo obrigatório em falta | — |
             | 401 | Sem sessão válida | — |
-            | 403 | Papel sem permissão, ou falta o cabeçalho CSRF | — |
+            | 403 | Papel sem permissão, falta o cabeçalho CSRF, ou o recurso é de outro hóspede (por exemplo, o histórico de viagens ou de encargos de outro hóspede) | — |
             | 404 | Entidade inexistente (ou de outro hóspede) | — |
             | 409 | Conflito com o estado atual (reserva sobreposta, código repetido, estado mudou) | `BR7`, `BR10`, `VEHICLE_CODE`, `TICKET_ALREADY_OPEN`, … |
             | 422 | Regra de negócio violada | `BR1` a `BR16`, ou um código como `VEHICLE_LIFECYCLE` |

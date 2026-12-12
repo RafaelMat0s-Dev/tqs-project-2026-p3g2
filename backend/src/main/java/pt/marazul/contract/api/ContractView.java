@@ -24,7 +24,7 @@ public record ContractView(
         @Schema(description = "Prazo de reparação de um bilhete planeado, em horas de operação; pelo menos 1 (BR15)") int slaPlannedHours,
         @Schema(description = "Bateria mínima, em %, para uma bicicleta ser reservável; entre 0 e 100 (BR1)") int minimumBatteryPercentage,
         @Schema(description = "Minutos, a contar do início da reserva, em que se pode desbloquear; pelo menos 1 (BR6)") int pickupWindowMinutes,
-        @Schema(description = "Duração máxima de uma reserva, em minutos; entre 30 e 480 (BR7)") int maxDurationMinutes,
+        @Schema(description = "Duração máxima de uma reserva, em minutos; entre 30 e 480 (BR11)") int maxDurationMinutes,
         @Schema(description = "Idade mínima para reservar; abaixo desta nem com autorização (BR14)") int minimumAge,
         @Schema(description = "Idade a partir da qual o hóspede é adulto e pode autorizar menores (BR14)") int adultAge,
         @Schema(description = "Consumo de bateria por km, em centésimas de ponto percentual (BR2)") int consumptionHundredthsPerKm,
