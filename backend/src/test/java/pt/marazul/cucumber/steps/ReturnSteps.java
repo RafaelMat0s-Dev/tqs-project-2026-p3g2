@@ -219,6 +219,10 @@ public class ReturnSteps {
         return Long.parseLong(parts[0]) * 100 + (parts.length > 1 ? Long.parseLong(parts[1]) : 0);
     }
 
+    public String hubCode(String name) {
+        return hub(name);
+    }
+
     private String hub(String name) {
         String code = hubsByName.get(name);
         assertThat(code).as("o cenário não registou o hub " + name).isNotNull();
