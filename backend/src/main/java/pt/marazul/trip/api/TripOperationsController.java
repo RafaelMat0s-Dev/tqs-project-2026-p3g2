@@ -1,5 +1,9 @@
 package pt.marazul.trip.api;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -24,6 +28,8 @@ import java.util.UUID;
 /** US-E8-03: viagens em curso e fecho forçado, só para o coordenador de operações. */
 @RestController
 @RequestMapping("/api/trips")
+@Tag(name = "Operação das viagens", description = "Viagens em curso e fecho forçado de uma viagem abandonada (US-E8-03). Só o operador (coordenador), com a sessão da equipa. O encargo calcula-se até ao instante do fecho com a versão do contrato da reserva (BR9 a BR11) e a bicicleta passa a «Em manutenção» se tiver um bilhete aberto (BR16).")
+@SecurityRequirement(name = "staffSession")
 public class TripOperationsController {
     private static final String COORDINATOR_ONLY = "hasRole('COORDINATOR')";
 
@@ -35,12 +41,24 @@ public class TripOperationsController {
         this.trips = trips;
     }
 
+    @Operation(summary = "Listar as viagens em curso",
+            description = "Viagens ainda sem devolução, da mais antiga para a mais recente, com o tempo decorrido em `elapsedSeconds` para o operador encontrar as viagens abandonadas.")
+    @ApiResponse(responseCode = "200", description = "Viagens em curso")
+    @ApiResponse(responseCode = "401", description = "Sem sessão da equipa: faça login em POST /api/auth/login")
+    @ApiResponse(responseCode = "403", description = "Só o operador (coordenador) vê as viagens em curso")
     @GetMapping("/in-progress")
     @PreAuthorize(COORDINATOR_ONLY)
     public List<TripInProgressResponse> inProgress() {
         return operations.inProgress().stream().map(TripInProgressResponse::from).toList();
     }
 
+    @Operation(summary = "Fazer o fecho forçado de uma viagem",
+            description = "Encerra uma viagem abandonada sem hub de devolução (`hubCode` é `null`). O encargo conta até ao instante do fecho e é cobrado como numa devolução normal (BR9 a BR11); a bicicleta passa a «Em manutenção» se tiver um bilhete aberto, senão fica «Disponível» (BR16).")
+    @ApiResponse(responseCode = "200", description = "Viagem encerrada, com o encargo")
+    @ApiResponse(responseCode = "401", description = "Sem sessão da equipa: faça login em POST /api/auth/login")
+    @ApiResponse(responseCode = "403", description = "Só o operador (coordenador) pode fazer o fecho forçado, ou falta o cabeçalho CSRF")
+    @ApiResponse(responseCode = "404", description = "Viagem não encontrada")
+    @ApiResponse(responseCode = "409", description = "A viagem já tinha terminado (Problem Details com `rule` TRIP_ALREADY_RETURNED)")
     @PostMapping("/{id}/forced-close")
     @PreAuthorize(COORDINATOR_ONLY)
     public TripController.TripReturnResponse forceClose(@PathVariable UUID id) {
