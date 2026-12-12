@@ -1,5 +1,5 @@
 # language: pt
-@REQ_SCRUM-43 @US-E9-02 @E9 @wip
+@REQ_SCRUM-43 @US-E9-02 @E9
 Funcionalidade: Histórico do hóspede
   Como hóspede
   Quero ver as minhas viagens e o que paguei em cada uma
