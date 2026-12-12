@@ -12,6 +12,9 @@ import pt.marazul.shared.infrastructure.ClockConfiguration;
 import pt.marazul.support.TestcontainersConfiguration;
 
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,5 +67,61 @@ class ApplicationIT {
     @Test
     void clockRunsInTheOperatingZone() {
         assertThat(clock.getZone()).isEqualTo(ClockConfiguration.OPERATING_ZONE);
+    }
+
+    @Test
+    void openApiDocumentsEveryOperationForDevelopers() {
+        Map<String, Object> document = given().get("/v3/api-docs").then().statusCode(200).extract().jsonPath().getMap("");
+        List<String> declaredTags = new ArrayList<>();
+        for (Object tag : (List<?>) document.get("tags")) {
+            Map<?, ?> declared = (Map<?, ?>) tag;
+            if (declared.get("description") == null || declared.get("description").toString().isBlank()) {
+                declaredTags.add("sem descrição: " + declared.get("name"));
+            }
+        }
+        List<String> problems = new ArrayList<>(declaredTags);
+        Map<?, ?> paths = (Map<?, ?>) document.get("paths");
+        paths.forEach((path, methods) -> ((Map<?, ?>) methods).forEach((method, operation) -> {
+            Map<?, ?> op = (Map<?, ?>) operation;
+            String where = method.toString().toUpperCase() + " " + path;
+            if (isBlank(op.get("summary"))) {
+                problems.add(where + ": falta o resumo");
+            }
+            if (isBlank(op.get("description"))) {
+                problems.add(where + ": falta a descrição");
+            }
+            if (op.get("tags") == null || ((List<?>) op.get("tags")).isEmpty()) {
+                problems.add(where + ": falta a etiqueta");
+            }
+            Map<?, ?> responses = (Map<?, ?>) op.get("responses");
+            responses.forEach((code, response) -> {
+                if (isBlank(((Map<?, ?>) response).get("description"))) {
+                    problems.add(where + ": a resposta " + code + " não tem descrição");
+                }
+            });
+        }));
+        assertThat(problems).as("operações da API sem documentação").isEmpty();
+    }
+
+    @Test
+    void openApiDeclaresBothSecuritySchemesAndTheErrorConventions() {
+        given().get("/v3/api-docs").then().statusCode(200)
+                .body("components.securitySchemes", hasKey("staffSession"))
+                .body("components.securitySchemes", hasKey("guestBearer"))
+                .body("components.securitySchemes", hasKey("csrfToken"))
+                .body("info.description", containsString("CSRF"))
+                .body("info.description", containsString("cêntimos"));
+    }
+
+    @Test
+    void openApiAsksForTheCsrfTokenOnlyOnOperationsThatChangeData() {
+        given().get("/v3/api-docs").then().statusCode(200)
+                .body("paths.'/api/bookings'.post.security.find { it.guestBearer != null }", hasKey("csrfToken"))
+                .body("paths.'/api/auth/login'.post.security[0]", hasKey("csrfToken"))
+                .body("paths.'/api/bookings/mine'.get.security.find { it.csrfToken != null }", equalTo(null));
+    }
+
+    private static boolean isBlank(Object value) {
+        return value == null || value.toString().isBlank();
     }
 }

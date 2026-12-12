@@ -1,5 +1,6 @@
 package pt.marazul.maintenance.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
 import pt.marazul.maintenance.application.ListedTicket;
@@ -8,9 +9,10 @@ import pt.marazul.maintenance.domain.Technician;
 import pt.marazul.maintenance.domain.Ticket;
 import pt.marazul.maintenance.domain.TicketState;
 
-public record TicketView(UUID id, String vehicleCode, Severity severity, String description, Instant openedAt,
-        Instant deadline, TicketState state, boolean overdue, AssigneeView assignee,
-        Instant closedAt, String resolution, Boolean closedOnTime) {
+@Schema(description = "Bilhete de manutenção")
+public record TicketView(@Schema(description = "Identificador do bilhete") UUID id, @Schema(description = "Bicicleta a que o bilhete pertence") String vehicleCode, @Schema(description = "CRITICAL, NORMAL ou PLANNED") Severity severity, @Schema(description = "Avaria descrita na abertura") String description, @Schema(description = "Instante de abertura (UTC)") Instant openedAt,
+        @Schema(description = "Prazo de reparação (UTC), pela gravidade e pelo contrato (BR15)") Instant deadline, @Schema(description = "OPEN ou CLOSED") TicketState state, @Schema(description = "`true` se o prazo já passou e o bilhete continua aberto") boolean overdue, @Schema(description = "Técnico atribuído; `null` se ainda não foi atribuído") AssigneeView assignee,
+        @Schema(description = "Instante do fecho (UTC); `null` se está aberto") Instant closedAt, @Schema(description = "Trabalho feito, escrito pelo técnico ao fechar; `null` se está aberto") String resolution, @Schema(description = "`true` se fechou até ao prazo; `null` enquanto aberto") Boolean closedOnTime) {
 
     static TicketView of(Ticket ticket, boolean overdue) {
         return new TicketView(ticket.id(), ticket.vehicleCode(), ticket.severity(), ticket.description(),
@@ -24,7 +26,7 @@ public record TicketView(UUID id, String vehicleCode, Severity severity, String 
         return of(listed.ticket(), listed.overdue());
     }
 
-    public record AssigneeView(UUID id, String name) {
+    public record AssigneeView(@Schema(description = "Identificador do técnico") UUID id, @Schema(description = "Nome do técnico") String name) {
         static AssigneeView of(Technician technician) {
             return new AssigneeView(technician.id(), technician.name());
         }

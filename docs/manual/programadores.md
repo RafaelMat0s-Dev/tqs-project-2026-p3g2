@@ -39,6 +39,20 @@ Origem: SCRUM-107 (simulador) e SCRUM-338 (manual).
 2. Os pedidos do hóspede levam o token devolvido por `POST /api/auth/guest` no cabeçalho `Authorization: Bearer <token>`.
 3. Uma regra de negócio violada devolve 422 (ou 409) com o campo `rule` (`BR1` a `BR16`, ou um código como `VEHICLE_LIFECYCLE`).
 
+### Como ler e usar o Swagger
+
+| Onde | O que lá encontra |
+| :- | :- |
+| Topo da página | Quem chama, como se autentica, o formato dos erros e as convenções (dinheiro em cêntimos, instantes em UTC) |
+| Grupos (uma etiqueta por área) | A que histórias e regras de negócio a área responde e quem lá pode entrar |
+| Cada operação | O que faz, que papéis a podem chamar, as regras `BRn` que a recusam e todas as respostas possíveis com o seu `rule` |
+| Esquemas, no fim | O significado e a unidade de cada campo (cêntimos, minutos, pontos percentuais) |
+
+1. Para chamar uma operação da equipa, entre antes em http://localhost:5173/entrar no mesmo navegador: o cookie de sessão vai sozinho.
+2. Para chamar uma operação do hóspede, faça `POST /api/auth/guest` no próprio Swagger, copie o `token` e cole-o em **Authorize** (esquema `guestBearer`).
+3. Antes de um POST, PUT, PATCH ou DELETE, chame `GET /api/auth/csrf`, copie o `token` e cole-o em **Authorize** (esquema `csrfToken`); sem ele a resposta é 403.
+4. Quem acrescenta um endpoint documenta-o no mesmo PR: `@Tag` na classe, `@Operation` com resumo e descrição, uma `@ApiResponse` por código possível e `@Schema(description = ...)` nos campos dos pedidos e das respostas. O teste `ApplicationIT` falha se uma operação ficar sem resumo, descrição, etiqueta ou descrição de cada resposta.
+
 ## Feed GBFS público
 
 O MarAzul publica o estado da rede no formato aberto [GBFS v3.0](https://gbfs.org), para que aplicações de turismo mostrem os hubs e a disponibilidade. Não precisa de sessão e não tem dados de hóspedes nem preços.
