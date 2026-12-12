@@ -20,10 +20,13 @@ public class GuestBearerAuthenticationFilter extends OncePerRequestFilter {
 
     private final GuestLoginService login;
     private final RequestMatcher guestEndpoints;
+    private final RequestMatcher guestOnlyEndpoints;
 
-    public GuestBearerAuthenticationFilter(GuestLoginService login, RequestMatcher guestEndpoints) {
+    public GuestBearerAuthenticationFilter(GuestLoginService login, RequestMatcher guestEndpoints,
+                                           RequestMatcher guestOnlyEndpoints) {
         this.login = login;
         this.guestEndpoints = guestEndpoints;
+        this.guestOnlyEndpoints = guestOnlyEndpoints;
     }
 
     @Override
@@ -36,8 +39,7 @@ public class GuestBearerAuthenticationFilter extends OncePerRequestFilter {
                 var authentication = new UsernamePasswordAuthenticationToken(
                         session.get().guestId().toString(), null, List.of(new SimpleGrantedAuthority("ROLE_GUEST")));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            } else {
-                // Um token Bearer de hóspede inválido/expirado não pode cair para o cookie de staff (daria 403 em vez de 401).
+            } else if (guestOnlyEndpoints.matches(request)) {
                 SecurityContextHolder.clearContext();
             }
         }

@@ -170,4 +170,16 @@ describe("MyHistoryPage", () => {
     expect(await screen.findByText("A sua sessão terminou. Entre novamente.")).toBeInTheDocument();
     expect(readSession()).toBeNull();
   });
+
+  it("401 em /api/charges também limpa a sessão e redireciona para o login", async () => {
+    fakeApi({
+      "GET /api/trips?mine": () => Response.json([]),
+      "GET /api/charges": () => Response.json({ title: "Não autenticado" }, { status: 401 }),
+    });
+
+    renderAt("/historico");
+
+    expect(await screen.findByText("A sua sessão terminou. Entre novamente.")).toBeInTheDocument();
+    expect(readSession()).toBeNull();
+  });
 });

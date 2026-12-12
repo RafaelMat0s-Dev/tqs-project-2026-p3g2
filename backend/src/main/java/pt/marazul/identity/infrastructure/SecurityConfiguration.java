@@ -100,8 +100,8 @@ public class SecurityConfiguration {
                                 "O utilizador autenticado não tem permissão para aceder a este recurso.",
                                 "urn:marazul:erro:acesso-negado", request.getRequestURI())))
                 .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin, guestBearerRequests()),
-                        JwtAuthenticationFilter.class);
+                .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin, guestBearerRequests(),
+                        guestOnlyRequests()), JwtAuthenticationFilter.class);
         return http.build();
     }
 
@@ -112,6 +112,18 @@ public class SecurityConfiguration {
             matchers.add(paths.matcher(HttpMethod.GET, pattern));
         }
         matchers.add(paths.matcher(HttpMethod.GET, GUEST_NETWORK_ENDPOINT));
+        addGuestOnlyMatchers(paths, matchers);
+        return new OrRequestMatcher(matchers);
+    }
+
+    private static RequestMatcher guestOnlyRequests() {
+        PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+        List<RequestMatcher> matchers = new ArrayList<>();
+        addGuestOnlyMatchers(paths, matchers);
+        return new OrRequestMatcher(matchers);
+    }
+
+    private static void addGuestOnlyMatchers(PathPatternRequestMatcher.Builder paths, List<RequestMatcher> matchers) {
         for (String pattern : GUEST_BOOKING_ENDPOINTS) {
             matchers.add(paths.matcher(pattern));
         }
@@ -121,7 +133,6 @@ public class SecurityConfiguration {
         for (String pattern : GUEST_CHARGES_ENDPOINTS) {
             matchers.add(paths.matcher(HttpMethod.GET, pattern));
         }
-        return new OrRequestMatcher(matchers);
     }
 
     private static void writeProblem(ObjectMapper objectMapper, jakarta.servlet.http.HttpServletResponse response,
