@@ -16,6 +16,22 @@ describe("GlobalNav", () => {
     );
   });
 
+  it("sem sessão, o Entrar do hóspede leva ao login com código", async () => {
+    fakeApi({});
+    renderAt("/");
+
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
+    expect(await screen.findByRole("link", { name: "Área reservada" })).toHaveAttribute("href", "/entrar");
+  });
+
+  it("com sessão de staff não mostra o Entrar do hóspede, só a Área reservada", async () => {
+    fakeApi({}, SOFIA);
+    renderAt("/");
+
+    expect(await screen.findByRole("link", { name: "Área reservada" })).toHaveAttribute("href", "/painel");
+    expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+  });
+
   it("o botão Menu mantém o aria-expanded coerente com a lista aberta", async () => {
     fakeApi({});
     renderAt("/");

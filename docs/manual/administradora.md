@@ -68,7 +68,7 @@ Origem: US-E1-01 · SCRUM-21.
 
 | Quem | Onde | Pré-requisitos |
 | :- | :- | :- |
-| Administradora | `/admin/estadias` (escreva o endereço; o painel ainda marca este atalho como «Em breve») | Sessão de staff como «Administradora»; ficheiro JSON de estadias |
+| Administradora | `/admin/estadias` (no painel, atalho «Importar estadias») | Sessão de staff como «Administradora»; ficheiro JSON de estadias |
 
 Origem: US-E1-02 · SCRUM-24 (importação de estadias e ocupantes; regra BR14 para menores).
 
@@ -85,7 +85,7 @@ Origem: US-E1-02 · SCRUM-24 (importação de estadias e ocupantes; regra BR14 p
 
 ### Passos
 
-1. Abra `/admin/estadias` com a sessão de administradora iniciada.
+1. Com a sessão de administradora iniciada, escolha «Importar estadias» no painel (ou abra `/admin/estadias`).
 2. Em «Ficheiro de estadias (JSON)», escolha o ficheiro.
 3. Escolha «Importar». O botão mostra «A importar…».
 4. Leia o resultado: «N estadias criadas, N atualizadas, N ocupantes removidos».

@@ -80,7 +80,7 @@ export function StaffLoginPage() {
           </button>
         </form>
         <p className="signin-alt">
-          É hóspede? A entrada com o código do check-in chega em breve.{" "}
+          É hóspede? <Link to="/login">Entre com o código do check-in</Link>.{" "}
           <Link to="/#hubs">Ver bicicletas</Link>
         </p>
       </div>
