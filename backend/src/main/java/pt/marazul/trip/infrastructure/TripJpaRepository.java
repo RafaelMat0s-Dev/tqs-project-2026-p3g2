@@ -22,6 +22,12 @@ public interface TripJpaRepository extends JpaRepository<TripEntity, UUID> {
             ORDER BY t.startedAt DESC""")
     List<TripEntity> findLatestOfVehicle(@Param("vehicleCode") String vehicleCode, Pageable page);
 
+    @Query("""
+            SELECT t FROM TripEntity t
+            WHERE NOT EXISTS (SELECT r FROM TripReturnEntity r WHERE r.tripId = t.id)
+            ORDER BY t.startedAt ASC""")
+    List<TripEntity> findInProgress();
+
     @Modifying
     @Query("""
             UPDATE TripEntity t SET t.returnWarningAt = :issuedAt, t.returnWarningBattery = :battery

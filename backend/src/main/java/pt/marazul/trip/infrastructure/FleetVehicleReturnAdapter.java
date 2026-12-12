@@ -18,4 +18,9 @@ class FleetVehicleReturnAdapter implements VehicleReturnPort {
     public void parkAt(UUID vehicleId, String hubCode) {
         fleet.endTripAt(vehicleId, hubCode);
     }
+
+    @Override
+    public void endTripInPlace(UUID vehicleId) {
+        fleet.endTrip(vehicleId);
+    }
 }
