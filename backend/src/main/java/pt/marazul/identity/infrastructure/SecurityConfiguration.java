@@ -52,6 +52,8 @@ public class SecurityConfiguration {
 
     static final String[] GUEST_BOOKING_ENDPOINTS = {"/api/bookings", "/api/bookings/**"};
 
+    static final String[] COORDINATOR_TRIP_ENDPOINTS = {"/api/trips/in-progress", "/api/trips/*/forced-close"};
+
     static final String[] GUEST_TRIP_ENDPOINTS = {"/api/trips", "/api/trips/**"};
 
     static final String[] GUEST_CHARGES_ENDPOINTS = {"/api/charges", "/api/charges/**"};
@@ -84,6 +86,7 @@ public class SecurityConfiguration {
                         .requestMatchers(GUEST_BEARER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stays").hasRole("ADMINISTRATOR")
                         .requestMatchers(GUEST_BOOKING_ENDPOINTS).hasRole("GUEST")
+                        .requestMatchers(COORDINATOR_TRIP_ENDPOINTS).hasRole("COORDINATOR")
                         .requestMatchers(GUEST_TRIP_ENDPOINTS).hasRole("GUEST")
                         .requestMatchers(GUEST_CHARGES_ENDPOINTS).hasRole("GUEST")
                         .requestMatchers(GUEST_ENDPOINTS_UNTIL_GUEST_LOGIN).permitAll()
