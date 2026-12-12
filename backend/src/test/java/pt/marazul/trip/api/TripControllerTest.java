@@ -1,6 +1,7 @@
 package pt.marazul.trip.api;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,10 +22,13 @@ import pt.marazul.booking.domain.Vehicle;
 import pt.marazul.booking.infrastructure.ContractMinimumBatteryAdapter;
 import pt.marazul.booking.infrastructure.InMemoryReservationRepository;
 import pt.marazul.booking.infrastructure.InMemoryVehicleRepository;
+import pt.marazul.identity.api.IdentityController;
 import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.GuestSession;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
+import pt.marazul.identity.domain.StaffAccount;
+import pt.marazul.identity.domain.StaffRole;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.support.FixedContractFacade;
 import pt.marazul.trip.application.AutonomyPort;
@@ -564,5 +568,21 @@ class TripControllerTest {
         mvc.perform(get("/api/trips?mine")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/trips?mine").with(user("rui.sampaio").roles("COORDINATOR")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void invalidGuestBearerTokenWithStaffCookieReturns401OnHistoryInsteadOf403() throws Exception {
+        UUID adminId = UUID.randomUUID();
+        when(jwt.parse("staff-jwt"))
+                .thenReturn(Optional.of(new JwtService.Claims(adminId, "sofia@marazul.test", StaffRole.ADMINISTRATOR)));
+        when(staffAccounts.findActive(adminId))
+                .thenReturn(Optional.of(new StaffAccount(adminId, "sofia@marazul.test", "Sofia", "hash",
+                        StaffRole.ADMINISTRATOR, true)));
+        when(guestLogin.session("token-expirado")).thenReturn(Optional.empty());
+
+        Cookie staffCookie = new Cookie(IdentityController.AUTH_COOKIE, "staff-jwt");
+        mvc.perform(get("/api/trips?mine").cookie(staffCookie)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/trips?mine").cookie(staffCookie).header(AUTHORIZATION, "Bearer token-expirado"))
+                .andExpect(status().isUnauthorized());
     }
 }

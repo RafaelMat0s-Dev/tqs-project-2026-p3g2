@@ -31,11 +31,15 @@ public class GuestBearerAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authorization != null && authorization.startsWith(BEARER) && guestEndpoints.matches(request)) {
-            login.session(authorization.substring(BEARER.length()).strip()).ifPresent(session -> {
+            var session = login.session(authorization.substring(BEARER.length()).strip());
+            if (session.isPresent()) {
                 var authentication = new UsernamePasswordAuthenticationToken(
-                        session.guestId().toString(), null, List.of(new SimpleGrantedAuthority("ROLE_GUEST")));
+                        session.get().guestId().toString(), null, List.of(new SimpleGrantedAuthority("ROLE_GUEST")));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            });
+            } else {
+                // Um token Bearer de hóspede inválido/expirado não pode cair para o cookie de staff (daria 403 em vez de 401).
+                SecurityContextHolder.clearContext();
+            }
         }
         chain.doFilter(request, response);
     }

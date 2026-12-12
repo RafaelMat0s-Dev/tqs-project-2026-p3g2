@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { type GuestCharges, listMyCharges } from "../api/charges";
+import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
 import { listMyTrips, type Trip } from "../api/trips";
+import { clearSession } from "../auth/session";
 import { hubName } from "../data/hubs";
 import { formatDayMonth, formatTime } from "../time/lisbon";
 import { formatDuration } from "./TripReturnPanel";
@@ -40,6 +42,7 @@ function pendingOf(trip: Trip): number {
 }
 
 export function MyHistoryPage() {
+  const navigate = useNavigate();
   const [state, setState] = useState<HistoryState>({ kind: "loading" });
 
   useEffect(() => {
@@ -50,15 +53,21 @@ export function MyHistoryPage() {
           setState({ kind: "loaded", trips, charges });
         }
       })
-      .catch(() => {
-        if (active) {
-          setState({ kind: "failed" });
+      .catch((error: unknown) => {
+        if (!active) {
+          return;
         }
+        if (error instanceof ApiError && error.status === 401) {
+          clearSession();
+          void navigate("/login?sessao=terminou", { replace: true, state: { from: "/historico" } });
+          return;
+        }
+        setState({ kind: "failed" });
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [navigate]);
 
   return (
     <>
