@@ -46,7 +46,11 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       description: "Tarifário, caução, sobretaxa e prazos em vigor.",
       to: "/painel/contrato",
     },
-    { title: "Importar estadias", description: "Chega com a US-E1-02." },
+    {
+      title: "Importar estadias",
+      description: "Carregar o ficheiro JSON das estadias e dos ocupantes.",
+      to: "/admin/estadias",
+    },
     METRICS_SHORTCUT,
     INDICATORS_SHORTCUT,
     USAGE_RULES_SHORTCUT,
