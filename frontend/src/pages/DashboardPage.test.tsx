@@ -84,6 +84,7 @@ describe("DashboardPage", () => {
       "href",
       "/painel/bilhetes",
     );
+    expect(screen.getByRole("link", { name: "Viagens em curso" })).toHaveAttribute("href", "/painel/viagens");
   });
 
   it("diz quando nenhuma disponível está abaixo do mínimo", async () => {
