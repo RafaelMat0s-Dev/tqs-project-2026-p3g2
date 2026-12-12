@@ -91,6 +91,40 @@ Cada bilhete aberto pode ter um técnico. O técnico só vê os bilhetes que lhe
 | Não foi possível carregar os técnicos. | Falha ao ler a lista de técnicos. | Escolha «Tentar de novo». |
 | Não há técnicos ativos. Peça à administradora para criar a conta. | Não existe nenhuma conta de técnico ativa, por isso não há campo «Técnico». | Peça à administradora para criar a conta de um técnico (ver [Administradora](administradora.md)). |
 
+## Fecho forçado de uma viagem
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Operador | Atalho «Viagens em curso» do painel (`/painel/viagens`) | Sessão de staff com o papel «Operador» e uma viagem em curso |
+
+Origem: US-E8-03 · SCRUM-46.
+
+O fecho forçado encerra uma viagem que o hóspede abandonou, sem mexer na base de dados. O encargo é calculado até ao instante do fecho, com o tarifário da versão do contrato da reserva (regras BR9 a BR11), e é cobrado da caução como numa devolução normal. A viagem fica sem hub de devolução: a bicicleta continua registada no último hub conhecido até ser recolhida. Se a bicicleta tiver um bilhete de manutenção aberto, passa a «Em manutenção»; se não tiver, passa a «Disponível» (regra BR16). O mesmo acontece quando o hóspede devolve a bicicleta num hub. Só o operador pode fazer o fecho forçado: um hóspede ou um técnico recebe «Acesso negado» (erro 403). O hóspede vê no ecrã da viagem «A viagem foi encerrada pelo operador ao fim de …», com o encargo.
+
+### Passos
+
+1. No painel, escolha «Viagens em curso».
+2. Em «Viagens em curso (N)», veja as viagens sem devolução, da mais antiga para a mais recente. Cada cartão mostra a bicicleta, o hub de partida, a hora de início (hora de Lisboa) e há quanto tempo a viagem decorre, por exemplo «em curso há 10 h 00 min».
+3. No cartão da viagem abandonada, escolha «Fecho forçado». Aparece a pergunta «Encerrar a viagem da B-17? …», com os botões «Confirmar fecho forçado» e «Cancelar».
+4. Escolha «Confirmar fecho forçado». Aparece, por exemplo, «Viagem da B-17 encerrada. Encargo: 56,00 €.» e a viagem sai da lista. Para desistir, escolha «Cancelar».
+
+### Mensagens
+
+| Mensagem | O que significa | O que fazer |
+| :- | :- | :- |
+| Viagem da B-17 encerrada. Encargo: 56,00 €. | A viagem ficou encerrada e o encargo foi calculado até ao instante do fecho. | Se a bicicleta precisa de reparação, abra um bilhete (ver [Abrir um bilhete de manutenção](#abrir-um-bilhete-de-manutenção)). |
+| Esta viagem já tinha terminado. A lista foi atualizada. | O hóspede devolveu a bicicleta entretanto, ou a viagem já tinha sido encerrada (erro 409). | Nada a fazer; veja a lista atualizada. |
+| Não foi possível fazer o fecho forçado. Tente de novo. | Falha do servidor. A viagem continua em curso. | Tente outra vez daqui a pouco. |
+| Não há viagens em curso. | Nenhuma viagem está por devolver. | Nada a fazer. |
+| Não foi possível carregar as viagens em curso. | Falha ao ler a lista. | Escolha «Tentar de novo». |
+
+### Pela API (alternativa)
+
+| Pedido | Resposta |
+| :- | :- |
+| `GET /api/trips/in-progress` | 200 com as viagens em curso (`id`, `vehicleCode`, `originHubCode`, `startedAt`, `elapsedSeconds`) |
+| `POST /api/trips/{id}/forced-close` | 200 com o encargo (`hubCode` é `null`); 403 para quem não é operador; 404 se a viagem não existe; 409 com `rule` `TRIP_ALREADY_RETURNED` se a viagem já terminou |
+
 ## Ciclo de vida das bicicletas
 
 Na página «Gestão da frota» o operador regista bicicletas novas e muda o estado de cada uma: ativar, desativar ou abater. O técnico usa a mesma página; a administradora e a gestora do cliente não têm acesso.
