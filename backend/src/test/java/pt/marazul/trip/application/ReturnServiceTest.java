@@ -65,6 +65,7 @@ class ReturnServiceTest {
     private void nothingChanged() {
         assertThat(returns.saved).isEmpty();
         assertThat(vehicles.parked).isEmpty();
+        assertThat(vehicles.endedInPlace).isEmpty();
         assertThat(events.ended).isEmpty();
         assertThat(reservations.completed).isEmpty();
     }
@@ -252,6 +253,72 @@ class ReturnServiceTest {
         assertThat(vehicles.parked).hasSize(1);
     }
 
+    @Test
+    void ruiForceClosesATenHourTripAndTheChargeCountsUntilTheClose() {
+        TripReturn closed = serviceAt(Duration.ofMinutes(600)).forceClose(tripId);
+
+        assertThat(closed.forced()).isTrue();
+        assertThat(closed.hubCode()).isNull();
+        assertThat(closed.endedAt()).isEqualTo(STARTED.plus(Duration.ofMinutes(600)));
+        assertThat(closed.chargeCents()).isEqualTo(5600);
+        assertThat(returns.saved).containsExactly(closed);
+    }
+
+    @Test
+    void aForcedCloseEndsTheTripOfTheBikeWithoutParkingItAtAHub() {
+        serviceAt(Duration.ofMinutes(600)).forceClose(tripId);
+
+        assertThat(vehicles.endedInPlace).containsExactly(vehicleId);
+        assertThat(vehicles.parked).isEmpty();
+    }
+
+    @Test
+    void aForcedClosePublishesTheTripEndedEventSoTheDepositIsSettled() {
+        TripReturn closed = serviceAt(Duration.ofMinutes(600)).forceClose(tripId);
+
+        assertThat(events.ended).containsExactly(closed);
+        assertThat(reservations.completed).containsExactly(reservationId);
+    }
+
+    @Test
+    void aForcedCloseUsesTheContractVersionOfTheReservation() {
+        faresByVersion.put(2, new Fare(0, 7, FareFixtures.SURCHARGE_V1));
+        martaReservedUnderContractVersion(2);
+
+        TripReturn closed = serviceAt(Duration.ofMinutes(10)).forceClose(tripId);
+
+        assertThat(closed.chargeCents()).isEqualTo(70);
+        assertThat(closed.contractVersion()).isEqualTo(2);
+    }
+
+    @Test
+    void aTripAlreadyReturnedCannotBeForceClosed() {
+        ReturnService service = serviceAt(Duration.ofMinutes(30));
+        service.returnTrip(tripId, "marta", HOTEL);
+
+        assertThatThrownBy(() -> service.forceClose(tripId))
+                .isInstanceOfSatisfying(BusinessRuleConflict.class,
+                        conflict -> assertThat(conflict.rule()).isEqualTo(ReturnService.TRIP_ALREADY_RETURNED));
+        assertThat(returns.saved).hasSize(1);
+        assertThat(vehicles.endedInPlace).isEmpty();
+    }
+
+    @Test
+    void anUnknownTripCannotBeForceClosed() {
+        assertThatThrownBy(() -> serviceAt(Duration.ofMinutes(5)).forceClose(UUID.randomUUID()))
+                .isInstanceOf(ReturnTripNotFound.class);
+        nothingChanged();
+    }
+
+    @Test
+    void aForcedCloseOfATripWithoutItsReservationChangesNothing() {
+        reservations.reservations.clear();
+
+        assertThatThrownBy(() -> serviceAt(Duration.ofMinutes(5)).forceClose(tripId))
+                .isInstanceOf(IllegalStateException.class);
+        nothingChanged();
+    }
+
     static class FakeTrips implements ReturnableTripPort {
         final Map<UUID, ReturnableTrip> byId = new HashMap<>();
 
@@ -312,10 +379,16 @@ class ReturnServiceTest {
 
     static class FakeVehicles implements VehicleReturnPort {
         final List<Map.Entry<UUID, String>> parked = new ArrayList<>();
+        final List<UUID> endedInPlace = new ArrayList<>();
 
         @Override
         public void parkAt(UUID vehicleId, String hubCode) {
             parked.add(Map.entry(vehicleId, hubCode));
+        }
+
+        @Override
+        public void endTripInPlace(UUID vehicleId) {
+            endedInPlace.add(vehicleId);
         }
     }
 
