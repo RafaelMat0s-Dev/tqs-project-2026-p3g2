@@ -16,6 +16,11 @@ public final class TripFixtures {
                 HUB, VIEWPOINT, new BigDecimal("24.3"), null);
     }
 
+    public static Trip tripStartedAt(Instant startedAt) {
+        return new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "B-17", "marta", startedAt,
+                HUB, null, null, null);
+    }
+
     public static Trip withoutDestination(String vehicleCode, String guestId) {
         return new Trip(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), vehicleCode, guestId, STARTED_AT,
                 HUB, null, null, null);
