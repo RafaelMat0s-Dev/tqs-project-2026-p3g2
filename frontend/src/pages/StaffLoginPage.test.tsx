@@ -76,6 +76,17 @@ describe("StaffLoginPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" })).toBeInTheDocument();
   });
 
+  it("o hóspede tem a ligação para entrar com o código do check-in", async () => {
+    fakeApi({});
+    renderAt("/entrar");
+
+    expect(await screen.findByRole("link", { name: "Entre com o código do check-in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    expect(screen.queryByText(/chega em breve/)).not.toBeInTheDocument();
+  });
+
   it("sem sessão, o painel leva ao login e depois volta à página pedida", async () => {
     fakeApi({
       "POST /api/auth/login": () => Response.json(SOFIA),

@@ -43,7 +43,12 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Contas de staff" })).toHaveAttribute("href", "/painel/contas");
     expect(screen.getByRole("link", { name: "Contrato" })).toHaveAttribute("href", "/painel/contrato");
-    expect(shortcuts()[2]).toHaveTextContent("Importar estadiasChega com a US-E1-02.Em breve");
+    expect(screen.getByRole("link", { name: "Importar estadias" })).toHaveAttribute(
+      "href",
+      "/admin/estadias",
+    );
+    expect(shortcuts()[2]).toHaveTextContent("Carregar o ficheiro JSON das estadias e dos ocupantes.");
+    expect(screen.queryByText("Em breve")).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Frota por estado" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
   });
