@@ -2,6 +2,7 @@ package pt.marazul.trip.domain;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.marazul.shared.domain.BusinessRuleViolation;
@@ -53,6 +54,42 @@ class TripReturnTest {
     @ValueSource(strings = "   ")
     void aTripEndsAtAHub(String hubCode) {
         assertThatThrownBy(() -> TripReturn.of(TRIP, STARTED, hubCode, STARTED.plusSeconds(60), 1, CONTRACT_V1))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class,
+                        violation -> assertThat(violation.rule()).isEqualTo(TripReturn.RULE));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, 100",
+            "1800, 250",
+            "1801, 255",
+            "36000, 5600"
+    })
+    void aForcedCloseChargesUntilTheInstantOfTheClose(long seconds, long expectedCents) {
+        TripReturn closed = TripReturn.forcedClose(TRIP, STARTED, STARTED.plusSeconds(seconds), 1, CONTRACT_V1);
+
+        assertThat(closed.tripId()).isEqualTo(TRIP);
+        assertThat(closed.endedAt()).isEqualTo(STARTED.plusSeconds(seconds));
+        assertThat(closed.chargeCents()).isEqualTo(expectedCents);
+    }
+
+    @Test
+    void aForcedCloseHasNoReturnHub() {
+        TripReturn closed = TripReturn.forcedClose(TRIP, STARTED, STARTED.plus(Duration.ofHours(10)), 1, CONTRACT_V1);
+
+        assertThat(closed.hubCode()).isNull();
+        assertThat(closed.forced()).isTrue();
+    }
+
+    @Test
+    void aReturnAtAHubIsNotForced() {
+        assertThat(TripReturn.of(TRIP, STARTED, "hotel-alvina-mar", STARTED.plusSeconds(60), 1, CONTRACT_V1).forced())
+                .isFalse();
+    }
+
+    @Test
+    void aForcedCloseCannotEndBeforeTheTripStarted() {
+        assertThatThrownBy(() -> TripReturn.forcedClose(TRIP, STARTED, STARTED.minusSeconds(1), 1, CONTRACT_V1))
                 .isInstanceOfSatisfying(BusinessRuleViolation.class,
                         violation -> assertThat(violation.rule()).isEqualTo(TripReturn.RULE));
     }

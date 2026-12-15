@@ -68,6 +68,11 @@ const SHORTCUTS: Record<StaffRole, Shortcut[]> = {
       description: "Abrir bilhetes e ver os prazos dos que estão abertos.",
       to: "/painel/bilhetes",
     },
+    {
+      title: "Viagens em curso",
+      description: "Ver há quanto tempo decorre cada viagem e fazer o fecho forçado das abandonadas.",
+      to: "/painel/viagens",
+    },
     METRICS_SHORTCUT,
     INDICATORS_SHORTCUT,
   ],

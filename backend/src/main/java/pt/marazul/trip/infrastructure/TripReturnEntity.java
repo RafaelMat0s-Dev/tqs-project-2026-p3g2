@@ -17,7 +17,7 @@ public class TripReturnEntity {
     @Column(name = "trip_id")
     private UUID tripId;
 
-    @Column(name = "hub_code", nullable = false, updatable = false)
+    @Column(name = "hub_code", updatable = false)
     private String hubCode;
 
     @Column(name = "started_at", nullable = false, updatable = false)

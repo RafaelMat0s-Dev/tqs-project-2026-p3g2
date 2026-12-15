@@ -199,7 +199,10 @@ export function TripPage() {
         <p className="lead" role="status">
           A viagem terminou às {timeFormat.format(new Date(tripReturn.endedAt))}. Obrigado por usar a MarAzul.
         </p>
-        <TripSummary tripReturn={tripReturn} hubName={nameOf(tripReturn.hubCode)} />
+        <TripSummary
+          tripReturn={tripReturn}
+          hubName={tripReturn.hubCode === null ? null : nameOf(tripReturn.hubCode)}
+        />
       </div>
     );
   }

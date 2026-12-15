@@ -8,7 +8,7 @@ import type { Location } from "../src/api/locations.ts";
 import type { HubRoute } from "../src/api/route.ts";
 import type { StaffAccount, StaffRole } from "../src/api/staff.ts";
 import type { Technician, Ticket } from "../src/api/tickets.ts";
-import type { Trip } from "../src/api/trips.ts";
+import type { Trip, TripInProgress } from "../src/api/trips.ts";
 import type { AvailableVehicle } from "../src/api/vehicles.ts";
 import type { GuestSession } from "../src/auth/session.ts";
 
@@ -269,6 +269,17 @@ const MEUS_BILHETES: Ticket[] = [
   },
 ];
 
+const VIAGENS_EM_CURSO: TripInProgress[] = [
+  {
+    id: "t-1",
+    vehicleCode: "B-17",
+    originHubCode: "sao-bras",
+    destinationCode: null,
+    startedAt: "2026-11-20T08:00:00Z",
+    elapsedSeconds: 36_000,
+  },
+];
+
 const ALERTAS: Alert[] = [
   {
     id: "al-1",
@@ -299,6 +310,7 @@ const RESPOSTAS_GET: Record<string, unknown> = {
   "/api/guests/me/stay": ESTADIA,
   "/api/trips": [VIAGEM],
   "/api/trips/t-1": VIAGEM,
+  "/api/trips/in-progress": VIAGENS_EM_CURSO,
   "/api/charges": { charges: [], pendingCents: 0 },
   "/api/auth/guest/session": SESSAO_DO_HOSPEDE,
   "/api/tickets": BILHETES,

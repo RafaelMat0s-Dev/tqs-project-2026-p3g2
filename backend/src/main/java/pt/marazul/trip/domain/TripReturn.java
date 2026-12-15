@@ -14,9 +14,23 @@ public record TripReturn(UUID tripId, String hubCode, Instant startedAt, Instant
     public static TripReturn of(UUID tripId, Instant startedAt, String hubCode, Instant endedAt, int contractVersion,
                                 Fare fare) {
         require(hubCode != null && !hubCode.isBlank(), "A bicicleta tem de ser devolvida num hub.");
+        return ending(tripId, startedAt, hubCode, endedAt, contractVersion, fare);
+    }
+
+    public static TripReturn forcedClose(UUID tripId, Instant startedAt, Instant closedAt, int contractVersion,
+                                         Fare fare) {
+        return ending(tripId, startedAt, null, closedAt, contractVersion, fare);
+    }
+
+    private static TripReturn ending(UUID tripId, Instant startedAt, String hubCode, Instant endedAt,
+                                     int contractVersion, Fare fare) {
         require(!endedAt.isBefore(startedAt), "A viagem não pode terminar antes de começar.");
         return new TripReturn(tripId, hubCode, startedAt, endedAt, contractVersion,
                 fare.price(wholeSeconds(startedAt, endedAt)));
+    }
+
+    public boolean forced() {
+        return hubCode == null;
     }
 
     public Duration duration() {

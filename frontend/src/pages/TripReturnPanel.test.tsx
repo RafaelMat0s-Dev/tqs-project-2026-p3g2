@@ -275,6 +275,23 @@ describe("Devolver a bicicleta", () => {
     expect(charge).not.toHaveTextContent("foi recusada");
   });
 
+  it("uma viagem com fecho forçado diz que foi encerrada pelo operador e mostra o encargo até ao fecho", async () => {
+    stubRoutes({
+      [TRIP_ROUTE]: [
+        json({ ...TRIP_TO_MIRADOURO, tripReturn: { ...RETURN_AFTER_TEN_HOURS, hubCode: null } }),
+      ],
+      "GET /api/locations": [json(RETURN_LOCATIONS)],
+    });
+    renderTrip();
+    await tick();
+
+    const charge = screen.getByRole("heading", { level: 2, name: "Encargo da viagem" })
+      .parentElement as HTMLElement;
+    expect(charge).toHaveTextContent("A viagem foi encerrada pelo operador ao fim de");
+    expect(charge).not.toHaveTextContent("Devolveu a bicicleta");
+    expect(charge).toHaveTextContent("Total56,00 €");
+  });
+
   it("uma cobrança à parte recusada fica pendente e a devolução continua registada", async () => {
     const pending = {
       ...RETURN_AFTER_TEN_HOURS,

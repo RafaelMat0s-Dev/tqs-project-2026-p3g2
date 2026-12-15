@@ -45,11 +45,7 @@ public class ReturnService {
         ReturnableTripPort.ReturnableTrip trip = trips.lockForReturn(tripId)
                 .filter(found -> found.guestId().equals(guestId))
                 .orElseThrow(() -> new ReturnTripNotFound(tripId));
-        if (returns.existsFor(tripId)) {
-            throw new BusinessRuleConflict(TRIP_ALREADY_RETURNED, "Esta viagem já foi devolvida.");
-        }
-        ReservationSnapshot reservation = reservations.find(trip.reservationId())
-                .orElseThrow(() -> new IllegalStateException("A viagem " + tripId + " não tem reserva."));
+        ReservationSnapshot reservation = reservationOfTripInProgress(trip);
         ReturnHubPort.ReturnHub hub = hubs.lockForReturn(hubCode).orElseThrow(() -> new ReturnHubNotFound(hubCode));
         if (!hub.acceptsReturns() || hub.freeDocks() <= 0) {
             log.atInfo().addKeyValue("tripId", tripId).addKeyValue("hub", hubCode)
@@ -63,10 +59,39 @@ public class ReturnService {
                 fares.forContractVersion(contractVersion));
         returns.save(tripReturn);
         vehicles.parkAt(trip.vehicleId(), hub.code());
-        reservations.complete(reservation.id());
-        events.tripEnded(trip, reservation, tripReturn);
+        finish(trip, reservation, tripReturn);
         log.atInfo().addKeyValue("tripId", tripId).addKeyValue("hub", hub.code())
                 .addKeyValue("chargeCents", tripReturn.chargeCents()).log("Viagem terminada");
         return tripReturn;
+    }
+
+    /** US-E8-03: o coordenador fecha uma viagem abandonada; o encargo conta até ao instante do fecho. */
+    @Transactional
+    public TripReturn forceClose(UUID tripId) {
+        ReturnableTripPort.ReturnableTrip trip = trips.lockForReturn(tripId)
+                .orElseThrow(() -> new ReturnTripNotFound(tripId));
+        ReservationSnapshot reservation = reservationOfTripInProgress(trip);
+        int contractVersion = reservation.contractVersion();
+        TripReturn closed = TripReturn.forcedClose(trip.id(), trip.startedAt(), clock.instant(), contractVersion,
+                fares.forContractVersion(contractVersion));
+        returns.save(closed);
+        vehicles.endTripInPlace(trip.vehicleId());
+        finish(trip, reservation, closed);
+        log.atInfo().addKeyValue("tripId", tripId).addKeyValue("chargeCents", closed.chargeCents())
+                .log("Viagem fechada à força pelo coordenador");
+        return closed;
+    }
+
+    private ReservationSnapshot reservationOfTripInProgress(ReturnableTripPort.ReturnableTrip trip) {
+        if (returns.existsFor(trip.id())) {
+            throw new BusinessRuleConflict(TRIP_ALREADY_RETURNED, "Esta viagem já foi devolvida.");
+        }
+        return reservations.find(trip.reservationId())
+                .orElseThrow(() -> new IllegalStateException("A viagem " + trip.id() + " não tem reserva."));
+    }
+
+    private void finish(ReturnableTripPort.ReturnableTrip trip, ReservationSnapshot reservation, TripReturn tripReturn) {
+        reservations.complete(reservation.id());
+        events.tripEnded(trip, reservation, tripReturn);
     }
 }

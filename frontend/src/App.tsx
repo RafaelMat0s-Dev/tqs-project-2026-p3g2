@@ -26,6 +26,7 @@ import { StaffLoginPage } from "./pages/StaffLoginPage";
 import { MyTicketsPage } from "./pages/MyTicketsPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { TripPage } from "./pages/TripPage";
+import { TripsInProgressPage } from "./pages/TripsInProgressPage";
 import { UnlockPage } from "./pages/UnlockPage";
 import { UsageRulesPage } from "./pages/UsageRulesPage";
 import { RequireStaff } from "./session/RequireStaff";
@@ -159,6 +160,15 @@ export function App() {
               element={staffOnly(
                 () => (
                   <TicketsPage />
+                ),
+                ["COORDINATOR"],
+              )}
+            />
+            <Route
+              path="/painel/viagens"
+              element={staffOnly(
+                () => (
+                  <TripsInProgressPage />
                 ),
                 ["COORDINATOR"],
               )}

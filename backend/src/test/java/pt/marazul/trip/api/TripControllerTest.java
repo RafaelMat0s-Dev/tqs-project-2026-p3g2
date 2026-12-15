@@ -133,7 +133,17 @@ class TripControllerTest {
 
         @Bean
         VehicleReturnPort vehicleReturnPort() {
-            return (vehicleId, hubCode) -> { };
+            return new VehicleReturnPort() {
+                @Override
+                public void parkAt(UUID vehicleId, String hubCode) {
+                    // a frota não interessa a estes testes do controlador
+                }
+
+                @Override
+                public void endTripInPlace(UUID vehicleId) {
+                    // a frota não interessa a estes testes do controlador
+                }
+            };
         }
 
         @Bean
