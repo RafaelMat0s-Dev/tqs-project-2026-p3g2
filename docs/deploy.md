@@ -63,9 +63,11 @@ Estão em Settings → Environments → `production`, que só aceita a `main`. N
 | `MARAZUL_SECURITY_JWT_SECRET` | Sessões do staff |
 | `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL` | Email do primeiro administrador |
 | `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` | Password do primeiro administrador (mínimo 12 caracteres) |
+| `MQTT_BACKEND_PASSWORD` | Password do utilizador MQTT `backend` (só lê telemetria; mínimo 32 caracteres) |
+| `MQTT_SIMULATOR_PASSWORD` | Password do utilizador MQTT `simulator` (só publica telemetria; mínimo 32 caracteres; diferente da do backend) |
 | `GRAFANA_ADMIN_PASSWORD` | Password do utilizador `admin` do Grafana (mínimo 12 caracteres). Sem ela, o compose de produção não arranca, para o Grafana nunca ficar com `admin`/`admin` na VM |
 
-- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves tiver menos de 32 caracteres, ou se a password do admin ou a do Grafana tiver menos de 12. Mostra só o nome do Secret.
+- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves ou das duas passwords MQTT tiver menos de 32 caracteres, ou se a password do admin ou a do Grafana tiver menos de 12. Mostra só o nome do Secret.
 - **O `DB_PASSWORD`, a password do admin e a do Grafana só contam no primeiro arranque.** A base de dados guarda a password com que foi criada, a conta de admin só é criada se ainda não existir, e o Grafana guarda a sua no volume `grafana-data`. Para os mudar depois, muda-se o Secret e carrega-se em «Repor dados da demo».
 - Uma variável de ambiente nova no backend tem de entrar no `docker-compose.yml`, no `.env` que o `cd.yml` escreve e, se for segredo, nos Secrets do ambiente.
 

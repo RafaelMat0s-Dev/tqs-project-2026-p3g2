@@ -11,6 +11,7 @@ prod_config() {
     -f "$ROOT/docker-compose.yml" -f "$ROOT/docker-compose.prod.yml" config --format json
 }
 
+export MQTT_BACKEND_PASSWORD=check-mqtt-backend MQTT_SIMULATOR_PASSWORD=check-mqtt-simulator
 CONFIG="$(IMAGE_TAG=check GRAFANA_ADMIN_PASSWORD=check-grafana prod_config)"
 
 FAILURES="$(jq -r --arg registry "$REGISTRY" '
@@ -55,6 +56,19 @@ FAILURES="$(jq -r --arg registry "$REGISTRY" '
     | "backend: mem_limit must be set"
   ),
   (
+    select($name == "backend" and $svc.environment.MQTT_PASSWORD != "check-mqtt-backend")
+    | "backend: MQTT_PASSWORD must come from MQTT_BACKEND_PASSWORD"
+  ),
+  (
+    select($name == "simulator" and $svc.environment.MQTT_PASSWORD != "check-mqtt-simulator")
+    | "simulator: MQTT_PASSWORD must come from MQTT_SIMULATOR_PASSWORD"
+  ),
+  (
+    select($name == "mosquitto" and ($svc.environment.MQTT_BACKEND_PASSWORD != "check-mqtt-backend"
+      or $svc.environment.MQTT_SIMULATOR_PASSWORD != "check-mqtt-simulator"))
+    | "mosquitto: both MQTT passwords must come from the environment"
+  ),
+  (
     select($name == "grafana" and $svc.environment.GF_SECURITY_ADMIN_PASSWORD != "check-grafana")
     | "grafana: GF_SECURITY_ADMIN_PASSWORD must come from GRAFANA_ADMIN_PASSWORD"
   )
@@ -63,6 +77,11 @@ FAILURES="$(jq -r --arg registry "$REGISTRY" '
 add_failure() {
   FAILURES="${FAILURES:+$FAILURES$'\n'}$1"
 }
+
+if (unset MQTT_BACKEND_PASSWORD; IMAGE_TAG=check GRAFANA_ADMIN_PASSWORD=x prod_config > /dev/null 2>&1) \
+  || (unset MQTT_SIMULATOR_PASSWORD; IMAGE_TAG=check GRAFANA_ADMIN_PASSWORD=x prod_config > /dev/null 2>&1); then
+  add_failure "mosquitto: both MQTT passwords must be required (no default on the VM)"
+fi
 
 if IMAGE_TAG=check prod_config > /dev/null 2>&1; then
   add_failure "grafana: GRAFANA_ADMIN_PASSWORD must be required (no default admin password on the VM)"
@@ -76,8 +95,10 @@ for dir in $(jq -r --arg infra "$ROOT/infra/" '
     || add_failure "cd.yml: must copy infra/$dir to the VM (a service mounts it)"
 done
 
-grep -qE '^ *secrets=".*\bGRAFANA_ADMIN_PASSWORD\b' "$CD" \
-  || add_failure "cd.yml: must check GRAFANA_ADMIN_PASSWORD and write it to .env"
+for secret in GRAFANA_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD; do
+  grep -qE "^ *secrets=\".*\\b$secret\\b" "$CD" \
+    || add_failure "cd.yml: must check $secret and write it to .env"
+done
 
 grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$CD" \
   || add_failure "cd.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"

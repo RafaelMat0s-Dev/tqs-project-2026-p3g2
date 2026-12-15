@@ -88,3 +88,13 @@ marazul:
       - hub-4
       - hub-5
       - hub-6
+---
+# Perfil prod: as credenciais MQTT são obrigatórias (sem elas o arranque falha); dev e test ligam sem credenciais.
+spring:
+  config:
+    activate:
+      on-profile: prod
+marazul:
+  telemetry:
+    username: ${MQTT_USER}
+    password: ${MQTT_PASSWORD}
