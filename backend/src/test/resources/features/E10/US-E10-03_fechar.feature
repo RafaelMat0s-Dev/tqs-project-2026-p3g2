@@ -24,6 +24,7 @@ Funcionalidade: Fechar bilhete no terreno
       | 12h00 | no prazo      |
       | 12h01 | fora do prazo |
 
+  @TEST_SCRUM-464
   Cenário: Fechar o bilhete sem descrição é recusado
     Quando a Nídia fecha o bilhete da "B-17" às "10h15" com a descrição ""
     Então a resposta tem o estado 400

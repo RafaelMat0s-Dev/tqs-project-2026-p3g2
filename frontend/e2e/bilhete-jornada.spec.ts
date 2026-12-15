@@ -49,20 +49,38 @@ const OPENED = {
   assignee: null as { id: string; name: string } | null,
 };
 
+const HOTEL = {
+  code: "hotel-alvina-mar",
+  name: "Hotel Alvina Mar",
+  kind: "HUB",
+  latitude: 40.64,
+  longitude: -8.65,
+  docks: 10,
+  freeDocks: 4,
+  acceptsReturns: true,
+};
+
 /** Backend simulado partilhado pelo Rui e pela Nídia: o bilhete que o Rui abre e atribui é o que a Nídia vê. */
 async function fakeBackend(page: Page) {
-  const state = { session: RUI, ticket: null as typeof OPENED | null };
+  const state = {
+    session: RUI,
+    ticket: null as typeof OPENED | null,
+    closed: false,
+    resolution: null as string | null,
+  };
   await page.route("**/actuator/health", (route) => route.fulfill({ json: { status: "UP" } }));
   await page.route("**/api/auth/csrf", (route) =>
     route.fulfill({ json: { headerName: "X-XSRF-TOKEN", token: "csrf" } }),
   );
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: state.session }));
   await page.route("**/api/contract", (route) => route.fulfill({ json: CONTRACT }));
+  await page.route("**/api/alerts", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/locations", (route) => route.fulfill({ json: [HOTEL] }));
   await page.route("**/api/vehicles/low-battery-threshold", (route) =>
     route.fulfill({ json: { minimumBatteryPercentage: 25 } }),
   );
   await page.route("**/api/vehicles", (route) =>
-    route.fulfill({ json: [state.ticket ? { ...B17, status: "MAINTENANCE" } : B17] }),
+    route.fulfill({ json: [state.ticket && !state.closed ? { ...B17, status: "MAINTENANCE" } : B17] }),
   );
   await page.route("**/api/tickets/technicians", (route) =>
     route.fulfill({ json: [{ id: NIDIA.id, name: NIDIA.displayName }] }),
@@ -73,8 +91,18 @@ async function fakeBackend(page: Page) {
     state.ticket = { ...state.ticket!, assignee: { id: NIDIA.id, name: NIDIA.displayName } };
     return route.fulfill({ json: state.ticket });
   });
+  await page.route("**/api/tickets/*/close", (route) => {
+    const body = route.request().postDataJSON() as { resolution: string };
+    state.resolution = body.resolution;
+    state.closed = true;
+    return route.fulfill({
+      json: { ...state.ticket, state: "CLOSED", closedOnTime: true, resolution: body.resolution },
+    });
+  });
   await page.route("**/api/tickets/mine", (route) =>
-    route.fulfill({ json: state.ticket?.assignee?.id === state.session.id ? [state.ticket] : [] }),
+    route.fulfill({
+      json: state.ticket?.assignee?.id === state.session.id && !state.closed ? [state.ticket] : [],
+    }),
   );
   await page.route("**/api/tickets", (route) => {
     if (route.request().method() === "POST") {
@@ -103,6 +131,13 @@ async function ruiOpensTheB17Ticket(page: Page) {
   await page.getByRole("textbox", { name: "Descrição da avaria" }).fill("Travão traseiro não segura");
   await page.getByRole("button", { name: "Abrir bilhete" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Bilhete aberto para a B-17" })).toBeVisible();
+}
+
+async function ruiAssignsTheB17TicketToNidia(page: Page) {
+  const card = openTicketCard(page);
+  await card.getByLabel("Técnico", { exact: true }).selectOption({ label: "Nídia Tavares" });
+  await card.getByRole("button", { name: "Atribuir" }).click();
+  await expect(card.getByRole("status")).toHaveText("Bilhete da B-17 atribuído a Nídia Tavares.");
 }
 
 function openTicketCard(page: Page) {
@@ -154,7 +189,32 @@ test.describe("@US-E10-01 @US-E10-02 jornada do bilhete do Rui à Nídia", () =>
     await expectAccessible(page);
   });
 
-  // SCRUM-244, cenário 2: fechar o bilhete ainda não existe (nem endpoint nem botão). Ativar quando a história do
-  // E10 que fecha bilhetes entrar na main.
-  test.fixme("a Nídia fecha o bilhete e a B-17 volta a ficar disponível", async () => {});
+  test("a Nídia fecha o bilhete e a B-17 volta a ficar disponível", async ({ page }) => {
+    const backend = await fakeBackend(page);
+    await ruiOpensTheB17Ticket(page);
+    await ruiAssignsTheB17TicketToNidia(page);
+
+    backend.session = NIDIA;
+    await page.goto("/painel/meus-bilhetes");
+    const mine = page.getByRole("list", { name: "Bilhetes atribuídos" }).getByRole("listitem");
+    await expect(mine).toHaveCount(1);
+    await mine.getByRole("button", { name: "Fechar bilhete da B-17" }).click();
+    await mine.getByLabel("O que fez?").fill("Substituído o travão traseiro");
+    await expectAccessible(page);
+    await mine.getByRole("button", { name: "Confirmar fecho" }).click();
+
+    const closed = page.getByRole("status").filter({ hasText: "Bilhete da B-17 fechado" });
+    await expect(closed).toHaveText("Bilhete da B-17 fechado no prazo.");
+    expect(backend.resolution).toBe("Substituído o travão traseiro");
+    await expect(page.getByRole("heading", { name: "Bilhetes atribuídos (0)" })).toBeVisible();
+    await expect(page.getByText("Não tem bilhetes atribuídos.")).toBeVisible();
+    await expectAccessible(page);
+
+    await page.getByRole("link", { name: "Voltar ao painel" }).click();
+    await page.getByRole("link", { name: "Frota", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Painel da frota" })).toBeVisible();
+    const row = page.getByRole("row").filter({ hasText: "B-17" });
+    await expect(row.getByText("Disponível", { exact: true })).toBeVisible();
+    await expectAccessible(page);
+  });
 });
