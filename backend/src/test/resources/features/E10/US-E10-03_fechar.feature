@@ -11,7 +11,7 @@ Funcionalidade: Fechar bilhete no terreno
     E o Rui abriu um bilhete "crítico" para a "B-17" às "7h42"
     E o Rui atribui o bilhete da "B-17" à Nídia
 
-  @BR15
+  @BR15 @TEST_SCRUM-465
   Esquema do Cenário: A Nídia fecha às <hora> um bilhete com prazo às 12h00
     Quando a Nídia fecha o bilhete da "B-17" às "<hora>" com a descrição "substituído o travão traseiro"
     Então a resposta tem o estado 200
@@ -24,6 +24,7 @@ Funcionalidade: Fechar bilhete no terreno
       | 12h00 | no prazo      |
       | 12h01 | fora do prazo |
 
+  @TEST_SCRUM-464
   Cenário: Fechar o bilhete sem descrição é recusado
     Quando a Nídia fecha o bilhete da "B-17" às "10h15" com a descrição ""
     Então a resposta tem o estado 400
