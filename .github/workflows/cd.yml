@@ -126,6 +126,7 @@ jobs:
           [ "$failed" -eq 0 ] || exit 1
 
           if [ "$EVENT" = "workflow_run" ]; then
+            scripts/snapshot-config.sh
             mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
             cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
             for dir in mosquitto prometheus grafana; do

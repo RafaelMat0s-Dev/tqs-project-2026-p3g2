@@ -21,8 +21,9 @@ CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
    1. valida os Secrets e escreve /opt/marazul/.env
    2. scripts/deploy.sh <sha>: docker compose up com a configuração de produção
    3. scripts/smoke.sh: página inicial, readiness, /v3/api-docs, telemetria da B-01
-   4. se falhar → volta à versão anterior e o job fica vermelho
+   4. se falhar → volta às imagens **e à configuração** da versão anterior e o job fica vermelho
    5. se correr bem → guarda o SHA em /opt/marazul/deployed-sha e apaga as imagens antigas
+   (antes do passo 1 substituir os ficheiros, `scripts/snapshot-config.sh` guarda a configuração instalada em /opt/marazul/previous)
 ```
 
 | Ficheiro | Papel |
@@ -30,6 +31,8 @@ CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
 | [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) | O workflow: corre quando o CI termina verde num push para a `main` e esse commit ainda é o topo da `main`; à mão, reinstala a versão que está na VM |
 | [`docker-compose.prod.yml`](../docker-compose.prod.yml) | Sobrepõe-se ao `docker-compose.yml`: imagens do GHCR, só a porta 80, `restart`, logs e memória limitados |
 | [`scripts/deploy.sh`](../scripts/deploy.sh) | `deploy.sh <sha|--current> [--reset]`: instala uma versão (ou volta a instalar a atual), corre o teste de fumo e faz rollback se falhar |
+| [`scripts/snapshot-config.sh`](../scripts/snapshot-config.sh) | Antes de cada deploy, copia para `/opt/marazul/previous` os ficheiros Compose, `infra/` e o `.env` instalados; o `deploy.sh` repõe-os num rollback |
+| [`scripts/deploy.test.sh`](../scripts/deploy.test.sh) | Testa, com um `docker` falso e no CI, o deploy bem-sucedido, o falhado com rollback |
 | [`scripts/smoke.sh`](../scripts/smoke.sh) | Teste de fumo através do nginx; também corre no CI de cada PR |
 | [`scripts/check-prod-compose.sh`](../scripts/check-prod-compose.sh) | Falha o CI se a configuração de produção abrir outra porta ou perder o `restart`, os limites ou as variáveis da VM |
 
@@ -131,7 +134,8 @@ Para testar o `deploy.sh` no próprio computador, usar uma pasta temporária com
    - «a versão que falhou é a que estava instalada; sem rollback»: aconteceu ao repor os dados ou ao reinstalar a versão atual. Ver os logs e, se for preciso, fazer um merge com a correção;
    - «rollback falhou»: ver os logs na VM (secção 6).
 2. Se o passo «Check secrets and write .env» falhar, o erro diz o nome do Secret. A VM não foi tocada.
-3. **O rollback não desfaz migrações da base de dados.** Uma migração nova tem de deixar a versão anterior funcionar: acrescentar colunas e tabelas sim; apagar ou mudar o nome de colunas, não de uma vez. Nunca alterar uma migração que já está na `main`. Se uma migração partir os dados, «Repor dados da demo».
+3. **O rollback repõe também os ficheiros Compose, o `infra/` e o `.env` da versão anterior** (a cópia está em `/opt/marazul/previous`, só legível pelo utilizador do runner, e nunca é artefacto), porque as imagens antigas não percebem a configuração nova (por exemplo, as credenciais MQTT). Os volumes e os dados não são tocados. Os `scripts/` não se repõem: são o próprio deploy. Se não houver cópia, o rollback não é tentado («rollback falhou»).
+4. **O rollback não desfaz migrações da base de dados.** Uma migração nova tem de deixar a versão anterior funcionar: acrescentar colunas e tabelas sim; apagar ou mudar o nome de colunas, não de uma vez. Nunca alterar uma migração que já está na `main`. Se uma migração partir os dados, «Repor dados da demo».
 
 ## 8. Disco e memória
 

@@ -100,6 +100,9 @@ for secret in GRAFANA_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWO
     || add_failure "cd.yml: must check $secret and write it to .env"
 done
 
+grep -qF 'scripts/snapshot-config.sh' "$CD" \
+  || add_failure "cd.yml: must save the installed configuration before replacing it (rollback restores it)"
+
 grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$CD" \
   || add_failure "cd.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"
 

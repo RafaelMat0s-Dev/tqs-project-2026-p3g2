@@ -137,6 +137,8 @@ jobs:
         run: docker compose config --quiet
       - name: Check production compose
         run: scripts/check-prod-compose.sh
+      - name: Deploy rollback and CD secret checks
+        run: scripts/deploy.test.sh
       - name: Prometheus alert rules (promtool)
         run: ./scripts/test-alerts.sh
       - name: docker compose up (the whole application with one command)

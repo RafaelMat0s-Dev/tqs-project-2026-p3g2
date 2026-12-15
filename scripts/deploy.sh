@@ -39,6 +39,18 @@ compose() {
     -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/docker-compose.prod.yml" "$@"
 }
 
+# Repõe a configuração que acompanhava a versão anterior (as imagens antigas não percebem a nova)
+restore_config() {
+  local saved="$DEPLOY_DIR/previous"
+  [ -f "$saved/docker-compose.yml" ] || return 1
+  for item in docker-compose.yml docker-compose.prod.yml infra .env; do
+    rm -rf "${DEPLOY_DIR:?}/$item"
+    if [ -e "$saved/$item" ]; then
+      cp -a "$saved/$item" "$DEPLOY_DIR/"
+    fi
+  done
+}
+
 start() {
   compose "$1" up -d --no-build --wait --wait-timeout 300 && "$SCRIPTS/smoke.sh" "$SMOKE_URL"
 }
@@ -73,6 +85,8 @@ if [ -z "$PREVIOUS" ]; then
   echo "deploy: sem versão anterior para rollback" >&2
 elif [ "$PREVIOUS" = "$TAG" ]; then
   echo "deploy: a versão que falhou é a que estava instalada; sem rollback" >&2
+elif ! restore_config; then
+  echo "deploy: sem configuração anterior guardada; rollback falhou" >&2
 elif start "$PREVIOUS"; then
   echo "deploy: rollback para $PREVIOUS" >&2
 else
