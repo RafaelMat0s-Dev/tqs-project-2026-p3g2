@@ -51,6 +51,19 @@ verificar "rollback arrancou v1 com a configuração antiga" "$(tail -1 "$TMP/up
 verificar ".env restaurado sem as passwords MQTT" "$(grep -c MQTT "$DEPLOY_DIR/.env")" 0
 verificar "cópia dos segredos só para o dono" "$(stat -c %a "$DEPLOY_DIR/previous" "$DEPLOY_DIR/previous/.env" | tr '\n' ' ')" "700 600 "
 
+# CD falhado depois de substituir a configuração e antes do deploy.sh: o snapshot não pode ser sobrescrito
+instalar_config newer
+instalar_config newest
+verificar "snapshot continua a ser a configuração instalada" "$(cat "$DEPLOY_DIR/previous/docker-compose.yml") $(cat "$DEPLOY_DIR/previous/sha")" "compose-old v1"
+FAIL_TAG=v3 "$TMP/scripts/deploy.sh" v3 > /dev/null 2>&1
+verificar "rollback depois de um CD falhado repõe a configuração da versão instalada" "$(tail -1 "$TMP/ups.log")" "v1 compose-old broker-old 0"
+
+# restore_config propaga falhas de cópia: não arranca a versão anterior com configuração parcial
+chmod 000 "$DEPLOY_DIR/previous/infra"
+FAIL_TAG=v3b "$TMP/scripts/deploy.sh" v3b > /dev/null 2>&1
+chmod 700 "$DEPLOY_DIR/previous/infra"
+verificar "cópia falhada no rollback não arranca a versão anterior" "$(tail -1 "$TMP/ups.log" | cut -d' ' -f1)" v3b
+
 rm -rf "$DEPLOY_DIR/previous"
 FAIL_TAG=v3 "$TMP/scripts/deploy.sh" v3 > /dev/null 2>&1
 verificar "sem cópia da configuração não há rollback às cegas" "$(tail -1 "$TMP/ups.log" | cut -d' ' -f1)" v3
