@@ -123,6 +123,15 @@ Os scripts de carga em `perf/` falham (código de saída 99) quando um limiar é
 
 O pipeline (`.github/workflows/ci.yml`) corre em cada push e PR: `backend`, `frontend`, `simulator`, `dependencias`, `compose` (sobe a aplicação com `docker compose up` e faz um teste de fumo) e `quality-gate` (SonarQube em contentor, bloqueia o merge se o gate falhar). Os workflows `E2E` e `Performance` correm à noite ou a pedido.
 
+### Quality gate do SonarQube
+
+O SonarQube é local, por decisão da equipa: não há instância pública nem badge do Sonar. O quality gate «MarAzul» corre de duas formas:
+
+- **No CI:** o job `quality-gate` sobe um SonarQube em contentor, analisa o backend e o frontend e falha se o gate falhar. É um check obrigatório do ruleset do `main`, por isso um PR com o gate vermelho não faz merge. Para ver o resultado, abrir o PR, ir ao check `quality-gate` e ler o resumo do passo «Quality gate report» (estado do gate e condições por projeto, `marazul-backend` e `marazul-frontend`). O servidor do CI desaparece no fim do job; o que fica é esse resumo.
+- **Localmente:** `docker compose --profile quality up` e `./scripts/quality.sh`; o painel fica em http://localhost:9000.
+
+O estado do gate no `main` vê-se no badge do CI acima, porque o `quality-gate` faz parte do workflow `ci.yml`: se o gate falhar, o workflow fica vermelho. Não há um badge só do gate, porque o GitHub só gera badges por workflow e o resultado seria o mesmo.
+
 As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instruções para agentes de IA em [AGENTS.md](AGENTS.md).
 
 ## Ligações
