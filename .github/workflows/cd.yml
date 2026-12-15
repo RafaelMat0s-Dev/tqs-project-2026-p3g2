@@ -50,7 +50,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Uma só build, carregada no daemon local: a imagem analisada é a que se publica.
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.service }}
@@ -60,7 +59,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
       - name: Trivy (imagem ${{ matrix.service }}; falha com HIGH ou CRITICAL com correção)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
           scanners: vuln

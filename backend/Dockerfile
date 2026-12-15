@@ -6,7 +6,6 @@ COPY src ./src
 RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre
-# Trivy: glibc corrigida (CVE-2026-136270) ainda não está na imagem base; upgrade só destes pacotes.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra locales \
     && rm -rf /var/lib/apt/lists/*
