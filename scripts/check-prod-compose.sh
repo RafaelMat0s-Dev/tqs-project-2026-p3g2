@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/"
 
 CD="$ROOT/.github/workflows/cd.yml"
+STAGING="$ROOT/.github/workflows/staging.yml"
 
 prod_config() {
   docker compose --env-file /dev/null --project-directory "$ROOT" \
@@ -12,7 +13,15 @@ prod_config() {
 }
 
 export MQTT_BACKEND_PASSWORD=check-mqtt-backend MQTT_SIMULATOR_PASSWORD=check-mqtt-simulator
+
+staging_config() {
+  docker compose --env-file /dev/null --project-directory "$ROOT" \
+    -f "$ROOT/docker-compose.yml" -f "$ROOT/docker-compose.prod.yml" -f "$ROOT/docker-compose.staging.yml" \
+    config --format json
+}
+
 CONFIG="$(IMAGE_TAG=check GRAFANA_ADMIN_PASSWORD=check-grafana prod_config)"
+STAGING_CONFIG="$(IMAGE_TAG=check GRAFANA_ADMIN_PASSWORD=check-grafana staging_config)"
 
 FAILURES="$(jq -r --arg registry "$REGISTRY" '
   .services | to_entries[] | .key as $name | .value as $svc |
@@ -71,8 +80,33 @@ FAILURES="$(jq -r --arg registry "$REGISTRY" '
   (
     select($name == "grafana" and $svc.environment.GF_SECURITY_ADMIN_PASSWORD != "check-grafana")
     | "grafana: GF_SECURITY_ADMIN_PASSWORD must come from GRAFANA_ADMIN_PASSWORD"
+  ),
+  (
+    select($name == "prometheus" and (($svc.command // []) | index("--web.enable-remote-write-receiver") == null))
+    | "prometheus: must accept remote write (the k6 probe sends its metrics there)"
+  ),
+  (
+    select($name == "k6-probe" and ($svc.environment.K6_PROMETHEUS_RW_SERVER_URL != "http://prometheus:9090/api/v1/write"))
+    | "k6-probe: must send its metrics to http://prometheus:9090/api/v1/write"
   )
 ' <<< "$CONFIG")"
+
+if ! jq -e '.services["k6-probe"]' <<< "$CONFIG" > /dev/null; then
+  FAILURES="${FAILURES:+$FAILURES$'\n'}k6-probe: production must run the continuous k6 probe"
+fi
+
+STAGING_FAILURES="$(jq -r '
+  .services | to_entries[] | .key as $name | .value as $svc |
+  (
+    select($name | IN("prometheus", "grafana", "k6-probe"))
+    | "staging: \($name) must not run in staging (production only)"
+  ),
+  (
+    ($svc.ports // [])[] | select(($name != "frontend") or (.published != "8081") or (.target != 80))
+    | "staging: only the frontend may publish a port, and only 8081:80 (found \($name) \(.published):\(.target))"
+  )
+' <<< "$STAGING_CONFIG")"
+FAILURES="${FAILURES:+$FAILURES${STAGING_FAILURES:+$'\n'}}$STAGING_FAILURES"
 
 add_failure() {
   FAILURES="${FAILURES:+$FAILURES$'\n'}$1"
@@ -95,19 +129,29 @@ for dir in $(jq -r --arg infra "$ROOT/infra/" '
     || add_failure "cd.yml: must copy infra/$dir to the VM (a service mounts it)"
 done
 
-for secret in GRAFANA_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD; do
-  grep -qE "^ *secrets=\".*\\b$secret\\b" "$CD" \
-    || add_failure "cd.yml: must check $secret and write it to .env"
+for workflow in "$CD" "$STAGING"; do
+  for secret in MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD; do
+    grep -qE "^ *secrets=\".*\\b$secret\\b" "$workflow" \
+      || add_failure "$(basename "$workflow"): must check $secret and write it to .env"
+  done
+  grep -qF 'scripts/snapshot-config.sh' "$workflow" \
+    || add_failure "$(basename "$workflow"): must save the installed configuration before replacing it (rollback restores it)"
 done
 
-grep -qF 'scripts/snapshot-config.sh' "$CD" \
-  || add_failure "cd.yml: must save the installed configuration before replacing it (rollback restores it)"
+grep -qE '^ *secrets=".*\bGRAFANA_ADMIN_PASSWORD\b' "$CD" \
+  || add_failure "cd.yml: must check GRAFANA_ADMIN_PASSWORD and write it to .env"
 
-grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$CD" \
-  || add_failure "cd.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"
+grep -qF "cp perf/probe.js " "$CD" \
+  || add_failure "cd.yml: must copy perf/probe.js to the VM (the k6 probe mounts it)"
+
+grep -qF "docker-compose.staging.yml" "$STAGING" \
+  || add_failure "staging.yml: must deploy with docker-compose.staging.yml"
+
+grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$STAGING" \
+  || add_failure "staging.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"
 
 if [ -n "$FAILURES" ]; then
   echo "$FAILURES" >&2
   exit 1
 fi
-echo "production compose: OK"
+echo "production and staging compose: OK"

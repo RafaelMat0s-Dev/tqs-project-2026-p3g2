@@ -7,6 +7,9 @@ usage() {
 }
 
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/marazul}"
+PROJECT="${PROJECT:-marazul}"
+OVERLAYS="${OVERLAYS:-docker-compose.prod.yml}"
+KEEP_FROM="${KEEP_FROM:-/opt/marazul/deployed-sha /opt/marazul/staging/deployed-sha}"
 SMOKE_URL="${SMOKE_URL:-http://localhost}"
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2"
@@ -35,8 +38,12 @@ done
 compose() {
   local tag="$1"
   shift
-  IMAGE_TAG="$tag" docker compose -p marazul --project-directory "$DEPLOY_DIR" \
-    -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/docker-compose.prod.yml" "$@"
+  local files=(-f "$DEPLOY_DIR/docker-compose.yml")
+  local overlay
+  for overlay in $OVERLAYS; do
+    files+=(-f "$DEPLOY_DIR/$overlay")
+  done
+  IMAGE_TAG="$tag" docker compose -p "$PROJECT" --project-directory "$DEPLOY_DIR" "${files[@]}" "$@"
 }
 
 restore_config() {
@@ -55,9 +62,11 @@ start() {
 }
 
 remove_old_images() {
+  local keep
+  keep="$(cat $KEEP_FROM 2> /dev/null | tr '\n' ' ' || true)"
   docker images --format '{{.Repository}}:{{.Tag}}' \
     | grep -E "^$REGISTRY/(backend|frontend|simulator):" \
-    | awk -F: -v tag="$TAG" '$NF != tag' \
+    | awk -F: -v keep=" $TAG $keep " 'index(keep, " " $NF " ") == 0' \
     | xargs -r docker rmi > /dev/null || true
 }
 

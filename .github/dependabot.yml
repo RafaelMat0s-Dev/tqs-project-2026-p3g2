@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
+    target-branch: dev
     schedule:
       interval: weekly
     groups:
@@ -9,6 +10,7 @@ updates:
         patterns: ["org.springframework.boot*"]
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: dev
     schedule:
       interval: weekly
     groups:
@@ -16,14 +18,17 @@ updates:
         dependency-type: development
   - package-ecosystem: npm
     directory: /simulator
+    target-branch: dev
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
   - package-ecosystem: docker
     directories: ["/backend", "/frontend", "/simulator"]
+    target-branch: dev
     schedule:
       interval: weekly
     ignore:

@@ -45,6 +45,24 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD em falta}
 
+  k6-probe:
+    <<: *production
+    image: grafana/k6:1.8.3
+    command: ["run", "--quiet", "--no-summary", "-o", "experimental-prometheus-rw", "--tag", "testid=probe", "/perf/probe.js"]
+    environment:
+      BASE_URL: http://frontend
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 5s
+      K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg,max"
+    volumes:
+      - ./perf/probe.js:/perf/probe.js:ro
+    mem_limit: 128m
+    depends_on:
+      frontend:
+        condition: service_healthy
+      prometheus:
+        condition: service_healthy
+
   frontend:
     <<: *production
     build: !reset null

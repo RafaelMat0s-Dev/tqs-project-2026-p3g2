@@ -24,8 +24,8 @@ env:
   REGISTRY: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2
 
 jobs:
-  publish:
-    name: publish
+  promote:
+    name: promote
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_run' &&
@@ -33,65 +33,81 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_sha == github.sha
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
+      actions: read
       contents: read
       packages: write
-    strategy:
-      matrix:
-        service: [backend, frontend, simulator]
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.SHA }}
+      - name: Find the dev commit that passed staging
+        id: release
+        run: |
+          dev_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq '[.[] | select(.base.ref == "main" and .head.ref == "dev" and .merged_at != null)][0].head.sha // empty')"
+          if [ -z "$dev_sha" ]; then
+            parent="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq '.parents[0].sha')"
+            if ! gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/staging.yml?ref=$parent" --silent 2> /dev/null; then
+              echo "::notice title=Produção::Este commit introduz o staging; as imagens são construídas a partir da main uma última vez."
+              echo "mode=build" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error title=Produção::$SHA não veio de um PR dev → main; só o que passou no staging vai para produção."
+            exit 1
+          fi
+          run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging.yml/runs?head_sha=$dev_sha&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty')"
+          k6=""
+          if [ -n "$run" ]; then
+            k6="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select(.name == "k6-staging") | .conclusion')"
+          fi
+          if [ "$k6" != "success" ]; then
+            echo "::error title=Produção::O dev ${dev_sha:0:7} não passou no k6 do staging; não há deploy."
+            exit 1
+          fi
+          echo "mode=promote" >> "$GITHUB_OUTPUT"
+          echo "dev_sha=$dev_sha" >> "$GITHUB_OUTPUT"
+          echo "Promoting staging images ${dev_sha:0:7} (staging run $run) as ${SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      - uses: actions/checkout@v7
+        if: steps.release.outputs.mode == 'build'
         with:
-          context: ${{ matrix.service }}
-          load: true
-          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
-      - name: Trivy (imagem ${{ matrix.service }}; falha com HIGH ou CRITICAL com correção)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-          output: trivy-${{ matrix.service }}.txt
-      - name: Relatório do Trivy
-        if: always()
-        run: cat trivy-${{ matrix.service }}.txt || true
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: trivy-${{ matrix.service }}
-          path: trivy-${{ matrix.service }}.txt
-          if-no-files-found: warn
-      - name: Publicar a imagem analisada
+          ref: ${{ env.SHA }}
+      - name: Build the images (only for the commit that introduces staging)
+        if: steps.release.outputs.mode == 'build'
+        env:
+          SOURCE: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
         run: |
-          image=${{ env.REGISTRY }}/${{ matrix.service }}
-          docker tag "$image:$SHA" "$image:latest"
-          docker push "$image:$SHA"
-          docker push "$image:latest"
+          for service in backend frontend simulator; do
+            docker buildx build --push --label "$SOURCE" \
+              -t "$REGISTRY/$service:$SHA" -t "$REGISTRY/$service:latest" "$service"
+          done
+      - name: Tag the tested images for production (no rebuild)
+        if: steps.release.outputs.mode == 'promote'
+        env:
+          DEV_SHA: ${{ steps.release.outputs.dev_sha }}
+        run: |
+          for service in backend frontend simulator; do
+            docker buildx imagetools create \
+              -t "$REGISTRY/$service:$SHA" -t "$REGISTRY/$service:latest" \
+              "$REGISTRY/$service:$DEV_SHA"
+          done
 
   deploy:
     name: deploy
-    needs: publish
+    needs: promote
     if: >-
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
-      (needs.publish.result == 'success' ||
-       (github.event_name == 'workflow_dispatch' && needs.publish.result == 'skipped'))
+      (needs.promote.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && needs.promote.result == 'skipped'))
     runs-on: [self-hosted, marazul-vm]
     timeout-minutes: 30
     environment:
@@ -155,7 +171,9 @@ jobs:
           if [ "$EVENT" = "workflow_run" ]; then
             scripts/snapshot-config.sh
             mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
+            mkdir -p "$DEPLOY_DIR/perf"
             cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
+            cp perf/probe.js "$DEPLOY_DIR/perf/"
             for dir in mosquitto prometheus grafana; do
               rm -rf "$DEPLOY_DIR/infra/$dir"
             done

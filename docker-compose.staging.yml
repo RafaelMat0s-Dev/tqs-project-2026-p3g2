@@ -1,0 +1,16 @@
+services:
+  backend:
+    mem_limit: 768m
+
+  prometheus:
+    profiles: [production]
+
+  grafana:
+    profiles: [production]
+
+  k6-probe:
+    profiles: [production]
+
+  frontend:
+    ports: !override
+      - "${STAGING_WEB_PORT:-8081}:80"

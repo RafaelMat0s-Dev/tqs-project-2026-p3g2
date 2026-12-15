@@ -7,8 +7,9 @@
   - Inside each module: `api` (REST, DTOs, public facade), `application` (use cases, outbound ports), `domain` (plain Java), `infrastructure` (JPA, external adapters).
 - `frontend/`: React 19 and TypeScript web UI (Vite), served by nginx, which proxies `/api` to the backend.
 - `simulator/`: standalone fleet telemetry simulator (MQTT through Mosquitto).
-- `perf/`: k6 load tests with SLO thresholds. `infra/`: Mosquitto and SonarQube configuration.
-- `docker-compose.yml`: the whole application with `docker compose up`; SonarQube with `--profile quality`.
+- `perf/`: k6 load tests with SLO thresholds (quality gate in staging) and `probe.js` (continuous probe in production). `infra/`: Mosquitto, Prometheus, Grafana and SonarQube configuration.
+- `docker-compose.yml`: the whole application with `docker compose up`; SonarQube with `--profile quality`. `docker-compose.prod.yml` and `docker-compose.staging.yml` are the VM overlays.
+- Branches: story PRs go to `dev` (staging, k6 quality gate); `main` (production) only takes release PRs from `dev` after `k6-staging` passed. See `docs/deploy.md`.
 
 ## Development rules
 
@@ -35,7 +36,7 @@
 
 ## Definition of done
 
-- The pull request is approved by two other team members and merged into `main` using squash merge.
+- The pull request is approved and merged into `dev` using squash merge; releases go from `dev` to `main` with a merge commit after the k6 gate in staging passed.
 - New business logic has unit tests covering rule boundaries. Integration tests are included when changes affect the database, adapters, or endpoints, including relevant 403, 409, and 422 responses.
 - Acceptance scenarios run in CI without `@wip` and pass.
 - The CI pipeline is green, including the SonarQube quality gate and dependency checks.

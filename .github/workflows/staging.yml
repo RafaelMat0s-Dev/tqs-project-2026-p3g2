@@ -1,0 +1,189 @@
+name: Staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [dev]
+
+concurrency:
+  group: ${{ (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') && 'deploy-staging' || format('staging-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha }}
+  REGISTRY: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2
+  DEPLOY_DIR: /opt/marazul/staging
+  STAGING_URL: http://localhost:8081
+
+jobs:
+  publish:
+    name: publish
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend, simulator]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
+            ${{ env.REGISTRY }}/${{ matrix.service }}:staging
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy-staging:
+    name: deploy-staging
+    needs: publish
+    runs-on: [self-hosted, marazul-vm]
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: http://deti-tqs-14.ua.pt:8081
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - name: Check secrets and write .env
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          CODE_PEPPER: ${{ secrets.CODE_PEPPER }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MARAZUL_SECURITY_JWT_SECRET: ${{ secrets.MARAZUL_SECURITY_JWT_SECRET }}
+          MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL }}
+          MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD }}
+        run: |
+          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD"
+          failed=0
+          for name in $secrets; do
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "::error::Secret $name is empty in the staging environment"
+              failed=1
+            elif [[ "$value" == *"'"* || "$value" == *$'\n'* ]]; then
+              echo "::error::Secret $name has a single quote or a line break"
+              failed=1
+            fi
+          done
+          for name in CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET; do
+            value="${!name}"
+            if [ "${#value}" -lt 32 ]; then
+              echo "::error::Secret $name must have at least 32 characters"
+              failed=1
+            fi
+          done
+          [ "$failed" -eq 0 ] || exit 1
+
+          mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
+          cp docker-compose.yml docker-compose.prod.yml docker-compose.staging.yml "$DEPLOY_DIR/"
+          rm -rf "$DEPLOY_DIR/infra/mosquitto"
+          cp -r infra/mosquitto "$DEPLOY_DIR/infra/"
+          cp scripts/smoke.sh scripts/deploy.sh "$DEPLOY_DIR/scripts/"
+
+          umask 077
+          {
+            for name in $secrets; do
+              printf "%s='%s'\n" "$name" "${!name}"
+            done
+            echo "GRAFANA_ADMIN_PASSWORD='not-used-in-staging'"
+            echo "SPRING_PROFILES_ACTIVE='prod,demo'"
+          } > "$DEPLOY_DIR/.env.new"
+          mv "$DEPLOY_DIR/.env.new" "$DEPLOY_DIR/.env"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy to staging (clean database every time)
+        env:
+          PROJECT: marazul-staging
+          OVERLAYS: docker-compose.prod.yml docker-compose.staging.yml
+          SMOKE_URL: ${{ env.STAGING_URL }}
+        run: scripts/deploy.sh "$SHA" --reset
+
+  k6-staging:
+    name: k6-staging
+    needs: deploy-staging
+    runs-on: [self-hosted, marazul-vm]
+    timeout-minutes: 30
+    env:
+      K6_IMAGE: grafana/k6:1.8.3
+      GUEST_CODES: ${{ secrets.K6_GUEST_CODES }}
+      DURATION: 2m
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - name: Performance quality gate (k6 thresholds)
+        run: |
+          mkdir -p k6-results
+          if docker network inspect marazul_default > /dev/null 2>&1; then
+            network=(--network marazul_default --add-host host.docker.internal:host-gateway)
+            base_url="http://host.docker.internal:8081"
+            output=(-o experimental-prometheus-rw)
+          else
+            network=(--network host)
+            base_url="$STAGING_URL"
+            output=()
+          fi
+          scripts="smoke"
+          if [ -n "$GUEST_CODES" ]; then
+            scripts="$scripts slo2-search slo1-bookings"
+          else
+            echo "::warning::K6_GUEST_CODES is empty: only the smoke test runs in staging"
+          fi
+          status=0
+          for script in $scripts; do
+            echo "::group::k6 $script"
+            docker run --rm "${network[@]}" \
+              -u "$(id -u):$(id -g)" \
+              -v "$PWD/perf:/perf:ro" -v "$PWD/k6-results:/results" \
+              -e BASE_URL="$base_url" -e DURATION="$DURATION" -e GUEST_CODES \
+              -e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write \
+              -e K6_PROMETHEUS_RW_TREND_STATS="p(95),p(99),avg,max" \
+              "$K6_IMAGE" run "${output[@]}" \
+              --tag testid="staging-${SHA:0:7}" --tag environment=staging --tag script="$script" \
+              --summary-export "/results/$script.json" "/perf/$script.js" || status=1
+            echo "::endgroup::"
+          done
+          {
+            echo "### k6 em staging (${SHA:0:7})"
+            echo "| Script | Pedidos | Falhas | p95 (ms) |"
+            echo "|---|---|---|---|"
+            for file in k6-results/*.json; do
+              jq -r --arg name "$(basename "$file" .json)" \
+                '"| \($name) | \(.metrics.http_reqs.count) | \(.metrics.http_req_failed.value * 100 | floor) % | \(.metrics.http_req_duration["p(95)"] | floor) |"' "$file"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: k6-staging
+          path: k6-results/
