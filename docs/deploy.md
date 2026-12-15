@@ -32,7 +32,7 @@ CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
 | [`docker-compose.prod.yml`](../docker-compose.prod.yml) | Sobrepõe-se ao `docker-compose.yml`: imagens do GHCR, só a porta 80, `restart`, logs e memória limitados |
 | [`scripts/deploy.sh`](../scripts/deploy.sh) | `deploy.sh <sha|--current> [--reset]`: instala uma versão (ou volta a instalar a atual), corre o teste de fumo e faz rollback se falhar |
 | [`scripts/snapshot-config.sh`](../scripts/snapshot-config.sh) | Antes de cada deploy, copia para `/opt/marazul/previous` os ficheiros Compose, `infra/` e o `.env` instalados; o `deploy.sh` repõe-os num rollback |
-| [`scripts/deploy.test.sh`](../scripts/deploy.test.sh) | Testa, com um `docker` falso e no CI, o deploy bem-sucedido, o falhado com rollback |
+| [`scripts/deploy.test.sh`](../scripts/deploy.test.sh) | Testa, com um `docker` falso e no CI, o deploy bem-sucedido, o falhado com rollback e a recusa de passwords MQTT iguais |
 | [`scripts/smoke.sh`](../scripts/smoke.sh) | Teste de fumo através do nginx; também corre no CI de cada PR |
 | [`scripts/check-prod-compose.sh`](../scripts/check-prod-compose.sh) | Falha o CI se a configuração de produção abrir outra porta ou perder o `restart`, os limites ou as variáveis da VM |
 
@@ -70,7 +70,7 @@ Estão em Settings → Environments → `production`, que só aceita a `main`. N
 | `MQTT_SIMULATOR_PASSWORD` | Password do utilizador MQTT `simulator` (só publica telemetria; mínimo 32 caracteres; diferente da do backend) |
 | `GRAFANA_ADMIN_PASSWORD` | Password do utilizador `admin` do Grafana (mínimo 12 caracteres). Sem ela, o compose de produção não arranca, para o Grafana nunca ficar com `admin`/`admin` na VM |
 
-- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves ou das duas passwords MQTT tiver menos de 32 caracteres, ou se a password do admin ou a do Grafana tiver menos de 12. Mostra só o nome do Secret.
+- Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves ou das duas passwords MQTT tiver menos de 32 caracteres, se as duas passwords MQTT forem iguais, ou se a password do admin ou a do Grafana tiver menos de 12. Mostra só o nome do Secret.
 - **O `DB_PASSWORD`, a password do admin e a do Grafana só contam no primeiro arranque.** A base de dados guarda a password com que foi criada, a conta de admin só é criada se ainda não existir, e o Grafana guarda a sua no volume `grafana-data`. Para os mudar depois, muda-se o Secret e carrega-se em «Repor dados da demo».
 - Uma variável de ambiente nova no backend tem de entrar no `docker-compose.yml`, no `.env` que o `cd.yml` escreve e, se for segredo, nos Secrets do ambiente.
 

@@ -55,4 +55,23 @@ rm -rf "$DEPLOY_DIR/previous"
 FAIL_TAG=v3 "$TMP/scripts/deploy.sh" v3 > /dev/null 2>&1
 verificar "sem cópia da configuração não há rollback às cegas" "$(tail -1 "$TMP/ups.log" | cut -d' ' -f1)" v3
 
-[ "$FALHAS" -eq 0 ]
+# O passo «Check secrets» do cd.yml recusa passwords MQTT iguais sem as mostrar
+python3 -c 'import sys, yaml
+steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["deploy"]["steps"]
+print(next(s["run"] for s in steps if s.get("name") == "Check secrets and write .env"))' "$AQUI/../.github/workflows/cd.yml" > "$TMP/secrets-step.sh"
+forte="abcdefghijklmnopqrstuvwxyz0123456789"
+passo() { # $1 = password do backend, $2 = do simulador
+  DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT_SECRET=$forte \
+    MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=$forte GRAFANA_ADMIN_PASSWORD=$forte \
+    MQTT_BACKEND_PASSWORD=$1 MQTT_SIMULATOR_PASSWORD=$2 EVENT=workflow_dispatch bash "$TMP/secrets-step.sh" 2>&1
+}
+rm -f "$DEPLOY_DIR/.env"
+saida="$(passo "$forte" "$forte")"
+verificar "passwords MQTT iguais são recusadas" "$?" 1
+verificar "o erro diz os nomes e não o valor" "$(grep -c "$forte" <<< "$saida")/$(grep -c 'MQTT_BACKEND_PASSWORD and MQTT_SIMULATOR_PASSWORD must be different' <<< "$saida")" "0/1"
+verificar "passwords MQTT iguais não escrevem o .env" "$([ -e "$DEPLOY_DIR/.env" ] && echo escrito || echo intacto)" intacto
+mkdir -p "$DEPLOY_DIR/scripts"; touch "$DEPLOY_DIR/scripts/deploy.sh"; chmod +x "$DEPLOY_DIR/scripts/deploy.sh"
+passo "${forte}1" "${forte}2" > /dev/null
+verificar "passwords MQTT diferentes passam" "$?" 0
+
+[ "$FALHAS" -eq 0 ] || { echo "$FALHAS falha(s)"; exit 1; }

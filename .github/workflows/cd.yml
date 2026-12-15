@@ -123,6 +123,10 @@ jobs:
               failed=1
             fi
           done
+          if [ -n "$MQTT_BACKEND_PASSWORD" ] && [ "$MQTT_BACKEND_PASSWORD" = "$MQTT_SIMULATOR_PASSWORD" ]; then
+            echo "::error::Secrets MQTT_BACKEND_PASSWORD and MQTT_SIMULATOR_PASSWORD must be different"
+            failed=1
+          fi
           [ "$failed" -eq 0 ] || exit 1
 
           if [ "$EVENT" = "workflow_run" ]; then
