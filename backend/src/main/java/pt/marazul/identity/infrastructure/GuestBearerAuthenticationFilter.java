@@ -20,10 +20,13 @@ public class GuestBearerAuthenticationFilter extends OncePerRequestFilter {
 
     private final GuestLoginService login;
     private final RequestMatcher guestEndpoints;
+    private final RequestMatcher guestOnlyEndpoints;
 
-    public GuestBearerAuthenticationFilter(GuestLoginService login, RequestMatcher guestEndpoints) {
+    public GuestBearerAuthenticationFilter(GuestLoginService login, RequestMatcher guestEndpoints,
+                                           RequestMatcher guestOnlyEndpoints) {
         this.login = login;
         this.guestEndpoints = guestEndpoints;
+        this.guestOnlyEndpoints = guestOnlyEndpoints;
     }
 
     @Override
@@ -31,11 +34,14 @@ public class GuestBearerAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authorization != null && authorization.startsWith(BEARER) && guestEndpoints.matches(request)) {
-            login.session(authorization.substring(BEARER.length()).strip()).ifPresent(session -> {
+            var session = login.session(authorization.substring(BEARER.length()).strip());
+            if (session.isPresent()) {
                 var authentication = new UsernamePasswordAuthenticationToken(
-                        session.guestId().toString(), null, List.of(new SimpleGrantedAuthority("ROLE_GUEST")));
+                        session.get().guestId().toString(), null, List.of(new SimpleGrantedAuthority("ROLE_GUEST")));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            });
+            } else if (guestOnlyEndpoints.matches(request)) {
+                SecurityContextHolder.clearContext();
+            }
         }
         chain.doFilter(request, response);
     }

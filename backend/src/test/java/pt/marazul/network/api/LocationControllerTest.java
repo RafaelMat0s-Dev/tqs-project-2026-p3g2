@@ -1,5 +1,6 @@
 package pt.marazul.network.api;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -9,13 +10,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pt.marazul.identity.api.IdentityController;
 import pt.marazul.identity.application.GuestLoginService;
 import pt.marazul.identity.application.JwtService;
 import pt.marazul.identity.application.StaffAccountService;
+import pt.marazul.identity.domain.StaffAccount;
+import pt.marazul.identity.domain.StaffRole;
 import pt.marazul.identity.infrastructure.SecurityConfiguration;
 import pt.marazul.network.application.InMemoryLocations;
 import pt.marazul.network.application.LocationRepository;
@@ -24,10 +29,13 @@ import pt.marazul.network.application.ParkedVehiclesPort;
 import pt.marazul.shared.api.ApiExceptionHandler;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,6 +66,9 @@ class LocationControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    JwtService jwt;
 
     @MockitoBean
     StaffAccountService staffAccounts;
@@ -260,5 +271,20 @@ class LocationControllerTest {
                         .with(csrf()).with(user("helena").roles("CLIENT_MANAGER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void staffCookieWithInvalidGuestBearerStillReadsLocations() throws Exception {
+        StaffAccount coordinator = new StaffAccount(UUID.randomUUID(), "rui@marazul.test", "Rui Sampaio", "hash",
+                StaffRole.COORDINATOR, true);
+        String staffJwt = jwt.issue(coordinator);
+        when(staffAccounts.findActive(coordinator.id())).thenReturn(Optional.of(coordinator));
+        when(guestLogin.session("token-expirado")).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/locations")
+                        .cookie(new Cookie(IdentityController.AUTH_COOKIE, staffJwt))
+                        .header(AUTHORIZATION, "Bearer token-expirado"))
+                .andExpect(status().isOk());
     }
 }

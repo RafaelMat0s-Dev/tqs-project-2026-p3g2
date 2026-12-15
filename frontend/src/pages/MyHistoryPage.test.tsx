@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearSession, saveSession } from "../auth/session";
+import { clearSession, readSession, saveSession } from "../auth/session";
 import { fakeApi, renderAt } from "../test/fakeApi";
 
 const MARTA = {
@@ -157,5 +157,29 @@ describe("MyHistoryPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível carregar o histórico. Tente novamente dentro de momentos.",
     );
+  });
+
+  it("401 limpa a sessão de hóspede e redireciona para o login", async () => {
+    fakeApi({
+      "GET /api/trips?mine": () => Response.json({ title: "Não autenticado" }, { status: 401 }),
+      "GET /api/charges": () => Response.json({ charges: [], pendingCents: 0 }),
+    });
+
+    renderAt("/historico");
+
+    expect(await screen.findByText("A sua sessão terminou. Entre novamente.")).toBeInTheDocument();
+    expect(readSession()).toBeNull();
+  });
+
+  it("401 em /api/charges também limpa a sessão e redireciona para o login", async () => {
+    fakeApi({
+      "GET /api/trips?mine": () => Response.json([]),
+      "GET /api/charges": () => Response.json({ title: "Não autenticado" }, { status: 401 }),
+    });
+
+    renderAt("/historico");
+
+    expect(await screen.findByText("A sua sessão terminou. Entre novamente.")).toBeInTheDocument();
+    expect(readSession()).toBeNull();
   });
 });
