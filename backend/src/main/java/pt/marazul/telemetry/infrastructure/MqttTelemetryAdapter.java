@@ -32,6 +32,8 @@ class MqttTelemetryAdapter implements TelemetrySource, SmartLifecycle {
     private final String brokerUrl;
     private final String topicFilter;
     private final String clientIdPrefix;
+    private final String username;
+    private final String password;
     private final TelemetryMessageParser parser;
 
     private volatile TelemetryListener listener;
@@ -40,10 +42,14 @@ class MqttTelemetryAdapter implements TelemetrySource, SmartLifecycle {
     MqttTelemetryAdapter(@Value("${marazul.telemetry.broker-url}") String brokerUrl,
                          @Value("${marazul.telemetry.topic-filter:marazul/vehicles/+/telemetry}") String topicFilter,
                          @Value("${marazul.telemetry.client-id:marazul-backend-}") String clientIdPrefix,
+                         @Value("${marazul.telemetry.username:}") String username,
+                         @Value("${marazul.telemetry.password:}") String password,
                          TelemetryMessageParser parser) {
         this.brokerUrl = brokerUrl;
         this.topicFilter = topicFilter;
         this.clientIdPrefix = clientIdPrefix;
+        this.username = username;
+        this.password = password;
         this.parser = parser;
     }
 
@@ -137,6 +143,10 @@ class MqttTelemetryAdapter implements TelemetrySource, SmartLifecycle {
             options.setCleanSession(true);
             options.setConnectionTimeout(5);
             options.setMqttVersion(MqttConnectOptions.MQTT_VERSION_3_1_1);
+            if (!username.isBlank()) {
+                options.setUserName(username);
+                options.setPassword(password.toCharArray());
+            }
             return client.connect(options, null, new IMqttActionListener() {
                 @Override
                 public void onSuccess(IMqttToken token) {

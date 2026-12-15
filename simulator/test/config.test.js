@@ -6,6 +6,8 @@ describe("readConfig", () => {
   it("uses the defaults for an empty environment", () => {
     assert.deepEqual(readConfig({}), {
       mqttUrl: "mqtt://localhost:1883",
+      mqttUsername: undefined,
+      mqttPassword: undefined,
       publishRate: 10,
       fleetSize: 60,
       port: 8090,
@@ -16,6 +18,8 @@ describe("readConfig", () => {
   it("converts valid values to numbers", () => {
     const config = readConfig({
       MQTT_URL: "mqtt://broker:1883",
+      MQTT_USER: "simulator",
+      MQTT_PASSWORD: "segredo",
       PUBLISH_RATE: "25",
       FLEET_SIZE: "12",
       PORT: "9000",
@@ -24,6 +28,8 @@ describe("readConfig", () => {
 
     assert.deepEqual(config, {
       mqttUrl: "mqtt://broker:1883",
+      mqttUsername: "simulator",
+      mqttPassword: "segredo",
       publishRate: 25,
       fleetSize: 12,
       port: 9000,

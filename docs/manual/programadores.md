@@ -83,6 +83,7 @@ O simulador publica leituras da frota no Mosquitto por MQTT. O detalhe completo 
 | Variável | Por omissão | Para que serve |
 | :- | :- | :- |
 | `MQTT_URL` | `mqtt://localhost:1883` (no Compose, `mqtt://mosquitto:1883`) | URL do broker MQTT |
+| `MQTT_USER`, `MQTT_PASSWORD` | vazios (no Compose, `simulator` e `MQTT_PASSWORD` do `.env`) | Credenciais MQTT; o Mosquitto recusa anónimos e a ACL (`infra/mosquitto/acl.conf`) só deixa o simulador publicar e o backend ler a telemetria |
 | `PUBLISH_RATE` | `10` | Leituras por segundo (número maior que 0) |
 | `FLEET_SIZE` | `60` | Número de bicicletas (`B-01`, `B-02`, ...) |
 | `PORT` | `8090` | Porta HTTP do simulador (no Compose, publicada em `SIMULATOR_PORT`, por omissão `8090`) |

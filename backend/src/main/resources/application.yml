@@ -76,6 +76,8 @@ marazul:
     feed-contact-email: ${GBFS_CONTACT_EMAIL:marazul-feed@example.org}
   telemetry:
     broker-url: ${MQTT_URL:tcp://localhost:1883}
+    username: ${MQTT_USER:}
+    password: ${MQTT_PASSWORD:}
   demo:
     enabled: false
     fleet-size: 60

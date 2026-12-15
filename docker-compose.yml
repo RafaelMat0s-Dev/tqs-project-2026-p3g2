@@ -22,14 +22,29 @@ services:
 
   mosquitto:
     image: eclipse-mosquitto:2
+    environment:
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-marazul}
+    # As palavras-passe vêm do ambiente: o ficheiro é gerado no arranque, nunca fica no repositório
+    command:
+      - sh
+      - -c
+      - |
+        rm -f /tmp/passwd &&
+        mosquitto_passwd -b -c /tmp/passwd backend "$$MQTT_PASSWORD" &&
+        mosquitto_passwd -b /tmp/passwd simulator "$$MQTT_PASSWORD" &&
+        cp /mosquitto/config/acl.conf /tmp/acl.conf &&
+        chown mosquitto:mosquitto /tmp/passwd /tmp/acl.conf &&
+        chmod 600 /tmp/passwd /tmp/acl.conf &&
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
     volumes:
       - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
       - mosquitto-data:/mosquitto/data
     ports:
       - "${MQTT_PORT:-1883}:1883"
     healthcheck:
       <<: *healthcheck
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      test: ["CMD-SHELL", "mosquitto_sub -u backend -P \"$$MQTT_PASSWORD\" -t marazul/vehicles/+/telemetry -E"]
 
   backend:
     build: ./backend
@@ -39,6 +54,8 @@ services:
       DB_USER: ${DB_USER:-marazul}
       DB_PASSWORD: ${DB_PASSWORD:-marazul}
       MQTT_URL: tcp://mosquitto:1883
+      MQTT_USER: backend
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-marazul}
       MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL:-}
       MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD:-}
       MARAZUL_SECURITY_JWT_SECRET: ${MARAZUL_SECURITY_JWT_SECRET:-}
@@ -63,6 +80,8 @@ services:
     build: ./simulator
     environment:
       MQTT_URL: mqtt://mosquitto:1883
+      MQTT_USER: simulator
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-marazul}
       PUBLISH_RATE: ${PUBLISH_RATE:-10}
       FLEET_SIZE: ${FLEET_SIZE:-60}
     depends_on:
