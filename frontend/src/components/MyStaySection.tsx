@@ -76,6 +76,9 @@ export function MyStaySection({ heading: Heading = "h2" }: { heading?: "h2" | "h
       ) : (
         <>
           <p className="my-stay-intro">Autorize os menores da estadia a reservar.</p>
+          {minors.some((minor) => minor.canBeAuthorized && !minor.authorized) && (
+            <p className="my-stay-hint">Ative a autorização para que o menor possa reservar bicicletas.</p>
+          )}
           <ul className="my-stay-list">
             {minors.map((minor) => (
               <li key={minor.id} className="my-stay-item">
@@ -102,9 +105,6 @@ export function MyStaySection({ heading: Heading = "h2" }: { heading?: "h2" | "h
             ))}
           </ul>
         </>
-      )}
-      {minors.some((minor) => minor.canBeAuthorized && !minor.authorized) && (
-        <p className="my-stay-hint">Ative a autorização para que o menor possa reservar bicicletas.</p>
       )}
       <p role="alert" aria-live="polite" className="my-stay-error">
         {message}
