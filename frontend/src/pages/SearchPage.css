@@ -55,3 +55,42 @@
   background: var(--color-primary, #065a63);
   cursor: pointer;
 }
+.search-filter {
+  grid-template-columns: 1fr;
+  max-width: none;
+  align-items: end;
+}
+.search-filter label {
+  margin-top: 0.5rem;
+}
+.search-count {
+  margin-bottom: 1rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.search-item {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 0.35rem solid var(--sea);
+  box-shadow: var(--shadow);
+}
+.search-item[data-type="CARGO"] {
+  border-top-color: #b25000;
+}
+.search-item[data-type="E_BIKE"] {
+  border-top-color: var(--action);
+}
+.search-item .button,
+.search-item button {
+  width: 100%;
+  margin-left: 0;
+}
+@media (min-width: 48rem) {
+  .search-filter {
+    grid-template-columns: auto minmax(12rem, 1fr) auto minmax(12rem, 1fr);
+    gap: 0.5rem 1rem;
+  }
+  .search-filter label {
+    margin-top: 0;
+  }
+}

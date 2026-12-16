@@ -175,9 +175,15 @@ function SearchResult({
         </p>
       )}
       {state.vehicles.length > 0 && (
+        <p className="search-count">
+          {state.vehicles.length === 1 ? "1 bicicleta" : `${state.vehicles.length} bicicletas`} com carga para
+          reservar
+        </p>
+      )}
+      {state.vehicles.length > 0 && (
         <ul className="search-list" aria-label="Bicicletas disponíveis">
           {state.vehicles.map((vehicle) => (
-            <li key={vehicle.id} className="search-item">
+            <li key={vehicle.id} className="search-item" data-type={vehicle.type}>
               <span className="search-code">{vehicle.code}</span>
               <span className="search-type">{typeLabel(vehicle.type)}</span>
               <span className="battery" aria-hidden="true">
@@ -193,11 +199,11 @@ function SearchResult({
                   })
                 }
               >
-                Reservar
+                Reservar agora
               </button>
               <Link
                 to={`/hubs/${encodeURIComponent(hubId)}/bicicletas/${encodeURIComponent(vehicle.id)}/reservar-mais-tarde`}
-                className="button button-small"
+                className="button button-small button-secondary"
               >
                 Reservar para mais tarde
               </Link>
