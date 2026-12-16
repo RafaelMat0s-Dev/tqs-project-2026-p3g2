@@ -108,9 +108,9 @@ describe("GlobalNav", () => {
     fakeApi({ "POST /api/auth/logout": () => new Response(null, { status: 204 }) }, SOFIA);
     renderAt("/painel");
 
-    const banner = screen.getByRole("banner");
-    expect(await within(banner).findByText("Administradora")).toBeInTheDocument();
-    await userEvent.click(within(banner).getByRole("button", { name: "Sair" }));
+    const side = await screen.findByRole("complementary", { name: "Área da equipa" });
+    expect(within(side).getByText("Administradora")).toBeInTheDocument();
+    await userEvent.click(within(side).getByRole("button", { name: "Sair" }));
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
@@ -125,7 +125,9 @@ describe("GlobalNav com a sessão do hóspede", () => {
     fakeApi({});
     renderAt("/");
 
-    expect(screen.getByRole("link", { name: "As minhas reservas" })).toHaveAttribute("href", "/reservas");
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "As minhas reservas" }),
+    ).toHaveAttribute("href", "/reservas");
     sessionStorage.clear();
   });
 

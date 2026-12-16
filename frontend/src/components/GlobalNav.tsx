@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { ROLE_LABELS } from "../api/staff";
+import { Link, useLocation, useNavigate } from "react-router";
 import { clearSession, readSession } from "../auth/session";
 import { useStaffSession } from "../session/StaffSession";
 import { BrandMark } from "./Art";
@@ -13,19 +12,13 @@ export const SECTIONS = [
 ];
 
 export function GlobalNav() {
-  const { session, logout } = useStaffSession();
+  const { session } = useStaffSession();
   const location = useLocation();
   const navigate = useNavigate();
   const [openPath, setOpenPath] = useState<string>();
   const open = openPath === location.pathname + location.hash;
   const [, setGuestVersion] = useState(0);
   const guest = readSession();
-  const inStaffArea = location.pathname.startsWith("/painel") && session.status === "signed-in";
-
-  async function handleLogout() {
-    await navigate("/");
-    await logout();
-  }
 
   function handleGuestLogout() {
     clearSession();
@@ -91,27 +84,6 @@ export function GlobalNav() {
           </Link>
         )}
       </div>
-      {inStaffArea && (
-        <div className="localnav">
-          <div className="localnav-bar">
-            <NavLink to="/painel" end className="localnav-title">
-              Painel
-            </NavLink>
-            <div className="localnav-session">
-              <span className="localnav-user">
-                <span className="avatar" aria-hidden="true">
-                  {session.account.displayName.charAt(0)}
-                </span>
-                <span>{session.account.displayName}</span>
-                <span className="badge">{ROLE_LABELS[session.account.role]}</span>
-              </span>
-              <button type="button" className="button-small button-quiet" onClick={() => void handleLogout()}>
-                Sair
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

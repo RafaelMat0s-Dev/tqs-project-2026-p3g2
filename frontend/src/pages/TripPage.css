@@ -80,3 +80,31 @@
   border-left: 4px solid var(--danger);
   overflow-wrap: anywhere;
 }
+.trip-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.trip-facts div {
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.trip-facts dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.trip-facts dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.trip-clock {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sea-deep);
+}

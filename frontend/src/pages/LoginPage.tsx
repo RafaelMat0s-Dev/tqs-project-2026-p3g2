@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { loginGuest } from "../api/auth";
 import { ApiError } from "../api/client";
 import { saveSession } from "../auth/session";
+import { BrandMark } from "../components/Art";
 import "./LoginPage.css";
 
 type LoginState = { kind: "idle" } | { kind: "loading" } | { kind: "failed"; message: string };
@@ -55,30 +56,37 @@ export function LoginPage() {
   }
 
   return (
-    <>
-      <h1>Entrar</h1>
-      {params.get("sessao") === "terminou" && <p role="status">A sua sessão terminou. Entre novamente.</p>}
-      <form className="card login-form" onSubmit={(event) => void handleSubmit(event)}>
-        <label htmlFor="guest-code">Código pessoal</label>
-        <input
-          id="guest-code"
-          name="code"
-          autoComplete="off"
-          autoCapitalize="characters"
-          aria-invalid={state.kind === "failed" ? "true" : undefined}
-          aria-describedby={state.kind === "failed" ? "login-error" : undefined}
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-        />
-        <button type="submit" disabled={state.kind === "loading"}>
-          {state.kind === "loading" ? "A entrar…" : "Entrar"}
-        </button>
-        {state.kind === "failed" && (
-          <p id="login-error" role="alert" className="login-error">
-            {state.message}
-          </p>
-        )}
-      </form>
-    </>
+    <div className="signin">
+      <div className="signin-card">
+        <BrandMark />
+        <h1 className="page-title">Entrar</h1>
+        <p className="lead">Use o código pessoal que recebeu no check-in.</p>
+        {params.get("sessao") === "terminou" && <p role="status">A sua sessão terminou. Entre novamente.</p>}
+        <form className="login-form" onSubmit={(event) => void handleSubmit(event)}>
+          <label htmlFor="guest-code">Código pessoal</label>
+          <input
+            id="guest-code"
+            name="code"
+            autoComplete="off"
+            autoCapitalize="characters"
+            aria-invalid={state.kind === "failed" ? "true" : undefined}
+            aria-describedby={state.kind === "failed" ? "login-error" : undefined}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+          <button type="submit" disabled={state.kind === "loading"}>
+            {state.kind === "loading" ? "A entrar…" : "Entrar"}
+          </button>
+          {state.kind === "failed" && (
+            <p id="login-error" role="alert" className="login-error">
+              {state.message}
+            </p>
+          )}
+        </form>
+        <p className="signin-alt">
+          Faz parte da equipa? <Link to="/entrar">Entre na área da equipa</Link>.
+        </p>
+      </div>
+    </div>
   );
 }

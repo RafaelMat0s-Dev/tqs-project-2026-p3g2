@@ -29,6 +29,32 @@ function formatPercent(value: number): string {
   return `${percentFormat.format(value)} %`;
 }
 
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
+const MS_PER_SECOND = 1000;
+
+export function formatElapsed(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / SECONDS_PER_HOUR);
+  const minutes = Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const rest = seconds % SECONDS_PER_MINUTE;
+  const two = (value: number) => String(value).padStart(2, "0");
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(rest)}` : `${two(minutes)}:${two(rest)}`;
+}
+
+function ElapsedClock({ startedAt }: { startedAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), MS_PER_SECOND);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <time className="trip-clock" dateTime={startedAt}>
+      {formatElapsed((now - Date.parse(startedAt)) / MS_PER_SECOND)}
+    </time>
+  );
+}
+
 function useTrip(tripId: string): [TripState, (tripReturn: TripReturn) => void] {
   const navigate = useNavigate();
   const [state, setState] = useState<TripState>({ kind: "loading" });
@@ -209,11 +235,34 @@ export function TripPage() {
   const hubs = locations.filter((location) => location.acceptsReturns);
   return (
     <div className="trip-page">
+      <p className="eyebrow">Em curso</p>
       <h1 className="page-title" tabIndex={-1} ref={headingRef}>
-        Boa viagem!
+        Viagem em curso
       </h1>
-      <p className="lead">A sua viagem começou às {timeFormat.format(new Date(trip.startedAt))}.</p>
-      {trip.destinationCode !== null && <p>Destino: {nameOf(trip.destinationCode)}</p>}
+      <dl className="trip-facts">
+        <div>
+          <dt>Tempo decorrido</dt>
+          <dd>
+            <ElapsedClock startedAt={trip.startedAt} />
+          </dd>
+        </div>
+        <div>
+          <dt>Bicicleta</dt>
+          <dd>{trip.vehicleCode}</dd>
+        </div>
+        <div>
+          <dt>Partida</dt>
+          <dd>{nameOf(trip.originHubCode)}</dd>
+        </div>
+        <div>
+          <dt>Destino</dt>
+          <dd>{trip.destinationCode === null ? "Sem destino indicado" : nameOf(trip.destinationCode)}</dd>
+        </div>
+        <div>
+          <dt>Início</dt>
+          <dd>{timeFormat.format(new Date(trip.startedAt))}</dd>
+        </div>
+      </dl>
       <div role="alert">
         <ReturnWarning trip={trip} nameOf={nameOf} />
       </div>

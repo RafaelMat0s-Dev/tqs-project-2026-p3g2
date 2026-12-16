@@ -25,7 +25,8 @@
   --shadow: 0 0.25rem 1.5rem rgb(0 0 0 / 8%);
   --shadow-hover: 0 0.5rem 2rem rgb(0 0 0 / 12%);
   --nav-height: 3rem;
-  --content: 980px;
+  --content: 1200px;
+  --content-wide: 1360px;
   --gutter: 1.25rem;
 
   font-family:

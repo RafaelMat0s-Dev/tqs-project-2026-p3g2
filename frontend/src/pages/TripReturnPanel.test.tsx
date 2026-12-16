@@ -179,7 +179,7 @@ describe("Devolver a bicicleta", () => {
       "mailto:operacoes@marazul.test",
     );
     expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeInTheDocument();
   });
 
   it("explica quando a viagem já tinha sido terminada", async () => {

@@ -1,0 +1,108 @@
+:root {
+  --action: #0b66a8;
+  --action-hover: #084f84;
+  --link: #0a5f9e;
+  --sea: #0a7c86;
+  --sea-deep: #064e57;
+  --sea-light: #dff3f1;
+  --sand: #f6f1e7;
+  --paper-warm: #f7fbfb;
+  --radius: 1.1rem;
+  --radius-l: 1.5rem;
+  --shadow: 0 0.2rem 1.25rem rgb(6 78 87 / 9%);
+}
+.hero {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, #d3efec 0%, transparent 60%),
+    linear-gradient(180deg, var(--paper-warm), var(--paper));
+}
+.hero-split {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: 3rem var(--gutter) 3rem;
+  overflow: visible;
+  background: none;
+}
+.hero-split .hero-art {
+  width: min(100%, 36rem);
+  margin: 0 auto;
+}
+.hero-split .lead {
+  max-width: 34rem;
+}
+.hero-search {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 30rem;
+  margin-top: 2rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.25rem;
+}
+.hero-staff {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+.steps {
+  grid-template-columns: 1fr;
+}
+.step {
+  border: 1px solid var(--line);
+}
+.hubs {
+  grid-template-columns: 1fr;
+}
+.hub-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.signin {
+  min-height: calc(100vh - 14rem);
+  background: linear-gradient(180deg, var(--sea-light), var(--paper-soft));
+}
+.signin-card {
+  width: min(100%, 24rem);
+  padding: 2rem 1.5rem;
+}
+.signin-card .brand-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 1rem;
+}
+.signin-card .page-title {
+  font-size: 1.6rem;
+}
+.signin-card .lead {
+  margin-bottom: 1.5rem;
+  font-size: 1rem;
+}
+.signin-card .stack {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 62rem) {
+  .hero-split {
+    grid-template-columns: 1.05fr 1fr;
+    padding-top: 5rem;
+    padding-bottom: 5rem;
+  }
+  .steps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

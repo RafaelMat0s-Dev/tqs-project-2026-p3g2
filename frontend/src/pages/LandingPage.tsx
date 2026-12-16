@@ -4,10 +4,11 @@ import { apiFetch } from "../api/client";
 import { HeroBike, RoleIcon } from "../components/Art";
 import { readSession } from "../auth/session";
 import { MyStaySection } from "../components/MyStaySection";
+import { GuestHome } from "./GuestHome";
 import { HUBS, useHubs } from "../data/hubs";
 import { useStaffSession } from "../session/StaffSession";
 
-type ApiState = "a verificar" | "disponível" | "indisponível";
+type ApiState = "a verificar" | "operacional" | "indisponível";
 
 const STEPS = [
   {
@@ -64,7 +65,7 @@ export function LandingPage() {
   useEffect(() => {
     let active = true;
     apiFetch<{ status: string }>("/actuator/health")
-      .then((health) => active && setApiState(health.status === "UP" ? "disponível" : "indisponível"))
+      .then((health) => active && setApiState(health.status === "UP" ? "operacional" : "indisponível"))
       .catch(() => active && setApiState("indisponível"));
     return () => {
       active = false;
@@ -84,24 +85,43 @@ export function LandingPage() {
 
   const signedIn = session.status === "signed-in";
 
+  if (guest !== null && hash === "") {
+    return <GuestHome name={guest.name} />;
+  }
+
   return (
     <>
-      <section className="hero centered" aria-labelledby="hero-titulo">
-        <p className="eyebrow">MarAzul · Ilha de Santa Clara</p>
-        <h1 id="hero-titulo" className="headline">
-          Pedale sem pensar na bateria.
-        </h1>
-        <p className="lead">
-          Bicicletas elétricas partilhadas para os hóspedes do Grupo Costa Alvina. Só lhe mostramos as que
-          chegam ao destino e, se lá não houver hub, as que também o trazem de volta.
-        </p>
-        <div className="actions">
-          <Link to="/#hubs" className="button">
-            Encontrar bicicleta
-          </Link>
-          <Link to="/#como-funciona" className="more">
-            Ver como funciona
-          </Link>
+      <section className="hero hero-split" aria-labelledby="hero-titulo">
+        <div className="hero-copy">
+          <p className="eyebrow">MarAzul · Ilha de Santa Clara</p>
+          <h1 id="hero-titulo" className="headline">
+            Pedale sem pensar na bateria.
+          </h1>
+          <p className="lead">
+            Bicicletas elétricas partilhadas para os hóspedes do Grupo Costa Alvina. Só lhe mostramos as que
+            chegam ao destino e, se lá não houver hub, as que também o trazem de volta.
+          </p>
+          <form className="hero-search" onSubmit={handleSearch} aria-label="Procurar bicicletas">
+            <div className="field">
+              <label htmlFor="hub">Onde está?</label>
+              <select id="hub" value={selectedHub} onChange={(event) => setHub(event.target.value)}>
+                {hubs.map((option) => (
+                  <option key={option.code} value={option.code}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit">Ver bicicletas</button>
+          </form>
+          <p className="hero-links">
+            <Link to="/#como-funciona" className="more">
+              Ver como funciona
+            </Link>
+            <Link to={signedIn ? "/painel" : "/entrar"} className="hero-staff">
+              {signedIn ? "Painel da equipa" : "Equipa e hotel"}
+            </Link>
+          </p>
         </div>
         <HeroBike />
       </section>
@@ -181,7 +201,7 @@ export function LandingPage() {
         <div className="section-inner centered">
           <p className="eyebrow">Como funciona</p>
           <h2 id="como-titulo" className="headline-m">
-            Da receção ao destino em menos de um minuto.
+            Da receção ao regresso, em quatro passos.
           </h2>
         </div>
         <div className="section-inner">
@@ -204,21 +224,6 @@ export function LandingPage() {
           </h2>
           <p className="lead">Cada hotel tem um hub com docas de carregamento à porta.</p>
           <div className="hubs">
-            <form className="hub-finder" onSubmit={handleSearch} aria-labelledby="procurar-titulo">
-              <h3 id="procurar-titulo">Procurar bicicletas</h3>
-              <p>Veja as bicicletas com carga que pode reservar agora.</p>
-              <div className="field">
-                <label htmlFor="hub">Onde está?</label>
-                <select id="hub" value={selectedHub} onChange={(event) => setHub(event.target.value)}>
-                  {hubs.map((option) => (
-                    <option key={option.code} value={option.code}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button type="submit">Ver bicicletas</button>
-            </form>
             <ul className="hub-list" aria-label="Hubs do Grupo Costa Alvina">
               {hubs.map((option) => (
                 <li key={option.code} className="hub-card">
@@ -338,9 +343,9 @@ export function LandingPage() {
           </div>
           <p className="service-status">
             <span
-              className={`dot${apiState === "disponível" ? " dot-up" : ""}${apiState === "indisponível" ? " dot-down" : ""}`}
+              className={`dot${apiState === "operacional" ? " dot-up" : ""}${apiState === "indisponível" ? " dot-down" : ""}`}
             />
-            Estado do serviço: <span role="status">API {apiState}</span>
+            Estado do serviço: <span role="status">Serviço {apiState}</span>
           </p>
         </div>
       </section>

@@ -81,7 +81,7 @@ describe("UnlockPage", () => {
       reservationId: RESERVATION,
       destinationCode: MIRADOURO.code,
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Viagem em curso" })).toBeInTheDocument();
   });
 
   it.each([
