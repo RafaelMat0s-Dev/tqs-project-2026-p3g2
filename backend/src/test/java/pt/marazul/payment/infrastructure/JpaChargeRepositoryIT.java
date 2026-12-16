@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(properties = "marazul.payment.settlement.retry-interval=1h")
 @Import(TestcontainersConfiguration.class)
 class JpaChargeRepositoryIT {
-    private static final Instant AT = Instant.parse("2020-01-07T19:00:00Z");
+    private static final Instant AT = Instant.parse("2999-01-07T19:00:00Z");
     private static final SettlementPolicy POLICY = new SettlementPolicy(3, Duration.ofMinutes(2));
 
     @Autowired
