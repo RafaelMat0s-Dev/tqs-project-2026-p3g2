@@ -11,6 +11,8 @@ Esta secção descreve como o hóspede escolhe o destino ao desbloquear a bicicl
 
 ## O aviso de carga
 
+Origem: US-E7-03 · SCRUM-47 (aviso de carga em viagem, regra BR4).
+
 O MarAzul acompanha a bateria da bicicleta durante a viagem. Quando a carga deixa de chegar para regressar ao hub de origem, mais a margem de segurança do contrato em vigor (BR4; hoje 15 pontos percentuais), o ecrã da viagem mostra este aviso:
 
 | Texto | Significado |

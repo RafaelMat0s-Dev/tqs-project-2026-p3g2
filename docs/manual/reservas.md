@@ -2,6 +2,8 @@
 
 Esta secção descreve como o hóspede reserva uma bicicleta para levantar já ou para um dia e uma hora futuros, e como vê e cancela as suas reservas. É preciso ter a sessão de hóspede iniciada (código pessoal do check-in); sem sessão, o MarAzul leva à página «Entrar».
 
+Origem: US-E6-02 · SCRUM-28 (reserva imediata) e US-E6-03 · SCRUM-32 (reserva para um período e cancelamento).
+
 ## Reservar agora
 
 Serve para levantar a bicicleta logo a seguir (reserva imediata).
