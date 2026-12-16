@@ -53,3 +53,12 @@
   display: grid;
   gap: 0.25rem;
 }
+.usage-rules-form .form-grid {
+  align-items: start;
+}
+.usage-rules-form .field {
+  align-content: start;
+}
+.usage-rules-form .hint {
+  margin: 0;
+}

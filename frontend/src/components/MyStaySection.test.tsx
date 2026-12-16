@@ -41,6 +41,14 @@ describe("MyStaySection", () => {
     expect(await screen.findByText("Não há menores na sua estadia.")).toBeInTheDocument();
   });
 
+  it("com menores, o título fica abaixo do cartão Hóspedes e explica para que serve", async () => {
+    stubApi(() => stay(true, [occ("m1", "Duarte")]));
+    render(<MyStaySection />);
+
+    expect(await screen.findByRole("heading", { level: 4, name: "A minha estadia" })).toBeInTheDocument();
+    expect(screen.getByText("Autorize os menores da estadia a reservar.")).toBeInTheDocument();
+  });
+
   it("mostra o texto para menores de 16 sem interruptor", async () => {
     stubApi(() => stay(true, [occ("m1", "Rita", { canBeAuthorized: false, tooYoung: true })]));
     render(<MyStaySection />);

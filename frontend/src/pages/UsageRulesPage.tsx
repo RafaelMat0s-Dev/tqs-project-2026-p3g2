@@ -249,7 +249,7 @@ export function UsageRulesPage() {
       {!loading && loadError === null && (
         <>
           <form
-            className="panel"
+            className="panel usage-rules-form"
             aria-labelledby="regras-titulo"
             noValidate
             onSubmit={(event) => void handleSaveRules(event)}
@@ -268,6 +268,7 @@ export function UsageRulesPage() {
                 <label htmlFor="regra-duracao">Duração máxima da reserva (min)</label>
                 <input
                   id="regra-duracao"
+                  aria-describedby="regra-duracao-ajuda"
                   type="number"
                   min={30}
                   max={480}
@@ -275,34 +276,45 @@ export function UsageRulesPage() {
                   value={maxDuration}
                   onChange={(event) => setMaxDuration(event.target.value)}
                 />
-                <p className="hint">Intervalo permitido: 30 a 480 minutos (regra BR11).</p>
+                <p id="regra-duracao-ajuda" className="hint">
+                  Intervalo permitido: 30 a 480 minutos (regra BR11).
+                </p>
               </div>
               <div className="field">
                 <label htmlFor="regra-idade-minima">Idade mínima para reservar (anos)</label>
                 <input
                   id="regra-idade-minima"
+                  aria-describedby="regra-idade-minima-ajuda"
                   type="number"
                   min={0}
                   required
                   value={minimumAge}
                   onChange={(event) => setMinimumAge(event.target.value)}
                 />
+                <p id="regra-idade-minima-ajuda" className="hint">
+                  Abaixo desta idade não se pode reservar (regra BR14).
+                </p>
               </div>
               <div className="field">
                 <label htmlFor="regra-idade-adulta">Idade adulta (anos)</label>
                 <input
                   id="regra-idade-adulta"
+                  aria-describedby="regra-idade-adulta-ajuda"
                   type="number"
                   min={0}
                   required
                   value={adultAge}
                   onChange={(event) => setAdultAge(event.target.value)}
                 />
+                <p id="regra-idade-adulta-ajuda" className="hint">
+                  Igual ou superior à idade mínima (regra BR14).
+                </p>
               </div>
               <div className="field">
-                <label htmlFor="regra-hora-limite">Hora-limite de regresso (HH:mm)</label>
+                <label htmlFor="regra-hora-limite">Hora-limite de regresso (HH:MM)</label>
                 <input
                   id="regra-hora-limite"
+                  aria-describedby="regra-hora-limite-ajuda"
                   type="text"
                   inputMode="numeric"
                   placeholder="18:00"
@@ -310,12 +322,15 @@ export function UsageRulesPage() {
                   value={returnDeadline}
                   onChange={(event) => setReturnDeadline(event.target.value)}
                 />
-                <p className="hint">Formato HH:MM (regra BR5).</p>
+                <p id="regra-hora-limite-ajuda" className="hint">
+                  Formato de 24 horas, por exemplo 18:00 (regra BR5).
+                </p>
               </div>
               <div className="field">
                 <label htmlFor="regra-velocidade">Velocidade de ida e volta (km/h)</label>
                 <input
                   id="regra-velocidade"
+                  aria-describedby="regra-velocidade-ajuda"
                   type="number"
                   min={1}
                   max={100}
@@ -323,7 +338,9 @@ export function UsageRulesPage() {
                   value={roundTripSpeed}
                   onChange={(event) => setRoundTripSpeed(event.target.value)}
                 />
-                <p className="hint">Intervalo permitido: 1 a 100 km/h (regra BR5).</p>
+                <p id="regra-velocidade-ajuda" className="hint">
+                  Intervalo permitido: 1 a 100 km/h (regra BR5).
+                </p>
               </div>
               <div className="form-actions">
                 <button type="submit" disabled={savingRules}>

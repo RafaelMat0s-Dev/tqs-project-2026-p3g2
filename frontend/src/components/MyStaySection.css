@@ -1,39 +1,61 @@
 .card.my-stay {
-  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 1.25rem 0 0;
   background: transparent;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0;
   box-shadow: none;
+}
+.my-stay h4 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--paper-soft);
+}
+.my-stay p {
+  margin: 0;
 }
 .my-stay-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 .my-stay-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 0.25rem 1rem;
+  min-height: 2.75rem;
 }
 .my-stay-name {
   font-weight: 600;
+  color: var(--paper-soft);
 }
 .my-stay-note {
-  color: var(--color-text, #123047);
+  font-size: 0.9375rem;
+  color: var(--night-ink-soft);
 }
 .my-stay-switch {
   font: inherit;
+  font-size: 0.9375rem;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
   min-height: 2.75rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0;
   border: 0;
   background: transparent;
-  color: var(--color-text, #123047);
+  color: var(--paper-soft);
   cursor: pointer;
+}
+.my-stay-switch:hover {
+  background: transparent;
 }
 .my-stay-switch:disabled {
   opacity: 0.7;
@@ -41,10 +63,11 @@
 }
 .my-stay-track {
   position: relative;
+  flex: none;
   width: 2.75rem;
   height: 1.5rem;
   border-radius: 999px;
-  background: var(--color-text, #123047);
+  background: #8e8e93;
   transition: background 0.15s;
 }
 .my-stay-track::after {
@@ -55,30 +78,24 @@
   width: 1.1rem;
   height: 1.1rem;
   border-radius: 50%;
-  background: var(--color-surface, #ffffff);
+  background: var(--paper);
   transition: transform 0.15s;
 }
 .my-stay-switch[aria-checked="true"] .my-stay-track {
-  background: var(--color-primary, #065a63);
+  background: var(--link-night);
 }
 .my-stay-switch[aria-checked="true"] .my-stay-track::after {
   transform: translateX(1.25rem);
 }
 .my-stay-switch:focus-visible {
-  outline: 3px solid var(--color-primary, #065a63);
+  outline: 3px solid var(--link-night);
   outline-offset: 2px;
 }
-.my-stay-error {
-  margin: 0.75rem 0 0;
-  color: var(--color-error, #9b1c1c);
+.my-stay .my-stay-error {
+  margin: 0;
+  color: #ff8a80;
   font-weight: 600;
 }
-.my-stay-error:empty {
+.my-stay .my-stay-error:empty {
   display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .my-stay-track,
-  .my-stay-track::after {
-    transition: none;
-  }
 }

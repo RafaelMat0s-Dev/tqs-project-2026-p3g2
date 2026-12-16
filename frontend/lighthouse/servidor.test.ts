@@ -31,6 +31,7 @@ const ROTAS_TESTE: Rota[] = [
   { padrao: "/painel", url: "/painel", sessao: "COORDINATOR" },
   { padrao: "/reservas", url: "/reservas", sessao: "hospede" },
   { padrao: "/", url: "/", sessao: "nenhuma" },
+  { padrao: "/", url: "/?sessao=hospede", sessao: "hospede" },
 ];
 
 describe("servidor simulado do Lighthouse", () => {
@@ -85,6 +86,15 @@ describe("servidor simulado do Lighthouse", () => {
 
   it("página pública: limpa o cookie do papel", async () => {
     expect((await fetch(`${base}/`)).headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+
+  it("a mesma página com ?sessao=hospede abre com a sessão do hóspede e sem ?… continua pública", async () => {
+    const comSessao = await fetch(`${base}/?sessao=hospede`);
+    expect(await comSessao.text()).toContain("marazul.session");
+
+    const publica = await fetch(`${base}/`);
+    expect(await publica.text()).not.toContain("marazul.session");
+    expect(publica.headers.get("set-cookie")).toContain("Max-Age=0");
   });
 
   it("API sem simulação: 404 e a linha com o método e o caminho vai para semResposta", async () => {

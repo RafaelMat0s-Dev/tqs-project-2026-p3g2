@@ -5,6 +5,11 @@
     "sessao": "nenhuma"
   },
   {
+    "padrao": "/",
+    "url": "/?sessao=hospede",
+    "sessao": "hospede"
+  },
+  {
     "padrao": "/entrar",
     "url": "/entrar",
     "sessao": "nenhuma"

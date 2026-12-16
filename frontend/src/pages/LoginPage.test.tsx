@@ -48,7 +48,7 @@ describe("LoginPage", () => {
 
     await submitCode("MARTA-2026");
 
-    expect(await screen.findByText("Olá, Marta")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Conta de Marta" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Código pessoal")).not.toBeInTheDocument();
     expect(readSession()).toEqual(SESSION);
     const [path, init] = fetchMock.mock.calls.find(([url]) => url === "/api/auth/guest") as [
@@ -205,6 +205,7 @@ describe("barra de topo e sessão", () => {
     saveSession(SESSION);
     renderAt("/");
 
+    await userEvent.click(screen.getByRole("button", { name: "Conta de Marta" }));
     await userEvent.click(screen.getByRole("button", { name: "Sair" }));
 
     expect(readSession()).toBeNull();
