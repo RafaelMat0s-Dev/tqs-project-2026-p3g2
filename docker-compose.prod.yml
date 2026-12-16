@@ -14,6 +14,9 @@ services:
   mosquitto:
     <<: *production
     ports: !reset []
+    environment:
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD em falta}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?MQTT_SIMULATOR_PASSWORD em falta}
 
   backend:
     <<: *production
@@ -23,12 +26,15 @@ services:
     environment:
       MARAZUL_PAYMENT_SIMULATED: "true"
       MARAZUL_SECURITY_COOKIE_SECURE: "false"
+      MQTT_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD em falta}
 
   simulator:
     <<: *production
     build: !reset null
     image: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/simulator:${IMAGE_TAG:?IMAGE_TAG em falta}
     ports: !reset []
+    environment:
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?MQTT_SIMULATOR_PASSWORD em falta}
 
   prometheus:
     <<: *production

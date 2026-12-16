@@ -27,6 +27,14 @@ Origem: SCRUM-107 (simulador) e SCRUM-338 (manual).
 5. Para arrancar sem dados de demonstração, use `SPRING_PROFILES_ACTIVE= docker compose up --build`. Aí as estadias entram pela página `/admin/estadias` (ver [Administradora](administradora.md#importar-estadias)).
 6. As contas do staff não vêm com a demonstração. Para criar a primeira administradora, defina `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL` e `MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` no ambiente ao arrancar, como explica o [README do repositório](../../README.md). Não escreva essas credenciais em ficheiros versionados.
 
+## Perfis dev, test e prod
+
+| Perfil | Como se ativa | Configuração |
+| :- | :- | :- |
+| dev | Perfil por omissão (`./mvnw spring-boot:run`, `docker compose up`); o `demo` junta os dados de demonstração | `application.yml`; MQTT sem credenciais fora do Compose; no Compose, as palavras-passe de desenvolvimento do `.env.example` |
+| test | Os testes (`mvnw verify`) | `src/test/resources/application.properties`; PostgreSQL e Mosquitto em Testcontainers (broker sem autenticação) |
+| prod | `SPRING_PROFILES_ACTIVE=prod,demo` na VM, escrito pelo `cd.yml` | Secção `prod` do `application.yml`: `MQTT_USER` e `MQTT_PASSWORD` são obrigatórios, tal como o `CODE_PEPPER`. O `docker-compose.prod.yml` exige `MQTT_BACKEND_PASSWORD` e `MQTT_SIMULATOR_PASSWORD`, vindas dos Secrets (ver [deploy](../deploy.md)) |
+
 ## Documentação da API (Swagger)
 
 | O quê | Endereço |
@@ -83,6 +91,7 @@ O simulador publica leituras da frota no Mosquitto por MQTT. O detalhe completo 
 | Variável | Por omissão | Para que serve |
 | :- | :- | :- |
 | `MQTT_URL` | `mqtt://localhost:1883` (no Compose, `mqtt://mosquitto:1883`) | URL do broker MQTT |
+| `MQTT_USER`, `MQTT_PASSWORD` | vazios (no Compose, `simulator` com `MQTT_SIMULATOR_PASSWORD` e `backend` com `MQTT_BACKEND_PASSWORD`, do `.env`) | Credenciais MQTT; o Mosquitto recusa anónimos e a ACL (`infra/mosquitto/acl.conf`) só deixa o simulador publicar e o backend ler a telemetria |
 | `PUBLISH_RATE` | `10` | Leituras por segundo (número maior que 0) |
 | `FLEET_SIZE` | `60` | Número de bicicletas (`B-01`, `B-02`, ...) |
 | `PORT` | `8090` | Porta HTTP do simulador (no Compose, publicada em `SIMULATOR_PORT`, por omissão `8090`) |

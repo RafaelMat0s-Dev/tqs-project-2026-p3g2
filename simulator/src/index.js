@@ -14,7 +14,7 @@ try {
   process.exit(1);
 }
 
-const client = mqtt.connect(config.mqttUrl);
+const client = mqtt.connect(config.mqttUrl, { username: config.mqttUsername, password: config.mqttPassword });
 client.on("error", (error) => console.error(`MQTT: ${error.message}`));
 
 const random = Math.random;
