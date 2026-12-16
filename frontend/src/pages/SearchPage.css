@@ -1,7 +1,9 @@
 .search-filter {
   display: grid;
+  grid-template-columns: 1fr;
   gap: 0.4rem;
-  max-width: 22rem;
+  max-width: none;
+  align-items: end;
   margin-bottom: 2rem;
 }
 .search-list {
@@ -17,7 +19,10 @@
   gap: 0.5rem;
   padding: 1.75rem 1.5rem;
   border-radius: var(--radius-l);
-  background: var(--paper-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 0.35rem solid var(--sea);
+  box-shadow: var(--shadow);
 }
 .search-code {
   font-size: 1.75rem;
@@ -45,7 +50,8 @@
   font-weight: 600;
 }
 .search-item button {
-  margin-left: auto;
+  width: 100%;
+  margin-left: 0;
   font: inherit;
   font-weight: 700;
   padding: 0.5rem 1rem;
@@ -55,11 +61,6 @@
   background: var(--color-primary, #065a63);
   cursor: pointer;
 }
-.search-filter {
-  grid-template-columns: 1fr;
-  max-width: none;
-  align-items: end;
-}
 .search-filter label {
   margin-top: 0.5rem;
 }
@@ -68,22 +69,14 @@
   font-weight: 600;
   color: var(--ink-soft);
 }
-.search-item {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-top: 0.35rem solid var(--sea);
-  box-shadow: var(--shadow);
-}
 .search-item[data-type="CARGO"] {
   border-top-color: #b25000;
 }
 .search-item[data-type="E_BIKE"] {
   border-top-color: var(--action);
 }
-.search-item .button,
-.search-item button {
+.search-item .button {
   width: 100%;
-  margin-left: 0;
 }
 @media (min-width: 48rem) {
   .search-filter {

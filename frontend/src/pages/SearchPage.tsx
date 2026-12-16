@@ -192,7 +192,7 @@ function SearchResult({
               <span className="search-charge">Bateria {vehicle.batteryPercentage} %</span>
               <button
                 type="button"
-                aria-label={`Reservar a ${vehicle.code}`}
+                aria-label={`Reservar agora a ${vehicle.code}`}
                 onClick={() =>
                   void navigate(`/hubs/${hubId}/bicicletas/${vehicle.id}/reservar`, {
                     state: { vehicle, hubName: hubName(hubId, hubs) },

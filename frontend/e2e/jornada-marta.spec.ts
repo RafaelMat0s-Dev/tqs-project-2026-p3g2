@@ -138,8 +138,8 @@ test.describe("@US-E1-03 @US-E6-01 @US-E6-02 @US-E8-01 @US-E8-02 @US-E9-01 jorna
     await expect(list.getByText("Bateria 80 %")).toBeVisible();
     await expectAccessible(page);
 
-    await page.getByRole("button", { name: "Reservar a B-17" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Reservar a B-17" })).toBeVisible();
+    await page.getByRole("button", { name: "Reservar agora a B-17" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Reservar agora a B-17" })).toBeVisible();
     await expect(page.getByText(/A caução de 25,00\s€ é pré-autorizada/)).toBeVisible();
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
 
