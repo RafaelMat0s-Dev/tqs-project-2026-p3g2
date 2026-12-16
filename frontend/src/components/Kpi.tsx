@@ -74,7 +74,7 @@ export function DistributionBar({ slices, label }: { slices: Slice[]; label: str
     return null;
   }
   return (
-    <figure className="distribution">
+    <figure className="distribution" aria-label={label}>
       <div className="distribution-bar" aria-hidden="true">
         {slices
           .filter((slice) => slice.value > 0)
@@ -86,7 +86,7 @@ export function DistributionBar({ slices, label }: { slices: Slice[]; label: str
             />
           ))}
       </div>
-      <ul className="distribution-legend" aria-label={`Legenda: ${label}`}>
+      <ul className="distribution-legend">
         {slices.map((slice) => (
           <li key={slice.key}>
             <span className={`swatch slice-${slice.key}`} aria-hidden="true" /> {slice.label}: {slice.value}

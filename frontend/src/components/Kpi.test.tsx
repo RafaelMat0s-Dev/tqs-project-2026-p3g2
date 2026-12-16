@@ -39,7 +39,7 @@ describe("Kpi", () => {
         ]}
       />,
     );
-    expect(screen.getByRole("list", { name: "Legenda: Frota: 5 bicicletas" })).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: "Frota: 5 bicicletas" })).toBeInTheDocument();
     expect(screen.getByText(/Disponíveis: 4/)).toBeInTheDocument();
     rerender(
       <DistributionBar label="vazio" slices={[{ key: "AVAILABLE", label: "Disponíveis", value: 0 }]} />,
