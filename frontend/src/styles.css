@@ -1153,6 +1153,8 @@ label {
   font-weight: 600;
 }
 .table-wrap {
+  /* relative: os textos .visually-hidden (absolute) das células ficam dentro do deslocamento da tabela. */
+  position: relative;
   overflow-x: auto;
 }
 table {
@@ -1241,9 +1243,67 @@ p a:not(.button) {
   margin-left: auto;
 }
 
-.globalnav-guest-name {
-  font-size: 0.85rem;
+.globalnav-account {
+  position: relative;
+}
+.globalnav-account-button {
+  max-width: 9rem;
+  gap: 0.3rem;
+}
+.globalnav-account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.globalnav-chevron {
+  flex: none;
+  transition: transform 0.15s;
+}
+.globalnav-account-button[aria-expanded="true"] .globalnav-chevron {
+  transform: rotate(180deg);
+}
+.globalnav-account-list {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 60;
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+}
+.globalnav-account-list[hidden] {
+  display: none;
+}
+.globalnav-account-list a,
+.globalnav-account-list button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+}
+.globalnav-account-list a:hover,
+.globalnav-account-list button:hover {
+  background: var(--paper-soft);
+  text-decoration: none;
+}
+.globalnav-account-exit {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 833px) {
@@ -1258,9 +1318,6 @@ p a:not(.button) {
   .globalnav-guest {
     margin-left: 0;
     gap: 0.4rem;
-  }
-  .globalnav-guest-name {
-    display: none;
   }
   .globalnav-links.open {
     padding-left: 0.75rem;

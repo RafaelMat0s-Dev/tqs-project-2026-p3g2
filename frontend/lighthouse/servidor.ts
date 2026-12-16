@@ -91,7 +91,10 @@ export function criarServidor(opcoes: {
     }
     let html = readFileSync(indice, "utf-8");
     const cabecalhos: Record<string, string> = { "content-type": TIPOS[".html"] };
-    const rota = opcoes.rotas.find((r) => r.url.split("?")[0] === pathname);
+    // O url completo (com ?…) escolhe entre duas medições da mesma página, por exemplo "/" e "/?sessao=hospede".
+    const rota =
+      opcoes.rotas.find((r) => r.url === caminho) ??
+      opcoes.rotas.find((r) => r.url.split("?")[0] === pathname);
     if (rota !== undefined) {
       if (rota.sessao === "hospede") {
         html = html.replace(/<head(\s[^>]*)?>/, (abertura) => `${abertura}${scriptDaSessao()}`);

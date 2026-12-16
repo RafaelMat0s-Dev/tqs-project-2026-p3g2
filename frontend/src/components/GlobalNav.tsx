@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { ROLE_LABELS } from "../api/staff";
 import { clearSession, readSession } from "../auth/session";
@@ -16,11 +16,41 @@ export function GlobalNav() {
   const { session, logout } = useStaffSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const [openPath, setOpenPath] = useState<string>();
-  const open = openPath === location.pathname + location.hash;
+  const here = location.pathname + location.hash;
+  // Só um menu aberto de cada vez, e fecha sozinho quando a página muda.
+  const [openMenu, setOpenMenu] = useState<{ which: "sections" | "account"; at: string }>();
+  const open = openMenu?.which === "sections" && openMenu.at === here;
+  const accountOpen = openMenu?.which === "account" && openMenu.at === here;
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   const [, setGuestVersion] = useState(0);
   const guest = readSession();
+  const firstName = guest?.name.trim().split(/\s+/)[0] ?? "";
   const inStaffArea = location.pathname.startsWith("/painel") && session.status === "signed-in";
+
+  useEffect(() => {
+    if (!accountOpen) {
+      return;
+    }
+    function closeWhenOutside(event: PointerEvent) {
+      if (!accountRef.current?.contains(event.target as Node)) {
+        setOpenMenu(undefined);
+      }
+    }
+    document.addEventListener("pointerdown", closeWhenOutside);
+    return () => document.removeEventListener("pointerdown", closeWhenOutside);
+  }, [accountOpen]);
+
+  function toggle(which: "sections" | "account") {
+    setOpenMenu(openMenu?.which === which && openMenu.at === here ? undefined : { which, at: here });
+  }
+
+  function handleAccountKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape" && accountOpen) {
+      setOpenMenu(undefined);
+      accountButtonRef.current?.focus();
+    }
+  }
 
   async function handleLogout() {
     await navigate("/");
@@ -28,6 +58,7 @@ export function GlobalNav() {
   }
 
   function handleGuestLogout() {
+    setOpenMenu(undefined);
     clearSession();
     setGuestVersion((version) => version + 1);
     void navigate("/");
@@ -45,7 +76,7 @@ export function GlobalNav() {
           className="globalnav-menu button-small"
           aria-expanded={open}
           aria-controls="globalnav-links"
-          onClick={() => setOpenPath(open ? undefined : location.pathname + location.hash)}
+          onClick={() => toggle("sections")}
         >
           {open ? "Fechar" : "Menu"}
         </button>
@@ -53,7 +84,7 @@ export function GlobalNav() {
           <ul id="globalnav-links" className={`globalnav-links${open ? " open" : ""}`}>
             {SECTIONS.map((section) => (
               <li key={section.hash}>
-                <Link to={`/#${section.hash}`} onClick={() => setOpenPath(undefined)}>
+                <Link to={`/#${section.hash}`} onClick={() => setOpenMenu(undefined)}>
                   {section.label}
                 </Link>
               </li>
@@ -68,18 +99,52 @@ export function GlobalNav() {
               </Link>
             )
           ) : (
-            <>
-              <Link to="/reservas" className="button-small button-quiet">
-                As minhas reservas
-              </Link>
-              <Link to="/historico" className="button-small button-quiet">
-                O meu histórico
-              </Link>
-              <span className="globalnav-guest-name">Olá, {guest.name}</span>
-              <button type="button" className="button-small button-quiet" onClick={handleGuestLogout}>
-                Sair
+            <div className="globalnav-account" ref={accountRef} onKeyDown={handleAccountKeyDown}>
+              <button
+                ref={accountButtonRef}
+                type="button"
+                className="button-small button-quiet globalnav-account-button"
+                aria-expanded={accountOpen}
+                aria-controls="globalnav-conta"
+                onClick={() => toggle("account")}
+              >
+                <span className="visually-hidden">Conta de</span>{" "}
+                <span className="globalnav-account-name">{firstName}</span>
+                <svg
+                  className="globalnav-chevron"
+                  viewBox="0 0 12 12"
+                  width="12"
+                  height="12"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.5 4.5 6 8l3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
-            </>
+              <ul id="globalnav-conta" className="globalnav-account-list" hidden={!accountOpen}>
+                <li>
+                  <Link to="/reservas" onClick={() => setOpenMenu(undefined)}>
+                    As minhas reservas
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/historico" onClick={() => setOpenMenu(undefined)}>
+                    O meu histórico
+                  </Link>
+                </li>
+                <li className="globalnav-account-exit">
+                  <button type="button" onClick={handleGuestLogout}>
+                    Sair
+                  </button>
+                </li>
+              </ul>
+            </div>
           )}
         </div>
         {session.status !== "loading" && (

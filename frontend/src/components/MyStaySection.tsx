@@ -59,35 +59,38 @@ export function MyStaySection() {
 
   return (
     <section className="card my-stay" aria-labelledby="minha-estadia-titulo">
-      <h2 id="minha-estadia-titulo">A minha estadia</h2>
+      <h4 id="minha-estadia-titulo">A minha estadia</h4>
       {minors.length === 0 ? (
         <p>Não há menores na sua estadia.</p>
       ) : (
-        <ul className="my-stay-list">
-          {minors.map((minor) => (
-            <li key={minor.id} className="my-stay-item">
-              <span id={`menor-${minor.id}`} className="my-stay-name">
-                {minor.name}
-              </span>
-              {minor.canBeAuthorized ? (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={minor.authorized}
-                  aria-labelledby={`menor-${minor.id}`}
-                  className="my-stay-switch"
-                  disabled={busyId === minor.id}
-                  onClick={() => void toggle(minor)}
-                >
-                  <span className="my-stay-track" aria-hidden="true" />
-                  <span>{minor.authorized ? "Autorizado a reservar" : "Sem autorização"}</span>
-                </button>
-              ) : (
-                <span className="my-stay-note">Ainda não pode reservar (menos de 16 anos)</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="my-stay-intro">Autorize os menores da estadia a reservar.</p>
+          <ul className="my-stay-list">
+            {minors.map((minor) => (
+              <li key={minor.id} className="my-stay-item">
+                <span id={`menor-${minor.id}`} className="my-stay-name">
+                  {minor.name}
+                </span>
+                {minor.canBeAuthorized ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={minor.authorized}
+                    aria-labelledby={`menor-${minor.id}`}
+                    className="my-stay-switch"
+                    disabled={busyId === minor.id}
+                    onClick={() => void toggle(minor)}
+                  >
+                    <span className="my-stay-track" aria-hidden="true" />
+                    <span>{minor.authorized ? "Autorizado a reservar" : "Sem autorização"}</span>
+                  </button>
+                ) : (
+                  <span className="my-stay-note">Ainda não pode reservar (menos de 16 anos)</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <p role="alert" aria-live="polite" className="my-stay-error">
         {message}
