@@ -25,7 +25,6 @@ services:
     environment:
       MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:-marazul-backend}
       MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-marazul-simulator}
-    # As palavras-passe vêm do ambiente: o ficheiro é gerado no arranque, nunca fica no repositório
     command:
       - sh
       - -c

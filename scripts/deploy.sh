@@ -39,7 +39,6 @@ compose() {
     -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/docker-compose.prod.yml" "$@"
 }
 
-# Repõe a configuração que acompanhava a versão anterior (as imagens antigas não percebem a nova)
 restore_config() {
   local saved="$DEPLOY_DIR/previous"
   [ -f "$saved/docker-compose.yml" ] || return 1

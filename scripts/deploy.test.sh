@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Deploy bem-sucedido e deploy falhado com rollback, com um `docker` falso: não toca em contentores nem volumes.
 set -u
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -17,7 +16,6 @@ cp "$AQUI/deploy.sh" "$AQUI/snapshot-config.sh" "$TMP/scripts/"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/scripts/smoke.sh"
 chmod +x "$TMP/scripts/smoke.sh"
 
-# Regista, em cada `up`, a versão e a configuração que o compose veria; falha se IMAGE_TAG == FAIL_TAG
 cat > "$TMP/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 case " $* " in
@@ -29,8 +27,8 @@ STUB
 chmod +x "$TMP/bin/docker"
 export PATH="$TMP/bin:$PATH"
 
-instalar_config() { # $1 = geração (old|new); como o passo do CD: snapshot e depois substituir
-  umask 077 # o CD escreve o .env com umask 077
+instalar_config() {
+  umask 077
   [ -f "$DEPLOY_DIR/docker-compose.yml" ] && "$TMP/scripts/snapshot-config.sh"
   echo "compose-$1" > "$DEPLOY_DIR/docker-compose.yml"
   echo "broker-$1" > "$DEPLOY_DIR/infra/mosquitto/mosquitto.conf"
@@ -51,14 +49,12 @@ verificar "rollback arrancou v1 com a configuração antiga" "$(tail -1 "$TMP/up
 verificar ".env restaurado sem as passwords MQTT" "$(grep -c MQTT "$DEPLOY_DIR/.env")" 0
 verificar "cópia dos segredos só para o dono" "$(stat -c %a "$DEPLOY_DIR/previous" "$DEPLOY_DIR/previous/.env" | tr '\n' ' ')" "700 600 "
 
-# CD falhado depois de substituir a configuração e antes do deploy.sh: o snapshot não pode ser sobrescrito
 instalar_config newer
 instalar_config newest
 verificar "snapshot continua a ser a configuração instalada" "$(cat "$DEPLOY_DIR/previous/docker-compose.yml") $(cat "$DEPLOY_DIR/previous/sha")" "compose-old v1"
 FAIL_TAG=v3 "$TMP/scripts/deploy.sh" v3 > /dev/null 2>&1
 verificar "rollback depois de um CD falhado repõe a configuração da versão instalada" "$(tail -1 "$TMP/ups.log")" "v1 compose-old broker-old 0"
 
-# restore_config propaga falhas de cópia: não arranca a versão anterior com configuração parcial
 chmod 000 "$DEPLOY_DIR/previous/infra"
 FAIL_TAG=v3b "$TMP/scripts/deploy.sh" v3b > /dev/null 2>&1
 chmod 700 "$DEPLOY_DIR/previous/infra"
@@ -68,12 +64,11 @@ rm -rf "$DEPLOY_DIR/previous"
 FAIL_TAG=v3 "$TMP/scripts/deploy.sh" v3 > /dev/null 2>&1
 verificar "sem cópia da configuração não há rollback às cegas" "$(tail -1 "$TMP/ups.log" | cut -d' ' -f1)" v3
 
-# O passo «Check secrets» do cd.yml recusa passwords MQTT iguais sem as mostrar
 python3 -c 'import sys, yaml
 steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["deploy"]["steps"]
 print(next(s["run"] for s in steps if s.get("name") == "Check secrets and write .env"))' "$AQUI/../.github/workflows/cd.yml" > "$TMP/secrets-step.sh"
 forte="abcdefghijklmnopqrstuvwxyz0123456789"
-passo() { # $1 = password do backend, $2 = do simulador
+passo() {
   DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT_SECRET=$forte \
     MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=$forte GRAFANA_ADMIN_PASSWORD=$forte \
     MQTT_BACKEND_PASSWORD=$1 MQTT_SIMULATOR_PASSWORD=$2 EVENT=workflow_dispatch bash "$TMP/secrets-step.sh" 2>&1
