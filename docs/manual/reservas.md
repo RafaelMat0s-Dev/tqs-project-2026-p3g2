@@ -24,7 +24,7 @@ Se não levantar a bicicleta dentro do prazo, a reserva expira e a caução é l
 
 ## As minhas reservas
 
-Com a sessão iniciada, a barra do topo mostra a ligação «As minhas reservas» (`/reservas`). A lista mostra, por reserva, a bicicleta, o hub, o intervalo («das 10:00 às 14:00 de 05/12») e o estado. A ligação «Ver detalhe» abre a reserva (`/reservas/<reserva>`).
+Com a sessão iniciada, abra o menu com o seu nome no topo e escolha «As minhas reservas» (`/reservas`). A lista mostra, por reserva, a bicicleta, o hub, o intervalo («das 10:00 às 14:00 de 05/12») e o estado. A ligação «Ver detalhe» abre a reserva (`/reservas/<reserva>`).
 
 | Estado | Significado | O que pode fazer |
 | :- | :- | :- |

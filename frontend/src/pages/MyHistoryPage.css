@@ -25,11 +25,12 @@
   display: grid;
   gap: 0.75rem;
   padding: 1.5rem;
+  border: 2px solid transparent;
   border-radius: var(--radius-l);
   background: var(--paper-soft);
 }
 .history-item-pending {
-  border: 2px solid var(--danger, #b42318);
+  border-color: var(--danger, #b42318);
 }
 .history-item-head {
   display: flex;

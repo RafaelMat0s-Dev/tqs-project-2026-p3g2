@@ -15,6 +15,7 @@ module.exports = {
     assert: {
       assertions: {
         "categories:accessibility": ["error", { minScore: 0.9 }],
+        "color-contrast": "error",
         "categories:best-practices": ["warn", { minScore: 0.9 }],
       },
     },

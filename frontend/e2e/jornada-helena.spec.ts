@@ -127,7 +127,9 @@ async function fakeBackend(page: Page) {
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
   expect(overflow).toBe(false);
 }
 
@@ -166,6 +168,11 @@ test.describe("@US-E1-01 @US-E11-01 @US-E2-02 jornada da Helena", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Regras de uso e histórico" })).toBeVisible();
     const duration = page.getByLabel("Duração máxima da reserva (min)");
     await expect(duration).toHaveValue("240");
+    const ruleInputHeights = await page
+      .getByRole("form", { name: "Regras de uso" })
+      .locator("input")
+      .evaluateAll((inputs) => inputs.map((input) => Math.round(input.getBoundingClientRect().height)));
+    expect(new Set(ruleInputHeights).size, `alturas dos campos: ${ruleInputHeights.join(", ")}`).toBe(1);
     await expectAccessible(page);
 
     await duration.fill("180");
