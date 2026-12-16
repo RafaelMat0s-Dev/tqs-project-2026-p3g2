@@ -178,6 +178,26 @@ jobs:
               --summary-export "/results/$script.json" "/perf/$script.js" || status=1
             echo "::endgroup::"
           done
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: k6-staging
+          path: k6-results/
+
+  k6-summary:
+    name: k6-summary
+    needs: k6-staging
+    if: always() && needs.k6-staging.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: k6-staging
+          path: k6-results
+      - name: k6 results table
+        run: |
           {
             echo "### k6 em staging (${SHA:0:7})"
             echo "| Script | Pedidos | Falhas | p95 (ms) |"
@@ -187,9 +207,3 @@ jobs:
                 '"| \($name) | \(.metrics.http_reqs.count) | \(.metrics.http_req_failed.value * 100 | floor) % | \(.metrics.http_req_duration["p(95)"] | floor) |"' "$file"
             done
           } >> "$GITHUB_STEP_SUMMARY"
-          exit $status
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: k6-staging
-          path: k6-results/
