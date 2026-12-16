@@ -53,13 +53,36 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.service }}
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-            ${{ env.REGISTRY }}/${{ matrix.service }}:latest
+          load: true
+          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Trivy (imagem ${{ matrix.service }}; falha com HIGH ou CRITICAL com correção)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+          output: trivy-${{ matrix.service }}.txt
+      - name: Relatório do Trivy
+        if: always()
+        run: cat trivy-${{ matrix.service }}.txt || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trivy-${{ matrix.service }}
+          path: trivy-${{ matrix.service }}.txt
+          if-no-files-found: warn
+      - name: Publicar a imagem analisada
+        run: |
+          image=${{ env.REGISTRY }}/${{ matrix.service }}
+          docker tag "$image:$SHA" "$image:latest"
+          docker push "$image:$SHA"
+          docker push "$image:latest"
 
   deploy:
     name: deploy
