@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { ROLE_LABELS } from "../api/staff";
 import { clearSession, readSession } from "../auth/session";
@@ -17,7 +17,6 @@ export function GlobalNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const here = location.pathname + location.hash;
-  // Só um menu aberto de cada vez, e fecha sozinho quando a página muda.
   const [openMenu, setOpenMenu] = useState<{ which: "sections" | "account"; at: string }>();
   const open = openMenu?.which === "sections" && openMenu.at === here;
   const accountOpen = openMenu?.which === "account" && openMenu.at === here;
@@ -37,19 +36,22 @@ export function GlobalNav() {
         setOpenMenu(undefined);
       }
     }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && accountRef.current?.contains(event.target as Node)) {
+        setOpenMenu(undefined);
+        accountButtonRef.current?.focus();
+      }
+    }
     document.addEventListener("pointerdown", closeWhenOutside);
-    return () => document.removeEventListener("pointerdown", closeWhenOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeWhenOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [accountOpen]);
 
   function toggle(which: "sections" | "account") {
     setOpenMenu(openMenu?.which === which && openMenu.at === here ? undefined : { which, at: here });
-  }
-
-  function handleAccountKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && accountOpen) {
-      setOpenMenu(undefined);
-      accountButtonRef.current?.focus();
-    }
   }
 
   async function handleLogout() {
@@ -99,7 +101,7 @@ export function GlobalNav() {
               </Link>
             )
           ) : (
-            <div className="globalnav-account" ref={accountRef} onKeyDown={handleAccountKeyDown}>
+            <div className="globalnav-account" ref={accountRef}>
               <button
                 ref={accountButtonRef}
                 type="button"

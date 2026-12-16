@@ -117,7 +117,6 @@ async function expectAccessible(page: Page) {
   expect(overflow).toBe(false);
 }
 
-/** Ligações e botões do cabeçalho cujo texto visível se parte em mais de uma linha. */
 async function wrappedHeaderItems(page: Page) {
   return page.getByRole("banner").evaluate((banner) =>
     [...banner.querySelectorAll<HTMLElement>("a, button")]

@@ -194,7 +194,6 @@ const VIAGEM: Trip = {
   returnWarning: { issuedAt: "2026-11-20T11:40:00Z", batteryPercentage: 24 },
 };
 
-// Viagem já terminada com um encargo por regularizar: o /historico mostra o aviso e a etiqueta «Encargo pendente».
 const VIAGEM_TERMINADA_COM_PENDENTE: Trip = {
   id: "t-0",
   reservationId: "r-0",

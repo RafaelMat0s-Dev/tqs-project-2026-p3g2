@@ -1153,7 +1153,6 @@ label {
   font-weight: 600;
 }
 .table-wrap {
-  /* relative: os textos .visually-hidden (absolute) das células ficam dentro do deslocamento da tabela. */
   position: relative;
   overflow-x: auto;
 }

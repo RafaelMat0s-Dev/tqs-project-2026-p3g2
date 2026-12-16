@@ -25,7 +25,6 @@
   display: grid;
   gap: 0.75rem;
   padding: 1.5rem;
-  /* Todos os cartões têm o contorno, transparente quando não há pendente, para o conteúdo não mudar de sítio. */
   border: 2px solid transparent;
   border-radius: var(--radius-l);
   background: var(--paper-soft);
