@@ -25,7 +25,7 @@ A barra no topo acompanha todas as páginas.
 | :- | :- |
 | «MarAzul» | Volta à página inicial |
 | «Autonomia», «Como funciona», «Hubs», «Para hotéis» | Levam à secção correspondente da página inicial, também a partir de outras páginas |
-| «Entrar» | Entrada do hóspede com o código pessoal. Com sessão iniciada mostra «Olá, » e o nome (em ecrãs largos) e o botão «Sair» |
+| «Entrar» | Entrada do hóspede com o código pessoal. Com sessão iniciada dá lugar a um botão com o primeiro nome do hóspede, que abre o menu da conta: «As minhas reservas», «O meu histórico» e «Sair». O menu fecha com Esc, com um clique fora dele ou ao escolher uma opção |
 | «Área reservada» | Entrada da equipa (`/entrar`). Com sessão de staff abre o painel (`/painel`) |
 
 Dentro do painel, uma segunda barra mostra «Painel», o nome da pessoa, o papel e o botão «Sair».
