@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type Route, test } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
+import { test } from "./mockTest";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const HUB = "hotel-alvina-mar";
@@ -65,12 +66,24 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test.describe("@US-E6-03 reservar para mais tarde", () => {
-  test("a Marta reserva a B-17 para amanhã às 10h00 e vê a confirmação", async ({ page }) => {
+  test("a Marta confirma uma reserva futura e cancela a mesma reserva na lista", async ({ page }) => {
     await signInAsGuest(page, "Marta");
     let sent: Record<string, string> | undefined;
+    let active = false;
     await page.route("**/api/bookings", async (route) => {
+      expect(route.request().method()).toBe("POST");
       sent = route.request().postDataJSON();
+      active = true;
       await route.fulfill({ status: 201, json: BOOKING });
+    });
+    await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: active ? [BOOKING] : [] }));
+    await page.route("**/api/bookings/b1", (route) => {
+      expect(active).toBe(true);
+      expect(route.request().method()).toBe("DELETE");
+      active = false;
+      return route.fulfill({
+        json: { ...BOOKING, status: "CANCELLED", cancelledAt: "2026-12-04T09:00:00Z" },
+      });
     });
 
     await reserveFor(page, "2999-12-05", "10:00");
@@ -88,6 +101,19 @@ test.describe("@US-E6-03 reservar para mais tarde", () => {
     });
     await expectNoViolations(page);
     await expectNoHorizontalScroll(page);
+
+    await page.getByRole("link", { name: "Ver as minhas reservas" }).click();
+    const item = page.getByRole("listitem").filter({ hasText: "B-17" });
+    await expect(item).toContainText("Hotel Alvina Mar");
+    await expectNoViolations(page);
+    await expectNoHorizontalScroll(page);
+    await item.getByRole("button", { name: "Cancelar reserva" }).click();
+    await expect(page.getByRole("alertdialog", { name: "Cancelar a reserva da B-17?" })).toBeVisible();
+    await expectNoViolations(page);
+    await page.getByRole("button", { name: "Sim, cancelar" }).click();
+    await expect(page.getByText("Reserva cancelada. A caução foi libertada.")).toBeVisible();
+    await expect(page.getByText("Ainda não tem reservas.")).toBeVisible();
+    await expectNoViolations(page);
   });
 
   test("o Pedro recebe 409 BR7 e fica no formulário", async ({ page }) => {
@@ -136,30 +162,6 @@ test.describe("@US-E6-03 reservar para mais tarde", () => {
 });
 
 test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
-  test("a Marta cancela e vê Reserva cancelada", async ({ page }) => {
-    await signInAsGuest(page, "Marta");
-    let cancelled = false;
-    await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: cancelled ? [] : [BOOKING] }));
-    await page.route("**/api/bookings/b1", async (route) => {
-      cancelled = true;
-      await route.fulfill({ json: { ...BOOKING, status: "CANCELLED", cancelledAt: "2026-12-04T09:00:00Z" } });
-    });
-
-    await page.goto("/reservas");
-    await expect(page.getByRole("listitem").filter({ hasText: "B-17" })).toContainText("Hotel Alvina Mar");
-    await expectNoViolations(page);
-    await expectNoHorizontalScroll(page);
-
-    await page.getByRole("button", { name: "Cancelar reserva" }).click();
-    await expect(page.getByRole("alertdialog", { name: "Cancelar a reserva da B-17?" })).toBeVisible();
-    await expectNoViolations(page);
-    await page.getByRole("button", { name: "Sim, cancelar" }).click();
-
-    await expect(page.getByText("Reserva cancelada. A caução foi libertada.")).toBeVisible();
-    await expect(page.getByText("Ainda não tem reservas.")).toBeVisible();
-    await expectNoViolations(page);
-  });
-
   test("o Não mantém a reserva", async ({ page }) => {
     await signInAsGuest(page, "Marta");
     await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: [BOOKING] }));

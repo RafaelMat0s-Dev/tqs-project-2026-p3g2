@@ -1,0 +1,19 @@
+services:
+  postgres:
+    ports: !reset []
+  mosquitto:
+    ports: !reset []
+  backend:
+    build: !reset null
+    image: ${E2E_BACKEND_IMAGE:?E2E_BACKEND_IMAGE em falta}
+    environment:
+      MARAZUL_SECURITY_COOKIE_SECURE: "false"
+  simulator:
+    build: !reset null
+    image: ${E2E_SIMULATOR_IMAGE:?E2E_SIMULATOR_IMAGE em falta}
+    ports: !reset []
+  frontend:
+    build: !reset null
+    image: ${E2E_FRONTEND_IMAGE:?E2E_FRONTEND_IMAGE em falta}
+    ports: !override
+      - "127.0.0.1:${WEB_PORT:-5173}:80"

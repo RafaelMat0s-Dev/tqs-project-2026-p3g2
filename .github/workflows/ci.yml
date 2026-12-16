@@ -228,6 +228,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      staging_run: ${{ steps.verdict.outputs.staging_run }}
     env:
       GH_TOKEN: ${{ github.token }}
       HEAD_REF: ${{ github.head_ref }}
@@ -235,6 +237,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: The release comes from dev and passed the k6 gate in staging
+        id: verdict
         run: |
           if ! error="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/staging.yml?ref=main" --silent 2>&1)"; then
             if [[ "$error" == *"HTTP 404"* ]]; then
@@ -253,6 +256,7 @@ jobs:
             case "$verdict" in
               pass)
                 echo "Staging run $id: deploy and k6 passed for ${HEAD_SHA:0:7}"
+                echo "staging_run=$id" >> "$GITHUB_OUTPUT"
                 exit 0
                 ;;
               fail)
@@ -264,6 +268,139 @@ jobs:
           done
           echo "::error title=Staging::Não há resultado do staging para ${HEAD_SHA:0:7}. O dev tem de passar pelo CI e pelo staging antes do PR."
           exit 1
+
+  playwright-mocks:
+    name: playwright-mocks
+    if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e
+        env:
+          E2E_MODE: mock
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-mocks
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+
+  playwright-release-journey:
+    name: playwright-release (${{ matrix.journey }})
+    needs: staging-gate
+    if: >-
+      github.event_name == 'pull_request' && github.base_ref == 'main' &&
+      github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        journey:
+          [
+            marta,
+            estadia,
+            fecho-forcado,
+            bilhete,
+            helena,
+            reserva-futura,
+            gestao-frota,
+            tarifario,
+          ]
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+      COMPOSE_PROJECT_NAME: marazul-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+      MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: e2e-admin@marazul.test
+      MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: e2e-local-admin-password
+      SPRING_PROFILES_ACTIVE: demo
+      # Leave free docks for the two bikes with controlled telemetry in Marta's journey.
+      FLEET_SIZE: "54"
+      E2E_BASE_URL: http://localhost:5173
+      E2E_MODE: real
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: staging-images
+          run-id: ${{ needs.staging-gate.outputs.staging_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/staging-images
+      - name: Validate the staging image digests
+        env:
+          STAGING_RUN: ${{ needs.staging-gate.outputs.staging_run }}
+        run: |
+          test -n "$STAGING_RUN"
+          for service in backend frontend simulator; do
+            image="$(awk -v service="$service" '$1 == service { print $2 }' "$RUNNER_TEMP/staging-images/staging-images.txt")"
+            expected="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/$service"
+            if [[ ! "$image" =~ ^"$expected"@sha256:[a-f0-9]{64}$ ]]; then
+              echo "::error::Digest de $service inválido no staging run $STAGING_RUN"
+              exit 1
+            fi
+            echo "E2E_${service^^}_IMAGE=$image" >> "$GITHUB_ENV"
+          done
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Start isolated Compose with staging images
+        id: compose
+        run: docker compose up -d --no-build --pull always --wait --wait-timeout 300 frontend simulator
+      - name: Run real journey
+        working-directory: frontend
+        env:
+          JOURNEY: ${{ matrix.journey }}
+        run: npm run e2e -- "$JOURNEY.spec.ts"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-real-${{ matrix.journey }}
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+      - if: failure() && (steps.compose.outcome == 'success' || steps.compose.outcome == 'failure')
+        run: docker compose logs --no-color
+      - if: always() && (steps.compose.outcome == 'success' || steps.compose.outcome == 'failure')
+        run: docker compose down -v
+
+  playwright-release:
+    name: playwright-release
+    needs: playwright-release-journey
+    if: always() && github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all real journeys to pass
+        env:
+          RESULT: ${{ needs.playwright-release-journey.result }}
+        run: test "$RESULT" = success
 
   xray:
     name: xray
