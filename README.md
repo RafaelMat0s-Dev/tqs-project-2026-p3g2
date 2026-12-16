@@ -93,7 +93,7 @@ Com o perfil `demo` (o do `docker compose up`), o backend regista e ativa as bic
 | `simulator/` | Simulador da telemetria da frota (contentor próprio, MQTT) |
 | `perf/` | Testes de carga k6 com os limiares dos SLO |
 | `infra/` | Configuração do Mosquitto, do SonarQube, do Prometheus (alertas SLO3 e SLO4) e do Grafana (painel de SLO) |
-| `docs/` | Manual de utilização, arquitetura, Manual de Qualidade e ligações aos documentos |
+| `docs/` | Especificação do produto, manual de utilização, arquitetura, Manual de Qualidade e ligações aos documentos |
 
 ## Testes e qualidade
 
@@ -139,7 +139,7 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | O quê | Onde |
 | :- | :- |
 | Backlog Jira | https://ua-team-aqweupa3.atlassian.net/jira/software/projects/SCRUM/boards/1 |
-| Especificação do produto | [Documento partilhado](https://docs.google.com/document/d/1pC8YgKH0SG7CYHzdabAbQR6741JDRjwCg8zh6FbEooU/edit) |
+| Especificação do produto | [PDF](docs/MarAzul_Especificacao_Produto_TQS.pdf) · [Documento partilhado](https://docs.google.com/document/d/1pC8YgKH0SG7CYHzdabAbQR6741JDRjwCg8zh6FbEooU/edit) |
 | Manual de utilização (o que cada papel já pode fazer) | [docs/manual](docs/manual/README.md) |
 | Arquitetura | [docs/architecture.md](docs/architecture.md) |
 | Manual de Qualidade | [PDF](docs/MarAzul_Manual_Qualidade_TQS.pdf) |
