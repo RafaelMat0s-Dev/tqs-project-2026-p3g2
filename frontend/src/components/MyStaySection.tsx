@@ -89,6 +89,9 @@ export function MyStaySection() {
           ))}
         </ul>
       )}
+      {minors.some((minor) => minor.canBeAuthorized && !minor.authorized) && (
+        <p className="my-stay-hint">Ative a autorização para que o menor possa reservar bicicletas.</p>
+      )}
       <p role="alert" aria-live="polite" className="my-stay-error">
         {message}
       </p>

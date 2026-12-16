@@ -35,6 +35,26 @@ describe("MyStaySection", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("avisa que é preciso ativar a autorização quando há um menor que a pode receber", async () => {
+    stubApi(() => stay(true, [occ("m1", "Duarte")]));
+    render(<MyStaySection />);
+
+    expect(await screen.findByText(/Ative a autorização/)).toBeInTheDocument();
+  });
+
+  it("não avisa quando o menor já está autorizado ou é jovem demais", async () => {
+    stubApi(() =>
+      stay(true, [
+        occ("m1", "Duarte", { authorized: true }),
+        occ("m2", "Rita", { canBeAuthorized: false, tooYoung: true }),
+      ]),
+    );
+    render(<MyStaySection />);
+
+    expect(await screen.findByText("Ainda não pode reservar (demasiado jovem)")).toBeInTheDocument();
+    expect(screen.queryByText(/Ative a autorização/)).not.toBeInTheDocument();
+  });
+
   it("mostra que não há menores", async () => {
     stubApi(() => stay(true, [occ("a", "Marta", { minor: false })]));
     render(<MyStaySection />);

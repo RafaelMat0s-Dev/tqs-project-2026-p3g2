@@ -46,7 +46,7 @@ async function signInAsMartaWithBikes(page: Page) {
 async function openConfirmation(page: Page) {
   await page.goto(SEARCH_PATH);
   await page.getByRole("button", { name: "Reservar agora a B-17" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Reservar agora a B-17" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Reservar a B-17" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirmar reserva" })).toBeVisible();
 }
 
