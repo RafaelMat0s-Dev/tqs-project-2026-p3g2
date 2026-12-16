@@ -1,40 +1,86 @@
-# Entrega contínua na VM (D4)
+# Entrega contínua na VM (D4): staging e produção
 
-A aplicação implantada está em **http://deti-tqs-14.ua.pt** (Swagger em http://deti-tqs-14.ua.pt/swagger-ui.html, painel de SLO do Grafana em http://deti-tqs-14.ua.pt/grafana/). A VM só é acessível na rede da UA ou pela VPN da UA ([guia da VPN](vpn-ua.md)).
+Há dois ambientes na mesma VM. A VM só é acessível na rede da UA ou pela VPN da UA ([guia da VPN](vpn-ua.md)).
+
+| Ambiente | Ramo | Endereço | Para quê |
+| :- | :- | :- | :- |
+| **Staging** | `dev` | http://deti-tqs-14.ua.pt:8081 | Recebe cada push no `dev`. Os testes de performance k6 correm aqui e são uma quality gate: se falharem, o `dev` não pode entrar na `main` |
+| **Produção** | `main` | **http://deti-tqs-14.ua.pt** (Swagger em `/swagger-ui.html`, Grafana em `/grafana/`) | Recebe só o que passou no staging, com as mesmas imagens, sem as voltar a construir. Uma sonda k6 contínua e as métricas do backend mostram no Grafana como o sistema está a funcionar em tempo real |
 
 ## 1. Como funciona
 
 ```text
-Merge na main
-   │
-   ▼
-CI (ci.yml): backend, frontend, simulator, dependencias, compose, quality-gate
+feature/SCRUM-n ──PR (squash, CI verde, 2 aprovações)──▶ dev
+                                                         │ push
+                                                         ▼
+CI (ci.yml) no dev: backend, frontend, simulator, dependencias, compose, quality-gate, xray
    │  só continua se tudo estiver verde
    ▼
-CD (cd.yml), job publish, nos servidores do GitHub
-   constrói as imagens do backend, do frontend e do simulador
-   e publica-as no GHCR com o SHA do commit (e latest), ligadas ao repositório
-   pela etiqueta org.opencontainers.image.source
+Staging (staging.yml)
+   publish        (images.yml) constrói as 3 imagens, analisa-as com o Trivy (falha com HIGH ou
+                  CRITICAL com correção) e só depois publica-as no GHCR com o SHA do dev (e staging);
+                  se a imagem desse SHA já existe (CI corrido outra vez), não volta a construir
+   deploy-staging no runner da VM: /opt/marazul/staging, projeto Compose marazul-staging,
+                  porta 8081, base de dados limpa a cada deploy, teste de fumo; regista os
+                  digests das imagens testadas (artefacto staging-images)
+   k6-staging     smoke + SLO2 (pesquisa) + SLO1 (reservas) contra o staging, com os limiares
+                  dos SLO; um limiar falhado deixa o job vermelho → quality gate falhada.
+                  Sem K6_GUEST_CODES falha. A SLO1 reserva bicicletas reais do hub, exige
+                  pelo menos uma reserva criada (201) e mede o p95 só dessas reservas
+                  (booking_created_duration), além do p95 de todos os pedidos
    │
    ▼
-CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
-   1. valida os Secrets e escreve /opt/marazul/.env
-   2. scripts/deploy.sh <sha>: docker compose up com a configuração de produção
-   3. scripts/smoke.sh: página inicial, readiness, /v3/api-docs, telemetria da B-01
-   4. se falhar → volta às imagens **e à configuração** da versão anterior e o job fica vermelho
-   5. se correr bem → guarda o SHA em /opt/marazul/deployed-sha e apaga as imagens antigas
-   (antes do passo 1 substituir os ficheiros, `scripts/snapshot-config.sh` guarda a configuração instalada em /opt/marazul/previous)
+PR de release dev → main
+   staging-gate   check obrigatório: o PR vem do dev e o k6-staging do SHA do dev passou
+                  (scripts/staging-verdict.sh encontra a execução pelo título «staging <sha>»,
+                  porque uma execução por workflow_run tem o SHA da main, e ignora as saltadas)
+   │  merge
+   ▼
+CD (cd.yml) na main
+   release        encontra o SHA do dev que entrou e confirma outra vez o k6-staging dele
+                  (no commit que introduz o staging, o job build constrói as imagens pelo images.yml)
+   promote        etiqueta as imagens com o SHA da main pelos digests do
+                  artefacto staging-images (sem rebuild: vai para produção exatamente o que foi testado)
+   deploy         no runner da VM, ambiente production, /opt/marazul:
+                  1. valida os Secrets e escreve /opt/marazul/.env
+                  2. scripts/deploy.sh <sha>: docker compose up com a configuração de produção
+                  3. scripts/smoke.sh: página inicial, readiness, /v3/api-docs, telemetria da B-01
+                  4. se falhar → volta às imagens e à configuração da versão anterior e o job fica vermelho
+                  5. se correr bem → guarda o SHA em /opt/marazul/deployed-sha e apaga as imagens antigas
+                  (antes do passo 1 substituir os ficheiros, scripts/snapshot-config.sh guarda a
+                  configuração instalada em /opt/marazul/previous; o staging faz o mesmo em
+                  /opt/marazul/staging/previous)
+   │
+   ▼
+Produção: k6-probe (perf/probe.js) corre sem parar, 2 pedidos/s através do nginx,
+          e envia as métricas para o Prometheus (remote write) → Grafana «Produção em tempo real»
 ```
+
+### Métricas em tempo real na produção
+
+O dashboard **MarAzul · Produção em tempo real** (pasta `operations`, atualiza a cada 5 s) junta duas fontes:
+
+| Fonte | Métricas |
+| :- | :- |
+| Backend (`/actuator/prometheus`) | Pedidos em curso (`marazul_http_requests_inflight`), pedidos por segundo e por classe de resposta, utilizadores ativos nos últimos 5 minutos (`marazul_users_active{kind="guest"\|"staff"}`), erros 5xx (SLO4), p95 por endpoint, viagens em curso e frota por estado, memória e CPU da JVM |
+| Sonda k6 (`k6-probe`, `testid="probe"`) | Disponibilidade e latência p95 vistas de fora, através do nginx, como um utilizador: página inicial, readiness e GBFS |
+
+O dashboard **MarAzul · k6 em staging (quality gate)** (pasta `quality`) mostra cada execução do k6 do staging (variável «Execução» = `staging-<sha>`): pedidos, falhas, checks, VUs e o p95 da SLO1 e da SLO2 com o limite desenhado. O dashboard de SLO continua na pasta `operations`.
 
 | Ficheiro | Papel |
 | :- | :- |
-| [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) | O workflow: corre quando o CI termina verde num push para a `main` e esse commit ainda é o topo da `main`; à mão, reinstala a versão que está na VM |
-| [`docker-compose.prod.yml`](../docker-compose.prod.yml) | Sobrepõe-se ao `docker-compose.yml`: imagens do GHCR, só a porta 80, `restart`, logs e memória limitados |
-| [`scripts/deploy.sh`](../scripts/deploy.sh) | `deploy.sh <sha|--current> [--reset]`: instala uma versão (ou volta a instalar a atual), corre o teste de fumo e faz rollback se falhar |
-| [`scripts/snapshot-config.sh`](../scripts/snapshot-config.sh) | Antes de cada deploy, copia para `/opt/marazul/previous` os ficheiros Compose, `infra/` e o `.env` instalados; o `deploy.sh` repõe-os num rollback |
+| [`.github/workflows/staging.yml`](../.github/workflows/staging.yml) | Corre quando o CI termina verde num push para o `dev`: imagens, deploy no staging e k6 com os limiares dos SLO |
+| [`.github/workflows/images.yml`](../.github/workflows/images.yml) | Workflow reutilizável: constrói as imagens, passa-as pelo Trivy e publica-as. Usado pelo staging e, uma única vez, pelo CD no commit que introduz o staging |
+| [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) | Corre quando o CI termina verde num push para a `main` e esse commit ainda é o topo da `main`: promove as imagens testadas no staging e instala-as; à mão, reinstala a versão que está na VM |
+| [`docker-compose.prod.yml`](../docker-compose.prod.yml) | Sobrepõe-se ao `docker-compose.yml`: imagens do GHCR, só a porta 80, `restart`, logs e memória limitados, sonda `k6-probe` |
+| [`docker-compose.staging.yml`](../docker-compose.staging.yml) | Sobrepõe-se aos dois anteriores: porta 8081, backend com 768 MB e 1 CPU, sem Prometheus, Grafana nem sonda |
+| [`scripts/deploy.sh`](../scripts/deploy.sh) | `deploy.sh <sha|--current> [--reset]`: instala uma versão (ou volta a instalar a atual), corre o teste de fumo e faz rollback se falhar. `PROJECT`, `DEPLOY_DIR`, `OVERLAYS` e `SMOKE_URL` escolhem o ambiente (por omissão, produção) |
+| [`scripts/snapshot-config.sh`](../scripts/snapshot-config.sh) | Antes de cada deploy, copia para `previous/` (na pasta da produção ou do staging) os ficheiros Compose, `infra/` e o `.env` instalados; o `deploy.sh` repõe-os num rollback |
 | [`scripts/deploy.test.sh`](../scripts/deploy.test.sh) | Testa, com um `docker` falso e no CI, o deploy bem-sucedido, o falhado com rollback e a recusa de passwords MQTT iguais |
+| [`scripts/staging-verdict.sh`](../scripts/staging-verdict.sh) | `staging-verdict.sh <sha-do-dev>`: diz se o staging desse SHA passou (`pass`), falhou (`fail`), ainda corre (`pending`) ou não existe (`none`), ignorando as execuções saltadas; usado pelo `staging-gate` e pelo `promote` |
 | [`scripts/smoke.sh`](../scripts/smoke.sh) | Teste de fumo através do nginx; também corre no CI de cada PR |
-| [`scripts/check-prod-compose.sh`](../scripts/check-prod-compose.sh) | Falha o CI se a configuração de produção abrir outra porta ou perder o `restart`, os limites ou as variáveis da VM |
+| [`scripts/check-prod-compose.sh`](../scripts/check-prod-compose.sh) | Falha o CI se a configuração de produção ou de staging abrir outra porta, perder o `restart`, os limites, as variáveis da VM ou a sonda k6 |
+| [`perf/probe.js`](../perf/probe.js) | A sonda k6 contínua da produção |
 
 ## 2. Decisões
 
@@ -46,7 +92,12 @@ CD, job deploy, no runner instalado na VM (deti-tqs-14), ambiente production
 | HTTP sem TLS | A VM é interna e não há certificado gratuito possível para ela |
 | Só o nginx aberto, na porta 80 | Especificação, secção 4.4; o PostgreSQL, o Mosquitto, o simulador e o Prometheus ficam fechados; o Grafana só passa pelo nginx, em `/grafana/` |
 | Perfil `prod,demo` com `MARAZUL_PAYMENT_SIMULATED=true` | Dados representativos (D4) e pagamentos simulados, porque não há gateway real |
-| Um só ambiente, sem staging (D5) | Decisão da equipa de 6 dez |
+| Staging e produção na mesma VM | Pedido do professor em 15 dez (substitui a decisão de 6 dez de um só ambiente). Não há outra máquina; o staging fica numa pasta, projeto Compose e porta próprios |
+| A quality gate de performance é o k6 no staging, não na produção | Uma carga de 50 VUs na produção estragava a experiência de quem está a usar a aplicação; na produção a sonda faz só 2 pedidos/s |
+| A produção recebe as imagens do staging, sem rebuild | O que vai para produção é exatamente o que passou no k6 |
+| A promoção usa os digests registados pelo staging, não a etiqueta | Uma etiqueta pode ser reescrita; o digest identifica a imagem testada |
+| Só um 404 do GitHub faz o caminho de arranque (main sem `staging.yml`) | Qualquer outro erro da API falha o job, em vez de deixar passar sem staging |
+| Base de dados do staging limpa a cada deploy | Os testes de carga ficam repetíveis e os códigos da demo valem sempre |
 | A lógica do deploy no `deploy.sh` | O `cd.yml` só corre depois do merge; o script testa-se antes, localmente |
 
 **O que muda por a VM ser HTTP:**
@@ -69,6 +120,8 @@ Estão em Settings → Environments → `production`, que só aceita a `main`. N
 | `MQTT_BACKEND_PASSWORD` | Password do utilizador MQTT `backend` (só lê telemetria; mínimo 32 caracteres) |
 | `MQTT_SIMULATOR_PASSWORD` | Password do utilizador MQTT `simulator` (só publica telemetria; mínimo 32 caracteres; diferente da do backend) |
 | `GRAFANA_ADMIN_PASSWORD` | Password do utilizador `admin` do Grafana (mínimo 12 caracteres). Sem ela, o compose de produção não arranca, para o Grafana nunca ficar com `admin`/`admin` na VM |
+
+**Ambiente `staging`** (Settings → Environments → `staging`): os mesmos Secrets, incluindo `MQTT_BACKEND_PASSWORD` e `MQTT_SIMULATOR_PASSWORD`, exceto o `GRAFANA_ADMIN_PASSWORD` (o staging não tem Grafana). Usar valores diferentes dos da produção. Como o `staging.yml` corre por `workflow_run`, o GitHub vê-o a correr na `main`: a regra de ramos do ambiente tem de aceitar a `main`. O secret do repositório `K6_GUEST_CODES` (códigos da demo) é obrigatório: sem ele o `k6-staging` falha.
 
 - Gerar as chaves com `openssl rand -hex 32`. O deploy falha antes de mexer na VM se um Secret estiver vazio, tiver uma plica ou uma quebra de linha, se uma das três chaves ou das duas passwords MQTT tiver menos de 32 caracteres, se as duas passwords MQTT forem iguais, ou se a password do admin ou a do Grafana tiver menos de 12. Mostra só o nome do Secret.
 - **O `DB_PASSWORD`, a password do admin e a do Grafana só contam no primeiro arranque.** A base de dados guarda a password com que foi criada, a conta de admin só é criada se ainda não existir, e o Grafana guarda a sua no volume `grafana-data`. Para os mudar depois, muda-se o Secret e carrega-se em «Repor dados da demo».
@@ -98,7 +151,7 @@ O runner deve aparecer «Idle» em Settings → Actions → Runners. Como servi�
 **Segurança.** Num repositório pessoal não há grupos de runners. A proteção contra um PR de um fork que tente correr código no runner da VM é a regra «Require approval for all external contributors» (Settings → Actions → General), que está ligada. Regras para a equipa:
 
 - Nunca carregar em «Approve and run» num PR de um fork sem ler o que muda, sobretudo em `.github/workflows`.
-- Só o job `deploy` do `cd.yml` usa `runs-on: [self-hosted, marazul-vm]`, e só a partir da `main`. Nenhum outro workflow o pode usar.
+- Só o job `deploy` do `cd.yml` (a partir da `main`) e os jobs `deploy-staging` e `k6-staging` do `staging.yml` (a partir do `dev`) usam `runs-on: [self-hosted, marazul-vm]`. Nenhum outro workflow o pode usar. Os dois workflows correm por `workflow_run`, por isso nunca a partir de um PR; o `dev` só recebe PRs revistos.
 
 ## 5. Repor os dados da demo
 
@@ -143,18 +196,18 @@ A VM tem 3,7 GB de memória, 2 CPUs e disco partilhado (o professor pediu uso mo
 
 - **Imagens:** depois de cada deploy bem-sucedido o `deploy.sh` apaga as imagens antigas do MarAzul. As da versão anterior só são apagadas depois de a nova passar no teste de fumo, por isso o rollback automático encontra-as sempre.
 - **Logs:** cada serviço guarda no máximo 3 ficheiros de 10 MB.
-- **Memória:** o backend tem `mem_limit: 1g`. Medido localmente com a stack de produção: o backend usa ~400 MB depois do arranque e com telemetria a correr; a stack inteira ~500 MB. O Prometheus e o Grafana (SCRUM-237) também correm na VM; confirmar a memória com `docker stats` depois do primeiro deploy. Serviços novos na VM têm de caber no que sobra. Não se arranca mais nada na VM.
+- **Memória:** o backend de produção tem `mem_limit: 1g` e o de staging `768m` e 1 CPU; a sonda k6 tem `128m`; o k6 do staging corre com 0,75 CPU e 512 MB, para a produção ficar com CPU livre durante o quality gate. Confirmar com `docker stats` na primeira execução do staging. Medido localmente com a stack de produção: o backend usa ~400 MB depois do arranque e com telemetria a correr; a stack inteira ~500 MB. O Prometheus e o Grafana (SCRUM-237) também correm na VM; confirmar a memória com `docker stats` depois do primeiro deploy. Serviços novos na VM têm de caber no que sobra. Não se arranca mais nada na VM.
 
 ## 9. O que fica de fora, e porquê
 
 - **Sem `pg_dump` diário.** Os dados da VM são de demonstração e o «Repor dados da demo» recria-os.
 - **Os códigos dos hóspedes da demo estão no repositório** (`MARTA-2026`, …): qualquer pessoa na rede da UA entra como hóspede. É aceitável numa demonstração.
 - **O `/actuator/prometheus` fica público**, para o Prometheus (SCRUM-237).
-- **O k6 contra a VM** (SCRUM-241) não pode correr nos servidores do GitHub, que não chegam à VM. Corre no runner da VM (a competir pela memória) ou num computador com a VPN.
+- **O k6 corre no runner da VM**, porque os servidores do GitHub não chegam à VM. Durante os ~6 minutos do `k6-staging` a produção partilha CPU com o teste; é o preço de não haver outra máquina.
 
 ## 10. O que muda para a equipa
 
-1. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens da versão anterior (o `.env` e os ficheiros do compose ficam os novos) e o CD fica vermelho. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
+1. **Os PRs das histórias vão para o `dev`, não para a `main`.** A `main` só recebe PRs de release `dev → main` (merge commit), e só se o `k6-staging` do topo do `dev` estiver verde. Se o k6 falhar, corrige-se no `dev`. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens e à configuração da versão anterior (ficheiros do compose, `infra/`, `perf/` e `.env`, guardados pelo `snapshot-config.sh`) e o CD fica vermelho. O staging faz o mesmo na sua pasta. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
 2. **Migrações:** compatíveis com a versão anterior (secção 7).
 3. **Configuração nova:** nos três sítios da secção 3. Uma pasta nova de `infra/` montada por um serviço tem de ser copiada pelo `cd.yml`; o `check-prod-compose.sh` falha o CI se faltar.
 4. **O teste de fumo usa `/api/telemetry/vehicles/B-01` sem login.** Se essa rota deixar de ser pública, o `scripts/smoke.sh` tem de mudar na mesma altura; senão o CI e todos os deploys falham.

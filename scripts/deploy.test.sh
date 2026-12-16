@@ -64,6 +64,30 @@ rm -rf "$DEPLOY_DIR/previous"
 FAIL_TAG=v3 "$TMP/scripts/deploy.sh" v3 > /dev/null 2>&1
 verificar "sem cópia da configuração não há rollback às cegas" "$(tail -1 "$TMP/ups.log" | cut -d' ' -f1)" v3
 
+(
+  FALHAS=0
+  export DEPLOY_DIR="$TMP/vm/staging" OVERLAYS="docker-compose.prod.yml docker-compose.staging.yml" PROJECT=marazul-staging
+  mkdir -p "$DEPLOY_DIR/infra/mosquitto"
+  touch "$DEPLOY_DIR/docker-compose.prod.yml"
+  instalar_staging() {
+    [ -f "$DEPLOY_DIR/docker-compose.yml" ] && "$TMP/scripts/snapshot-config.sh"
+    echo "compose-$1" > "$DEPLOY_DIR/docker-compose.yml"
+    echo "staging-$1" > "$DEPLOY_DIR/docker-compose.staging.yml"
+    echo "broker-$1" > "$DEPLOY_DIR/infra/mosquitto/mosquitto.conf"
+    echo "MQTT_BACKEND_PASSWORD='x'" > "$DEPLOY_DIR/.env"
+  }
+  instalar_staging old
+  "$TMP/scripts/deploy.sh" s1 --reset > /dev/null 2>&1
+  instalar_staging new
+  FAIL_TAG=s2 "$TMP/scripts/deploy.sh" s2 --reset > /dev/null 2>&1
+  verificar "staging: deploy falhado devolve erro" "$?" 1
+  verificar "staging: rollback arrancou s1" "$(tail -1 "$TMP/vm/ups.log" | cut -d' ' -f1-3)" "s1 compose-old broker-old"
+  verificar "staging: rollback repõe o docker-compose.staging.yml" "$(cat "$DEPLOY_DIR/docker-compose.staging.yml")" staging-old
+  verificar "staging: a produção não foi tocada" "$(cat "$TMP/vm/deployed-sha")" v1
+  exit "$FALHAS"
+)
+FALHAS=$((FALHAS + $?))
+
 python3 -c 'import sys, yaml
 steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["deploy"]["steps"]
 print(next(s["run"] for s in steps if s.get("name") == "Check secrets and write .env"))' "$AQUI/../.github/workflows/cd.yml" > "$TMP/secrets-step.sh"
@@ -81,5 +105,23 @@ verificar "passwords MQTT iguais não escrevem o .env" "$([ -e "$DEPLOY_DIR/.env
 mkdir -p "$DEPLOY_DIR/scripts"; touch "$DEPLOY_DIR/scripts/deploy.sh"; chmod +x "$DEPLOY_DIR/scripts/deploy.sh"
 passo "${forte}1" "${forte}2" > /dev/null
 verificar "passwords MQTT diferentes passam" "$?" 0
+
+python3 -c 'import sys, yaml
+steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["deploy-staging"]["steps"]
+print(next(s["run"] for s in steps if s.get("name") == "Check secrets and write .env"))' "$AQUI/../.github/workflows/staging.yml" > "$TMP/staging-secrets-step.sh"
+rm -f "$DEPLOY_DIR/.env"
+saida="$(DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT_SECRET=$forte \
+  MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=$forte \
+  MQTT_BACKEND_PASSWORD=$forte MQTT_SIMULATOR_PASSWORD=$forte bash "$TMP/staging-secrets-step.sh" 2>&1)"
+verificar "staging: passwords MQTT iguais são recusadas" "$?" 1
+verificar "staging: o erro diz os nomes e não o valor" "$(grep -c "$forte" <<< "$saida")/$(grep -c 'MQTT_BACKEND_PASSWORD and MQTT_SIMULATOR_PASSWORD must be different' <<< "$saida")" "0/1"
+saida="$(DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT_SECRET=$forte \
+  MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=$forte bash "$TMP/staging-secrets-step.sh" 2>&1)"
+verificar "staging: sem passwords MQTT o deploy recusa" "$?/$(grep -c 'Secret MQTT_BACKEND_PASSWORD is empty' <<< "$saida")" "1/1"
+
+saida="$(DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT_SECRET=$forte \
+  MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=curta \
+  MQTT_BACKEND_PASSWORD="${forte}1" MQTT_SIMULATOR_PASSWORD="${forte}2" bash "$TMP/staging-secrets-step.sh" 2>&1)"
+verificar "staging: password do admin com menos de 12 caracteres é recusada" "$?/$(grep -c 'MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD must have at least 12 characters' <<< "$saida")" "1/1"
 
 [ "$FALHAS" -eq 0 ] || { echo "$FALHAS falha(s)"; exit 1; }

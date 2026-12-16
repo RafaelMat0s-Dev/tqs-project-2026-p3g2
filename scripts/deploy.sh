@@ -7,6 +7,9 @@ usage() {
 }
 
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/marazul}"
+PROJECT="${PROJECT:-marazul}"
+OVERLAYS="${OVERLAYS:-docker-compose.prod.yml}"
+KEEP_FROM="${KEEP_FROM:-/opt/marazul/deployed-sha /opt/marazul/staging/deployed-sha}"
 SMOKE_URL="${SMOKE_URL:-http://localhost}"
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2"
@@ -35,14 +38,19 @@ done
 compose() {
   local tag="$1"
   shift
-  IMAGE_TAG="$tag" docker compose -p marazul --project-directory "$DEPLOY_DIR" \
-    -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/docker-compose.prod.yml" "$@"
+  local files=(-f "$DEPLOY_DIR/docker-compose.yml")
+  local overlay
+  for overlay in $OVERLAYS; do
+    files+=(-f "$DEPLOY_DIR/$overlay")
+  done
+  IMAGE_TAG="$tag" docker compose -p "$PROJECT" --project-directory "$DEPLOY_DIR" "${files[@]}" "$@"
 }
 
 restore_config() {
   local saved="$DEPLOY_DIR/previous"
   [ -f "$saved/docker-compose.yml" ] || return 1
-  for item in docker-compose.yml docker-compose.prod.yml infra .env; do
+  local item
+  for item in docker-compose.yml $OVERLAYS infra perf .env; do
     rm -rf "${DEPLOY_DIR:?}/$item" || return 1
     if [ -e "$saved/$item" ]; then
       cp -a "$saved/$item" "$DEPLOY_DIR/" || return 1
@@ -55,9 +63,12 @@ start() {
 }
 
 remove_old_images() {
+  local keep files
+  read -ra files <<< "$KEEP_FROM"
+  keep="$(cat "${files[@]}" 2> /dev/null | tr '\n' ' ' || true)"
   docker images --format '{{.Repository}}:{{.Tag}}' \
     | grep -E "^$REGISTRY/(backend|frontend|simulator):" \
-    | awk -F: -v tag="$TAG" '$NF != tag' \
+    | awk -F: -v keep=" $TAG $keep " 'index(keep, " " $NF " ") == 0' \
     | xargs -r docker rmi > /dev/null || true
 }
 

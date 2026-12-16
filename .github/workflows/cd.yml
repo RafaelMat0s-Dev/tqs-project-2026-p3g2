@@ -24,8 +24,8 @@ env:
   REGISTRY: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2
 
 jobs:
-  publish:
-    name: publish
+  release:
+    name: release
     if: >-
       github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_run' &&
@@ -33,65 +33,106 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_sha == github.sha
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
-      packages: write
-    strategy:
-      matrix:
-        service: [backend, frontend, simulator]
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.release.outputs.mode }}
+      dev_sha: ${{ steps.release.outputs.dev_sha }}
+      staging_run: ${{ steps.release.outputs.staging_run }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
+      - name: Find the dev commit that passed staging
+        id: release
+        run: |
+          dev_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq '[.[] | select(.base.ref == "main" and .head.ref == "dev" and .merged_at != null)][0].head.sha // empty')"
+          if [ -z "$dev_sha" ]; then
+            parent="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq '.parents[0].sha')"
+            if ! error="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/staging.yml?ref=$parent" --silent 2>&1)"; then
+              if [[ "$error" == *"HTTP 404"* ]]; then
+                echo "::notice title=Produção::Este commit introduz o staging; as imagens são construídas a partir da main uma última vez."
+                echo "mode=build" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::error title=Produção::Não foi possível ver se ${parent:0:7} tem o staging.yml: $error"
+              exit 1
+            fi
+            echo "::error title=Produção::$SHA não veio de um PR dev → main; só o que passou no staging vai para produção."
+            exit 1
+          fi
+          read -r verdict run k6 <<< "$(scripts/staging-verdict.sh "$dev_sha")"
+          if [ "$verdict" != "pass" ]; then
+            echo "::error title=Produção::O dev ${dev_sha:0:7} não passou no k6 do staging (${verdict} ${run:-} ${k6:-}); não há deploy."
+            exit 1
+          fi
+          {
+            echo "mode=promote"
+            echo "dev_sha=$dev_sha"
+            echo "staging_run=$run"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build
+    needs: release
+    if: needs.release.outputs.mode == 'build'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha }}
+      channel: latest
+
+  promote:
+    name: promote
+    needs: release
+    if: needs.release.outputs.mode == 'promote'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEV_SHA: ${{ needs.release.outputs.dev_sha }}
+      STAGING_RUN: ${{ needs.release.outputs.staging_run }}
+    steps:
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
-        with:
-          context: ${{ matrix.service }}
-          load: true
-          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
-      - name: Trivy (imagem ${{ matrix.service }}; falha com HIGH ou CRITICAL com correção)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
-          output: trivy-${{ matrix.service }}.txt
-      - name: Relatório do Trivy
-        if: always()
-        run: cat trivy-${{ matrix.service }}.txt || true
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: trivy-${{ matrix.service }}
-          path: trivy-${{ matrix.service }}.txt
-          if-no-files-found: warn
-      - name: Publicar a imagem analisada
+      - name: Tag the exact images tested in staging for production (by digest, no rebuild)
         run: |
-          image=${{ env.REGISTRY }}/${{ matrix.service }}
-          docker tag "$image:$SHA" "$image:latest"
-          docker push "$image:$SHA"
-          docker push "$image:latest"
+          gh run download "$STAGING_RUN" -R "$GITHUB_REPOSITORY" -n staging-images -D "$RUNNER_TEMP/staging-images"
+          for service in backend frontend simulator; do
+            digest="$(awk -v service="$service" '$1 == service { print $2 }' "$RUNNER_TEMP/staging-images/staging-images.txt")"
+            if [[ "$digest" != "$REGISTRY/$service@sha256:"* ]]; then
+              echo "::error title=Produção::O staging run $STAGING_RUN não registou o digest de $service."
+              exit 1
+            fi
+            docker buildx imagetools create -t "$REGISTRY/$service:$SHA" -t "$REGISTRY/$service:latest" "$digest"
+            echo "$service: $digest (dev ${DEV_SHA:0:7}, staging run $STAGING_RUN)" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   deploy:
     name: deploy
-    needs: publish
+    needs: [release, build, promote]
     if: >-
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
-      (needs.publish.result == 'success' ||
-       (github.event_name == 'workflow_dispatch' && needs.publish.result == 'skipped'))
+      ((needs.release.outputs.mode == 'build' && needs.build.result == 'success') ||
+       (needs.release.outputs.mode == 'promote' && needs.promote.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && needs.release.result == 'skipped'))
     runs-on: [self-hosted, marazul-vm]
     timeout-minutes: 30
     environment:
@@ -155,7 +196,9 @@ jobs:
           if [ "$EVENT" = "workflow_run" ]; then
             scripts/snapshot-config.sh
             mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
+            mkdir -p "$DEPLOY_DIR/perf"
             cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
+            cp perf/probe.js "$DEPLOY_DIR/perf/"
             for dir in mosquitto prometheus grafana; do
               rm -rf "$DEPLOY_DIR/infra/$dir"
             done

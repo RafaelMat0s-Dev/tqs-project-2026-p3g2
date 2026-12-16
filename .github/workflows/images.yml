@@ -1,0 +1,88 @@
+name: Images
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit to build; the images are tagged with it
+        type: string
+        required: true
+      channel:
+        description: Second tag (staging or latest)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ inputs.sha }}
+  CHANNEL: ${{ inputs.channel }}
+  REGISTRY: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend, simulator]
+    env:
+      SERVICE: ${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reuse the image when this commit was already scanned and published
+        id: existing
+        run: |
+          if docker buildx imagetools inspect "$REGISTRY/$SERVICE:$SHA" > /dev/null 2>&1; then
+            docker buildx imagetools create -t "$REGISTRY/$SERVICE:$CHANNEL" "$REGISTRY/$SERVICE:$SHA"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/build-push-action@v7
+        if: steps.existing.outputs.found != 'true'
+        with:
+          context: ${{ matrix.service }}
+          load: true
+          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Trivy (imagem ${{ matrix.service }}; falha com HIGH ou CRITICAL com correção)
+        if: steps.existing.outputs.found != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+          output: trivy-${{ matrix.service }}.txt
+      - name: Relatório do Trivy
+        if: always() && steps.existing.outputs.found != 'true'
+        run: cat "trivy-$SERVICE.txt" || true
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.existing.outputs.found != 'true'
+        with:
+          name: trivy-${{ matrix.service }}
+          path: trivy-${{ matrix.service }}.txt
+          if-no-files-found: warn
+      - name: Publicar a imagem analisada
+        if: steps.existing.outputs.found != 'true'
+        run: |
+          image="$REGISTRY/$SERVICE"
+          docker tag "$image:$SHA" "$image:$CHANNEL"
+          docker push "$image:$SHA"
+          docker push "$image:$CHANNEL"
