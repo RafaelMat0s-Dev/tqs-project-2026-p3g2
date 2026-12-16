@@ -327,7 +327,7 @@ export function LandingPage() {
                   </Link>
                 )}
               </div>
-              {guest !== null && <MyStaySection />}
+              {guest !== null && <MyStaySection heading="h4" />}
             </article>
             <article className="area-card" aria-labelledby="area-equipa">
               <h3 id="area-equipa">Equipa e hotel</h3>

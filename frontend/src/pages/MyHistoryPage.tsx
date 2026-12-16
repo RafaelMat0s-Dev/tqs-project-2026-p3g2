@@ -142,7 +142,7 @@ function HistoryItem({ trip }: { trip: Trip }) {
         </div>
         <div className="history-badges">
           <span className="badge">{ongoing ? "Em curso" : "Terminada"}</span>
-          {hasPending && <span className="badge history-badge-pending">Encargo pendente</span>}
+          {hasPending && <span className="badge badge-off history-badge-pending">Encargo pendente</span>}
           {!hasPending && paid && <span className="badge">Pagamento concluído</span>}
         </div>
       </div>

@@ -1,9 +1,11 @@
 package pt.marazul.fleet.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,10 +52,10 @@ class FleetMetricsIT {
         String hub = HubFixtures.uniqueHub("Hotel Alvina Mar");
         HubFixtures.availableBike(fleet, events, hub, "E_BIKE", 24);
 
-        String body = scrape();
+        String body = await().atMost(Duration.ofSeconds(15)).pollInterval(Duration.ofSeconds(1))
+                .until(this::scrape, scraped -> gaugeValue(scraped, VEHICLES_SERIES, AVAILABLE_LABEL) >= 1.0
+                        && gaugeValue(scraped, LOW_BATTERY_SERIES, "") >= 1.0);
 
-        assertThat(gaugeValue(body, VEHICLES_SERIES, AVAILABLE_LABEL)).isGreaterThanOrEqualTo(1.0);
-        assertThat(gaugeValue(body, LOW_BATTERY_SERIES, "")).isGreaterThanOrEqualTo(1.0);
         assertThat(body).doesNotContain(hub).doesNotContainPattern("marazul_fleet_vehicles\\{[^}]*(hub|code)=");
     }
 }

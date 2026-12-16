@@ -94,7 +94,9 @@ async function fakeBackend(page: Page, opening: { status: number; json: object }
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
   expect(overflow).toBe(false);
 }
 
@@ -255,7 +257,9 @@ test.describe("@US-E10-03 fechar bilhete no terreno", () => {
     await page.getByRole("textbox", { name: "O que fez?" }).fill("x".repeat(500));
     await page.getByRole("button", { name: "Confirmar fecho" }).scrollIntoViewIfNeeded();
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
     expect(overflow).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ export function authorizationErrorMessage(error: unknown): string {
   return "Não foi possível alterar a autorização. Tente novamente dentro de momentos.";
 }
 
-export function MyStaySection() {
+export function MyStaySection({ heading: Heading = "h2" }: { heading?: "h2" | "h4" }) {
   const [stay, setStay] = useState<MyStay | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -31,7 +31,7 @@ export function MyStaySection() {
   if (!stay.me.adult) {
     return (
       <section className="card my-stay" aria-labelledby="minha-estadia-titulo">
-        <h2 id="minha-estadia-titulo">A minha estadia</h2>
+        <Heading id="minha-estadia-titulo">A minha estadia</Heading>
         <p>
           Como menor, só pode reservar se um adulto da sua estadia o autorizar e se cumprir a idade mínima do
           serviço.
@@ -70,35 +70,38 @@ export function MyStaySection() {
 
   return (
     <section className="card my-stay" aria-labelledby="minha-estadia-titulo">
-      <h2 id="minha-estadia-titulo">A minha estadia</h2>
+      <Heading id="minha-estadia-titulo">A minha estadia</Heading>
       {minors.length === 0 ? (
         <p>Não há menores na sua estadia.</p>
       ) : (
-        <ul className="my-stay-list">
-          {minors.map((minor) => (
-            <li key={minor.id} className="my-stay-item">
-              <span id={`menor-${minor.id}`} className="my-stay-name">
-                {minor.name}
-              </span>
-              {minor.canBeAuthorized ? (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={minor.authorized}
-                  aria-labelledby={`menor-${minor.id}`}
-                  className="my-stay-switch"
-                  disabled={busyId === minor.id}
-                  onClick={() => void toggle(minor)}
-                >
-                  <span className="my-stay-track" aria-hidden="true" />
-                  <span>{minor.authorized ? "Autorizado a reservar" : "Sem autorização"}</span>
-                </button>
-              ) : (
-                <span className="my-stay-note">Ainda não pode reservar (demasiado jovem)</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="my-stay-intro">Autorize os menores da estadia a reservar.</p>
+          <ul className="my-stay-list">
+            {minors.map((minor) => (
+              <li key={minor.id} className="my-stay-item">
+                <span id={`menor-${minor.id}`} className="my-stay-name">
+                  {minor.name}
+                </span>
+                {minor.canBeAuthorized ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={minor.authorized}
+                    aria-labelledby={`menor-${minor.id}`}
+                    className="my-stay-switch"
+                    disabled={busyId === minor.id}
+                    onClick={() => void toggle(minor)}
+                  >
+                    <span className="my-stay-track" aria-hidden="true" />
+                    <span>{minor.authorized ? "Autorizado a reservar" : "Sem autorização"}</span>
+                  </button>
+                ) : (
+                  <span className="my-stay-note">Ainda não pode reservar (demasiado jovem)</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {minors.some((minor) => minor.canBeAuthorized && !minor.authorized) && (
         <p className="my-stay-hint">Ative a autorização para que o menor possa reservar bicicletas.</p>

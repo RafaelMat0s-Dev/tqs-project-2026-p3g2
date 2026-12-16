@@ -137,6 +137,8 @@ jobs:
         run: docker compose config --quiet
       - name: Check production compose
         run: scripts/check-prod-compose.sh
+      - name: Deploy rollback and CD secret checks
+        run: scripts/deploy.test.sh
       - name: Prometheus alert rules (promtool)
         run: ./scripts/test-alerts.sh
       - name: docker compose up (the whole application with one command)
@@ -218,10 +220,55 @@ jobs:
         if: always()
         run: bash infra/sonarqube/report.sh marazul-backend marazul-frontend >> "$GITHUB_STEP_SUMMARY" || true
 
+  staging-gate:
+    name: staging-gate
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The release comes from dev and passed the k6 gate in staging
+        run: |
+          if ! error="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/staging.yml?ref=main" --silent 2>&1)"; then
+            if [[ "$error" == *"HTTP 404"* ]]; then
+              echo "::notice title=Staging::A main ainda não tem o staging.yml; este PR é o que o introduz."
+              exit 0
+            fi
+            echo "::error title=Staging::Não foi possível ver se a main tem o staging.yml: $error"
+            exit 1
+          fi
+          if [ "$HEAD_REF" != "dev" ]; then
+            echo "::error title=Staging::Só o ramo dev pode entrar na main (este PR vem de '$HEAD_REF')."
+            exit 1
+          fi
+          for _ in $(seq 1 140); do
+            read -r verdict id k6 <<< "$(scripts/staging-verdict.sh "$HEAD_SHA")"
+            case "$verdict" in
+              pass)
+                echo "Staging run $id: deploy and k6 passed for ${HEAD_SHA:0:7}"
+                exit 0
+                ;;
+              fail)
+                echo "::error title=Staging::O staging falhou para ${HEAD_SHA:0:7} (run $id, k6-staging: $k6). Corrige no dev."
+                exit 1
+                ;;
+            esac
+            sleep 30
+          done
+          echo "::error title=Staging::Não há resultado do staging para ${HEAD_SHA:0:7}. O dev tem de passar pelo CI e pelo staging antes do PR."
+          exit 1
+
   xray:
     name: xray
     needs: backend
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -257,7 +304,7 @@ jobs:
           fi
 
           jq -n --arg project "$XRAY_PROJECT_KEY" --arg type "$XRAY_TEST_EXECUTION_TYPE_ID" \
-            --arg summary "Cucumber · main · ${GITHUB_SHA:0:7} · run $GITHUB_RUN_NUMBER" \
+            --arg summary "Cucumber · $GITHUB_REF_NAME · ${GITHUB_SHA:0:7} · run $GITHUB_RUN_NUMBER" \
             '{fields: {project: {key: $project}, summary: $summary, issuetype: {id: $type}}}' > "$RUNNER_TEMP/info.json"
           resultados=reports/cucumber-reports/cucumber.json
           ligado="$RUNNER_TEMP/cucumber-ligado.json"

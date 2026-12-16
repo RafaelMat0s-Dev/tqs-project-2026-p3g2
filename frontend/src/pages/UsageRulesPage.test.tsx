@@ -60,7 +60,7 @@ describe("UsageRulesPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Regras de uso e histórico" })).toBeInTheDocument();
     expect(screen.getByLabelText("Idade mínima para reservar (anos)")).toHaveValue(16);
     expect(screen.getByLabelText("Idade adulta (anos)")).toHaveValue(18);
-    expect(screen.getByLabelText("Hora-limite de regresso (HH:mm)")).toHaveValue("18:00");
+    expect(screen.getByLabelText("Hora-limite de regresso (HH:MM)")).toHaveValue("18:00");
     expect(screen.getByLabelText("Velocidade de ida e volta (km/h)")).toHaveValue(15);
 
     const hubsList = within(screen.getByRole("list", { name: "Hubs registados" }));
@@ -71,6 +71,27 @@ describe("UsageRulesPage", () => {
     const historyList = within(screen.getByRole("list", { name: "Versões do contrato" }));
     expect(historyList.getByText("Versão 1")).toBeInTheDocument();
     expect(historyList.getByText("Versão inicial do contrato.")).toBeInTheDocument();
+  });
+
+  it("cada campo das regras tem a sua ajuda ligada ao campo", async () => {
+    serveDefault();
+    renderAt("/painel/regras");
+
+    expect(await screen.findByLabelText("Duração máxima da reserva (min)")).toHaveAccessibleDescription(
+      "Intervalo permitido: 30 a 480 minutos (regra BR11).",
+    );
+    expect(screen.getByLabelText("Idade mínima para reservar (anos)")).toHaveAccessibleDescription(
+      "Abaixo desta idade não se pode reservar (regra BR14).",
+    );
+    expect(screen.getByLabelText("Idade adulta (anos)")).toHaveAccessibleDescription(
+      "Igual ou superior à idade mínima (regra BR14).",
+    );
+    expect(screen.getByLabelText("Hora-limite de regresso (HH:MM)")).toHaveAccessibleDescription(
+      "Formato de 24 horas, por exemplo 18:00 (regra BR5).",
+    );
+    expect(screen.getByLabelText("Velocidade de ida e volta (km/h)")).toHaveAccessibleDescription(
+      "Intervalo permitido: 1 a 100 km/h (regra BR5).",
+    );
   });
 
   it("mostra erro quando falha o carregamento inicial", async () => {
@@ -117,7 +138,7 @@ describe("UsageRulesPage", () => {
     renderAt("/painel/regras");
 
     const durationInput = await screen.findByLabelText("Duração máxima da reserva (min)");
-    const deadlineInput = screen.getByLabelText("Hora-limite de regresso (HH:mm)");
+    const deadlineInput = screen.getByLabelText("Hora-limite de regresso (HH:MM)");
     const speedInput = screen.getByLabelText("Velocidade de ida e volta (km/h)");
     await user.clear(durationInput);
     await user.type(durationInput, "180");
@@ -172,7 +193,7 @@ describe("UsageRulesPage", () => {
 
     await user.clear(adultAgeInput);
     await user.type(adultAgeInput, "18");
-    const deadlineInput = screen.getByLabelText("Hora-limite de regresso (HH:mm)");
+    const deadlineInput = screen.getByLabelText("Hora-limite de regresso (HH:MM)");
     await user.clear(deadlineInput);
     await user.type(deadlineInput, "25:00");
     await user.click(screen.getByRole("button", { name: "Guardar regras" }));
