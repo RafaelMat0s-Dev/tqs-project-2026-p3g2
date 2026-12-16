@@ -18,7 +18,7 @@ for project in "$@"; do
   total=$(jq -r '.total' <<<"$issues")
   echo "Problemas abertos: **$total** (os 10 mais graves)"
   echo
-  hotspots=$(get "hotspots/search?project=$project&status=TO_REVIEW&ps=50" || echo '{"paging":{"total":"?"},"hotspots":[]}')
+  hotspots=$(get "hotspots/search?projectKey=$project&status=TO_REVIEW&ps=50")
   echo "Security hotspots por rever: **$(jq -r '.paging.total' <<<"$hotspots")**"
   jq -r '.hotspots[] | "- \(.securityCategory) \(.component | sub("^[^:]*:"; "")):\(.line // "-") \(.message)"' <<<"$hotspots"
   echo
