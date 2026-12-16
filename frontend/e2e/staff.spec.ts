@@ -1,3 +1,4 @@
+import { staffNav } from "./staffNav";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -135,10 +136,10 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
     await signIn(page, "sofia@marazul.test");
 
     await expect(page.getByRole("heading", { level: 1, name: "Olá, Sofia" })).toBeVisible();
-    await expect(page.getByRole("banner")).toContainText("Administradora");
+    await expect(page.locator("#shell-nav")).toContainText("Administradora");
     await expectAccessible(page);
 
-    await page.getByRole("link", { name: "Contas de staff" }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Contas de staff" }).click();
     await page.getByLabel("Nome").fill("Nídia Tavares");
     await page.getByLabel("Email", { exact: true }).fill("nidia@marazul.test");
     await page.getByLabel("Papel").selectOption({ label: "Técnico" });
@@ -149,15 +150,21 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
     await expect(page.getByRole("row", { name: /Nídia Tavares/ })).toContainText("Técnico");
     await expectAccessible(page);
 
-    await page.getByRole("link", { name: "Painel", exact: true }).click();
-    await page.getByRole("link", { name: "Contrato", exact: true }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Painel", exact: true }).click();
+    await expect(page).toHaveURL(/\/painel$/);
+    await (await staffNav(page)).getByRole("link", { name: "Contrato", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Contrato em vigor" })).toBeVisible();
     await expect(page.getByText("Caução", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText(
       /25,00\s€/,
     );
     await expectAccessible(page);
 
-    await page.getByRole("button", { name: "Sair" }).click();
+    await (
+      await staffNav(page)
+    )
+      .locator("xpath=ancestor::aside")
+      .getByRole("button", { name: "Sair" })
+      .click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
     ).toBeVisible();
@@ -248,7 +255,7 @@ test.describe("@US-E6-01 jornada do hóspede", () => {
 
   test("a Marta escolhe o hub na página inicial e vê as bicicletas", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("status")).toHaveText("API disponível");
+    await expect(page.getByRole("heading", { level: 1, name: "Olá, Marta" })).toBeVisible();
     await expectAccessible(page);
 
     await page.getByLabel("Onde está?").selectOption({ label: "Hotel Alvina Mar" });

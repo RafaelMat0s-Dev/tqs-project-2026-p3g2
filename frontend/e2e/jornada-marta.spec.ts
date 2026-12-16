@@ -127,9 +127,7 @@ test.describe("@US-E1-03 @US-E6-01 @US-E6-02 @US-E8-01 @US-E8-02 @US-E9-01 jorna
     await expectAccessible(page);
     await page.getByLabel("Código pessoal").fill("MARTA-123");
     await page.getByRole("button", { name: "Entrar" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Olá, / })).toBeVisible();
     expect(backend.guestCode).toBe("MARTA-123");
 
     await page.getByLabel("Onde está?").selectOption({ label: "Hotel Alvina Mar" });
@@ -159,8 +157,13 @@ test.describe("@US-E1-03 @US-E6-01 @US-E6-02 @US-E8-01 @US-E8-02 @US-E9-01 jorna
     await page.getByRole("button", { name: "Desbloquear bicicleta" }).click();
 
     await expect(page).toHaveURL(/\/viagens\/t1$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeVisible();
-    await expect(page.getByText("Destino: São Brás")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeVisible();
+    await expect(
+      page
+        .getByText("Destino", { exact: true })
+        .locator("xpath=following-sibling::dd")
+        .filter({ hasText: "São Brás" }),
+    ).toBeVisible();
     await expectAccessible(page);
 
     await page

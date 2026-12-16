@@ -83,7 +83,7 @@ export function MyStaySection() {
                   <span>{minor.authorized ? "Autorizado a reservar" : "Sem autorização"}</span>
                 </button>
               ) : (
-                <span className="my-stay-note">Ainda não pode reservar (menos de 16 anos)</span>
+                <span className="my-stay-note">Ainda não pode reservar (demasiado jovem)</span>
               )}
             </li>
           ))}

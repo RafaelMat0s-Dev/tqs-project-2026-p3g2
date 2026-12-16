@@ -1,3 +1,4 @@
+import { staffNav } from "./staffNav";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -72,13 +73,16 @@ test.describe("@US-E4-02 painel da frota", () => {
   test("o Rui abre a frota pelo painel e filtra por bateria baixa, estado e hub", async ({ page }) => {
     await fakeBackend(page, RUI, (route) => route.fulfill({ json: FLEET }));
     await page.goto("/painel");
-    await page.getByRole("link", { name: "Frota", exact: true }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Frota", exact: true }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Painel da frota" })).toBeVisible();
     await expect(codes(page)).toHaveText(["B-03", "B-05", "B-06", "B-09", "B-11", "B-17", "B-33"]);
     await expect(page.getByRole("row", { name: /B-05/ })).toContainText("24 %");
     await expect(page.getByRole("row", { name: /B-05/ })).toContainText("Hotel Alvina Mar");
-    await expect(page.getByRole("row", { name: /B-05/ })).toContainText("20/11/2026, 14:31");
+    await expect(page.getByRole("row", { name: /B-05/ }).locator("time")).toHaveAttribute(
+      "title",
+      "20/11/2026, 14:31",
+    );
     await expectAccessible(page);
 
     await page.getByRole("checkbox", { name: "Bateria baixa (abaixo de 25 %)" }).check();

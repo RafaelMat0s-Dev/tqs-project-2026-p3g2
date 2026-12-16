@@ -92,7 +92,7 @@ async function unlockTo(page: Page, destination: string) {
   await page.getByLabel("Para onde vai?").selectOption(destination);
   await page.getByRole("button", { name: "Desbloquear bicicleta" }).click();
   await expect(page).toHaveURL(/\/viagens\/t1$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeVisible();
 }
 
 async function expectNoViolations(page: Page) {
@@ -112,7 +112,12 @@ test.describe("@US-E7-03 aviso de carga em viagem", () => {
 
     await unlockTo(page, "miradouro");
 
-    await expect(page.getByText("Destino: Miradouro")).toBeVisible();
+    await expect(
+      page
+        .getByText("Destino", { exact: true })
+        .locator("xpath=following-sibling::dd")
+        .filter({ hasText: "Miradouro" }),
+    ).toBeVisible();
     await expect(page.getByRole("alert")).toContainText(WARNING_TEXT, { timeout: WARNING_TIMEOUT_MS });
     await expect(page.getByRole("alert")).toContainText(
       "A bateria está a 24 % e o regresso ao hub de origem (Hotel Alvina Mar) precisa de 24,3 % (inclui a margem de segurança). Volte agora.",
@@ -140,7 +145,12 @@ test.describe("@US-E7-03 aviso de carga em viagem", () => {
     await unlockTo(page, "sao-bras");
     await expect.poll(polls, { timeout: POLLS_TIMEOUT_MS }).toBeGreaterThanOrEqual(2);
 
-    await expect(page.getByText("Destino: São Brás")).toBeVisible();
+    await expect(
+      page
+        .getByText("Destino", { exact: true })
+        .locator("xpath=following-sibling::dd")
+        .filter({ hasText: "São Brás" }),
+    ).toBeVisible();
     await expect(page.getByRole("alert")).toBeEmpty();
     await expect(page.getByText(WARNING_TEXT)).toHaveCount(0);
     await expectNoViolations(page);

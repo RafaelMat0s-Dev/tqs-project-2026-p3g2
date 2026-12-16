@@ -44,7 +44,7 @@ describe("MyStaySection", () => {
   it("mostra o texto para menores de 16 sem interruptor", async () => {
     stubApi(() => stay(true, [occ("m1", "Rita", { canBeAuthorized: false, tooYoung: true })]));
     render(<MyStaySection />);
-    expect(await screen.findByText("Ainda não pode reservar (menos de 16 anos)")).toBeInTheDocument();
+    expect(await screen.findByText("Ainda não pode reservar (demasiado jovem)")).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 

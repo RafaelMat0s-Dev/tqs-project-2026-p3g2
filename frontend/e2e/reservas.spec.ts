@@ -212,7 +212,7 @@ test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
     await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: [] }));
 
     await page.goto("/");
-    await page.getByRole("link", { name: "As minhas reservas" }).click();
+    await page.getByRole("banner").getByRole("link", { name: "As minhas reservas" }).click();
 
     await expect(page).toHaveURL(/\/reservas$/);
   });

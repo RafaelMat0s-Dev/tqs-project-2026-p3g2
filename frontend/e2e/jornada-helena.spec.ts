@@ -1,3 +1,4 @@
+import { staffNav } from "./staffNav";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -144,7 +145,7 @@ test.describe("@US-E1-01 @US-E11-01 @US-E2-02 jornada da Helena", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Olá, Helena" })).toBeVisible();
     await expectAccessible(page);
 
-    await page.getByRole("link", { name: "Indicadores" }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Indicadores" }).click();
     await expect(page).toHaveURL(/\/painel\/indicadores$/);
     await expect(page.getByRole("heading", { level: 1, name: "Indicadores de negócio" })).toBeVisible();
     await expect(
@@ -159,9 +160,9 @@ test.describe("@US-E1-01 @US-E11-01 @US-E2-02 jornada da Helena", () => {
     expect(backend.metricsQuery).toBe("?from=2026-12-01&to=2026-12-15");
     await expectAccessible(page);
 
-    await page.getByRole("link", { name: "Painel", exact: true }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Painel", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
-    await page.getByRole("link", { name: "Regras de uso" }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Regras de uso" }).click();
     await expect(page).toHaveURL(/\/painel\/regras$/);
     await expect(page.getByRole("heading", { level: 1, name: "Regras de uso e histórico" })).toBeVisible();
     const duration = page.getByLabel("Duração máxima da reserva (min)");
