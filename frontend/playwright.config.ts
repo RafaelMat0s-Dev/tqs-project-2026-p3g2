@@ -24,5 +24,10 @@ export default defineConfig({
       ? [{ name: "mobile-360", use: { ...devices["Pixel 5"], viewport: { width: 360, height: 740 } } }]
       : []),
   ],
-  ...(mode === "mock" && { webServer: { command: "npm run preview", port: 4173 } }),
+  ...(mode === "mock" && {
+    webServer: {
+      command: "npm run preview -- --host 127.0.0.1",
+      url: "http://127.0.0.1:4173/",
+    },
+  }),
 });
