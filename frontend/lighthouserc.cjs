@@ -15,6 +15,8 @@ module.exports = {
     assert: {
       assertions: {
         "categories:accessibility": ["error", { minScore: 0.9 }],
+        // A nota de 0,9 deixa passar uma falha de contraste numa página; o contraste bloqueia sempre.
+        "color-contrast": "error",
         "categories:best-practices": ["warn", { minScore: 0.9 }],
       },
     },

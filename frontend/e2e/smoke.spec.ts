@@ -32,7 +32,9 @@ test.describe("@smoke esqueleto da aplicação", () => {
       page.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
     ).toBeVisible();
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
     expect(overflow).toBe(false);
   });
 
@@ -75,7 +77,9 @@ test.describe("@smoke esqueleto da aplicação", () => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible();
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
     expect(overflow).toBe(false);
   });
 });

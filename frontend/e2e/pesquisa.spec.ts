@@ -49,7 +49,9 @@ test.describe("@US-E6-01 pesquisa por hub e tipo", () => {
     await page.goto(`/hubs/${HUB}/bicicletas`);
     await expect(page.getByRole("list", { name: "Bicicletas disponíveis" })).toBeVisible();
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
     expect(overflow).toBe(false);
   });
 });
