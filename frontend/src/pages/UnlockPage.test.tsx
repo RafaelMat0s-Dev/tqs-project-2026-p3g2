@@ -162,6 +162,8 @@ describe("UnlockPage: janela do contrato em vigor", () => {
 
     expect(await screen.findByText("Esta reserva já não pode ser desbloqueada.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Desbloquear bicicleta" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/levante a bicicleta até/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/faltam/)).not.toBeInTheDocument();
     expect(apiCalls(fetchMock).filter(([url]) => url === `/api/bookings/${RESERVATION}`)).toHaveLength(2);
   });
 });

@@ -118,7 +118,8 @@ export function UnlockPage() {
   const destinations = useDestinations(reservationId);
   const now = useNow();
   const [refreshed, setRefreshed] = useState<Booking | null>(null);
-  const booking = refreshed ?? (destinations.kind === "ready" ? destinations.booking : null);
+  const current = refreshed?.id === reservationId ? refreshed : null;
+  const booking = current ?? (destinations.kind === "ready" ? destinations.booking : null);
   const minutes = usePickupMinutes(booking?.status === "RESERVED");
   const blocked = booking === null ? null : unavailableReason(booking);
   const notice = booking === null || blocked !== null ? null : estimateNotice(booking, minutes, now);
@@ -153,7 +154,7 @@ export function UnlockPage() {
       <div className="page-head">
         <p className="eyebrow">A sua reserva</p>
         <h1 className="page-title">Desbloquear bicicleta</h1>
-        {estimate?.phase === "open" && estimate.closesAt !== null && (
+        {blocked === null && estimate?.phase === "open" && estimate.closesAt !== null && (
           <p className="lead">
             Pelas condições atuais, levante a bicicleta até{" "}
             {formatTime(new Date(estimate.closesAt).toISOString())}: faltam{" "}
