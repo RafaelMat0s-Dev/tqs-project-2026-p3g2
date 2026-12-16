@@ -21,9 +21,24 @@ export function GlobalNav() {
   const accountOpen = openMenu?.which === "account" && openMenu.at === here;
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const sectionsButtonRef = useRef<HTMLButtonElement>(null);
   const [, setGuestVersion] = useState(0);
   const guest = readSession();
   const firstName = guest?.name.trim().split(/\s+/)[0] ?? "";
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpenMenu(undefined);
+        sectionsButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
 
   useEffect(() => {
     if (!accountOpen) {
@@ -67,6 +82,7 @@ export function GlobalNav() {
           <span className="brand-name">MarAzul</span>
         </Link>
         <button
+          ref={sectionsButtonRef}
           type="button"
           className="globalnav-menu button-small"
           aria-expanded={open}

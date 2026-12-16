@@ -170,6 +170,21 @@ describe("GlobalNav com a sessão do hóspede", () => {
     expect(screen.getByRole("button", { name: "Conta de Marta" })).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("Esc fecha o Menu das secções e devolve o foco ao botão", async () => {
+    fakeApi({});
+    renderAt("/");
+    const menu = screen.getByRole("button", { name: "Menu" });
+    await userEvent.click(menu);
+    within(screen.getByRole("navigation", { name: "Principal" }))
+      .getByRole("link", { name: "Autonomia" })
+      .focus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
+  });
+
   it("abrir o menu da conta fecha o Menu das secções e vice-versa", async () => {
     signInAsGuest();
     fakeApi({});
