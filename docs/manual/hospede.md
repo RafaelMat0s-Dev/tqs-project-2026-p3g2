@@ -49,8 +49,8 @@ Com a sessão iniciada, a página inicial mostra «Olá, » e o seu primeiro nom
    | Estado | Detalhe | Botão |
    | :- | :- | :- |
    | «Reserva futura» | Dia e intervalo da reserva | «Abrir reserva» |
-   | «Levantamento disponível» | «Levante a bicicleta nos próximos mm:ss.» (contagem decrescente) | «Desbloquear agora» |
-   | «Prazo terminado» | «O prazo de levantamento terminou.» | «Abrir reserva» |
+   | «Levantamento disponível» | «Levante a bicicleta nos próximos mm:ss, aproximadamente.» (contagem indicativa, calculada com as condições atuais) | «Desbloquear agora» |
+   | «Prazo provavelmente terminado» | «Pelas condições atuais o prazo terminou. Pode tentar desbloquear: o sistema confirma.» | «Desbloquear agora» |
    | «Viagem em curso» | «Começou às HH:MM.» | «Voltar à viagem» |
 
    Sem reserva ativa, o cartão diz «Sem reservas ativas». Se a lista não carregar, aparece «Não foi possível carregar as suas reservas.»
@@ -161,19 +161,19 @@ A reserva faz-se na pesquisa (ver [Reservar](reservas.md)). O ecrã de desbloque
 ### Passos
 
 1. Escolha «Desbloquear agora» ou abra o endereço `/reservas/<id da reserva>/desbloquear`. Sem sessão, a aplicação pede primeiro o código pessoal e depois volta a esta página.
-2. Leia a linha «Levante a bicicleta até HH:MM: faltam mm:ss.» A contagem é a do prazo efetivo da reserva e atualiza-se sozinha.
+2. Leia a linha «Pelas condições atuais, levante a bicicleta até HH:MM: faltam mm:ss.» A contagem é indicativa: calcula-se com a janela de levantamento do contrato em vigor e atualiza-se sozinha. Se as condições não puderem ser carregadas, a hora não é mostrada.
 3. Em «Para onde vai?», confirme o destino. Se o escolheu na pesquisa, já vem selecionado; senão, escolha um da lista (os pontos de interesse têm «(sem hub)»).
 4. Escolha «Desbloquear bicicleta». Enquanto decorre, o botão mostra «A desbloquear…».
 5. Se correr bem, abre a página da viagem.
 6. No fim, devolva a bicicleta num hub no cartão «Devolver a bicicleta» do ecrã da viagem: veja [devolver a bicicleta e terminar a viagem](viagem.md#devolver-a-bicicleta-e-terminar-a-viagem).
 
-A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim do prazo definido no contrato, no campo «Janela de levantamento». O prazo que conta é o da reserva (o mostrado na contagem), não um valor fixo. Se a reserva é futura, já expirou ou já não está confirmada, o ecrã não mostra o formulário: indica o motivo e a ligação «Ver as minhas reservas».
+A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim do prazo definido no contrato, no campo «Janela de levantamento». Quem decide se pode desbloquear é o sistema, com a janela do contrato em vigor: a contagem é só uma estimativa. Se o relógio indicar que a janela ainda não abriu ou já terminou, o ecrã avisa («Pelas condições atuais…») mas o formulário continua disponível enquanto a reserva estiver ativa. Se a reserva foi cancelada, expirou ou já terminou, o ecrã não mostra o formulário: indica o motivo e a ligação «Ver as minhas reservas».
 
 ### Mensagens
 
 | Mensagem | O que significa | O que fazer |
 | :- | :- | :- |
-| A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva. | Regra BR6: a janela fechou. O número de minutos vem do contrato. | Faça uma nova reserva. |
+| O prazo de levantamento desta reserva terminou. Faça uma nova reserva. | Regra BR6: a janela fechou (texto usado quando o sistema não envia o detalhe). | Faça uma nova reserva. |
 | Esta reserva só começa a dd/MM às HH:mm. | Regra BR6: a reserva é futura e ainda não pode ser desbloqueada. | Volte à hora indicada. |
 | O prazo de levantamento terminou. Faça uma nova reserva. | Regra BR6: o prazo da reserva acabou com o ecrã aberto. | Faça uma nova reserva. |
 | A viagem desta reserva já começou. | A reserva já foi desbloqueada. | Abra a viagem. |
