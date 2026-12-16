@@ -14,7 +14,7 @@ const BOOKING = {
   vehicleCode: "B-17",
   hubId: ORIGIN_HUB,
   status: "RESERVED",
-  startsAt: "2000-01-01T10:00:00Z",
+  startsAt: new Date(Date.now() - 60_000).toISOString(),
   expiresAt: "2999-01-01T00:00:00Z",
   endsAt: "2999-01-01T04:00:00Z",
   depositCents: 2500,
@@ -147,7 +147,7 @@ test.describe("@US-E1-03 @US-E6-01 @US-E6-02 @US-E8-01 @US-E8-02 @US-E9-01 jorna
 
     await expect(page).toHaveURL(/\/reservas\/b1$/);
     await expect(page.getByRole("heading", { level: 1, name: "B-17 reservada" })).toBeVisible();
-    await expect(page.getByText(/Levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
     await expect(page.getByText(/Caução de 25,00\s€ pré-autorizada/)).toBeVisible();
     await expectAccessible(page);
 

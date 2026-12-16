@@ -7,6 +7,7 @@ import { unlockReservation } from "../api/trips";
 import { clearSession } from "../auth/session";
 import { forgetDestination, recallDestination } from "../session/pendingDestination";
 import { formatDayMonth, formatTime } from "../time/lisbon";
+import { estimatePickup, usePickupMinutes } from "../time/pickupWindow";
 import { formatRemaining, useNow } from "../time/useNow";
 import "./UnlockPage.css";
 
@@ -24,10 +25,7 @@ const DESTINATIONS_UNAVAILABLE = "Não foi possível carregar os destinos. Tente
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 422 && error.rule === "BR6") {
-      return (
-        error.problem.detail ??
-        "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva."
-      );
+      return error.problem.detail ?? "O prazo de levantamento desta reserva terminou. Faça uma nova reserva.";
     }
     if (error.status === 422 && error.rule === "BR5") {
       return (
@@ -52,18 +50,23 @@ function optionLabel(location: Location): string {
   return location.kind === "POINT_OF_INTEREST" ? `${location.name}${NO_HUB_SUFFIX}` : location.name;
 }
 
-function unavailableReason(booking: Booking, now: number): string | null {
+function unavailableReason(booking: Booking): string | null {
   if (booking.status === "CONVERTED") {
     return "A viagem desta reserva já começou.";
   }
   if (booking.status !== "RESERVED") {
     return "Esta reserva já não pode ser desbloqueada.";
   }
-  if (Date.parse(booking.startsAt) > now) {
-    return `Esta reserva só começa a ${formatDayMonth(booking.startsAt)} às ${formatTime(booking.startsAt)}.`;
+  return null;
+}
+
+function estimateNotice(booking: Booking, minutes: number | null, now: number): string | null {
+  const { phase, closesAt } = estimatePickup(booking, minutes, now);
+  if (phase === "notOpen") {
+    return `Pelas condições atuais, o levantamento só abre a ${formatDayMonth(booking.startsAt)} às ${formatTime(booking.startsAt)}. Pode tentar desbloquear: o sistema confirma.`;
   }
-  if (Date.parse(booking.expiresAt) <= now) {
-    return "O prazo de levantamento terminou. Faça uma nova reserva.";
+  if (phase === "closed" && closesAt !== null) {
+    return `Pelas condições atuais, o prazo de levantamento terminou às ${formatTime(new Date(closesAt).toISOString())}. Pode tentar desbloquear: o sistema confirma.`;
   }
   return null;
 }
@@ -114,8 +117,12 @@ export function UnlockPage() {
   const navigate = useNavigate();
   const destinations = useDestinations(reservationId);
   const now = useNow();
-  const booking = destinations.kind === "ready" ? destinations.booking : null;
-  const blocked = booking === null ? null : unavailableReason(booking, now);
+  const [refreshed, setRefreshed] = useState<Booking | null>(null);
+  const booking = refreshed ?? (destinations.kind === "ready" ? destinations.booking : null);
+  const minutes = usePickupMinutes(booking?.status === "RESERVED");
+  const blocked = booking === null ? null : unavailableReason(booking);
+  const notice = booking === null || blocked !== null ? null : estimateNotice(booking, minutes, now);
+  const estimate = booking === null ? null : estimatePickup(booking, minutes, now);
   const [chosen, setDestination] = useState<string | null>(null);
   const [state, setState] = useState<UnlockState>({ kind: "idle" });
   const remembered = recallDestination(reservationId);
@@ -133,6 +140,11 @@ export function UnlockPage() {
       void navigate(`/viagens/${encodeURIComponent(trip.id)}`);
     } catch (error) {
       setState({ kind: "failed", message: errorMessage(error) });
+      if (error instanceof ApiError && error.rule === "BR6") {
+        getBooking(reservationId)
+          .then(setRefreshed)
+          .catch(() => undefined);
+      }
     }
   }
 
@@ -141,12 +153,14 @@ export function UnlockPage() {
       <div className="page-head">
         <p className="eyebrow">A sua reserva</p>
         <h1 className="page-title">Desbloquear bicicleta</h1>
-        {booking !== null && blocked === null && (
+        {estimate?.phase === "open" && estimate.closesAt !== null && (
           <p className="lead">
-            Levante a bicicleta até {formatTime(booking.expiresAt)}: faltam{" "}
-            <strong>{formatRemaining(Date.parse(booking.expiresAt) - now)}</strong>.
+            Pelas condições atuais, levante a bicicleta até{" "}
+            {formatTime(new Date(estimate.closesAt).toISOString())}: faltam{" "}
+            <strong>{formatRemaining(estimate.closesAt - now)}</strong>.
           </p>
         )}
+        {notice !== null && <p className="lead">{notice}</p>}
       </div>
       {destinations.kind === "loading" && <p role="status">A carregar os destinos…</p>}
       {destinations.kind === "failed" && (

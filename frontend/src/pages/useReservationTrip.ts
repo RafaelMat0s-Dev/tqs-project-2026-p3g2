@@ -4,7 +4,7 @@ import { listMyTrips, type Trip } from "../api/trips";
 
 export function useReservationTrip(booking: Booking): Trip | null {
   const [trip, setTrip] = useState<Trip | null>(null);
-  const converted = booking.status === "CONVERTED";
+  const converted = booking.status === "CONVERTED" || booking.status === "COMPLETED";
   const reservationId = booking.id;
   useEffect(() => {
     if (!converted) {

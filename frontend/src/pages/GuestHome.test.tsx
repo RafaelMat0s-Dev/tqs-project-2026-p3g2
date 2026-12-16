@@ -24,7 +24,10 @@ function signIn() {
 }
 
 describe("GuestHome", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("cumprimenta o hóspede, destaca a reserva ativa e leva à pesquisa do hub escolhido", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T10:00:00Z") });
     signIn();
     fakeApi({
       "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]),
@@ -90,35 +93,54 @@ describe("GuestHome: estados da reserva", () => {
     signIn();
   }
 
-  it("levantamento disponível mostra o tempo que falta e leva ao desbloqueio", async () => {
-    at("2026-12-16T10:05:00Z");
-    fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]) });
+  const TERMS = (minutes: number) => () =>
+    Response.json({ depositCents: 2500, pickupWindowMinutes: minutes, maxDurationMinutes: 240 });
+
+  it("levantamento disponível mostra o tempo estimado pelo contrato e leva ao desbloqueio", async () => {
+    at("2026-12-16T10:16:00Z");
+    fakeApi({
+      "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]),
+      "GET /api/bookings/terms": TERMS(20),
+    });
     renderAt("/");
 
     expect(await screen.findByText("Levantamento disponível")).toBeInTheDocument();
-    expect(screen.getByText(/10:00/)).toBeInTheDocument();
+    expect(screen.getByText(/04:00, aproximadamente/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Desbloquear agora" })).toHaveAttribute(
       "href",
       "/reservas/r1/desbloquear",
     );
   });
 
-  it("reserva futura não oferece desbloquear", async () => {
+  it("reserva futura mostra quando é e mantém um caminho para a reserva", async () => {
     at("2026-12-15T10:00:00Z");
     fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]) });
     renderAt("/");
 
     expect(await screen.findByText("Reserva futura")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir reserva" })).toHaveAttribute("href", "/reservas/r1");
   });
 
-  it("prazo terminado não oferece desbloquear", async () => {
+  it("prazo estimado terminado avisa mas mantém a tentativa de desbloqueio", async () => {
     at("2026-12-16T10:20:00Z");
+    fakeApi({
+      "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]),
+      "GET /api/bookings/terms": TERMS(15),
+    });
+    renderAt("/");
+
+    expect(await screen.findByText("Prazo provavelmente terminado")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear agora" })).toBeInTheDocument();
+  });
+
+  it("sem as condições atuais não mostra contagem e mantém o desbloqueio", async () => {
+    at("2026-12-16T10:05:00Z");
     fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]) });
     renderAt("/");
 
-    expect(await screen.findByText("Prazo terminado")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Levantamento em curso")).toBeInTheDocument();
+    expect(screen.queryByText(/aproximadamente/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear agora" })).toBeInTheDocument();
   });
 
   it("viagem em curso leva de volta à viagem", async () => {

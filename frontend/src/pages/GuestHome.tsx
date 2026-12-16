@@ -5,6 +5,7 @@ import type { Trip } from "../api/trips";
 import { MyStaySection } from "../components/MyStaySection";
 import { hubName, useHubs } from "../data/hubs";
 import { formatDayMonth, formatTime } from "../time/lisbon";
+import { estimatePickup, usePickupMinutes } from "../time/pickupWindow";
 import { formatRemaining, useNow } from "../time/useNow";
 import { useReservationTrip } from "./useReservationTrip";
 import "./GuestHome.css";
@@ -17,7 +18,7 @@ interface Highlight {
   action: { to: string; label: string };
 }
 
-function describe(booking: Booking, trip: Trip | null, now: number): Highlight {
+function describe(booking: Booking, trip: Trip | null, minutes: number | null, now: number): Highlight {
   const reservation = `/reservas/${booking.id}`;
   if (booking.status === "CONVERTED") {
     return trip === null
@@ -32,25 +33,29 @@ function describe(booking: Booking, trip: Trip | null, now: number): Highlight {
           action: { to: `/viagens/${trip.id}`, label: "Voltar à viagem" },
         };
   }
-  if (Date.parse(booking.startsAt) > now) {
+  const { phase, closesAt } = estimatePickup(booking, minutes, now);
+  if (phase === "notOpen") {
     return {
       eyebrow: "Reserva futura",
       detail: `${formatDayMonth(booking.startsAt)}, das ${formatTime(booking.startsAt)} às ${formatTime(booking.endsAt)}.`,
       action: { to: reservation, label: "Abrir reserva" },
     };
   }
-  const remaining = Date.parse(booking.expiresAt) - now;
-  if (remaining > 0) {
+  const unlock = { to: `${reservation}/desbloquear`, label: "Desbloquear agora" };
+  if (phase === "open" && closesAt !== null) {
     return {
       eyebrow: "Levantamento disponível",
-      detail: `Levante a bicicleta nos próximos ${formatRemaining(remaining)}.`,
-      action: { to: `${reservation}/desbloquear`, label: "Desbloquear agora" },
+      detail: `Levante a bicicleta nos próximos ${formatRemaining(closesAt - now)}, aproximadamente.`,
+      action: unlock,
     };
   }
   return {
-    eyebrow: "Prazo terminado",
-    detail: "O prazo de levantamento terminou.",
-    action: { to: reservation, label: "Abrir reserva" },
+    eyebrow: phase === "closed" ? "Prazo provavelmente terminado" : "Levantamento em curso",
+    detail:
+      phase === "closed"
+        ? "Pelas condições atuais o prazo terminou. Pode tentar desbloquear: o sistema confirma."
+        : "Pode tentar desbloquear enquanto a reserva estiver ativa.",
+    action: unlock,
   };
 }
 
@@ -58,7 +63,8 @@ function BookingHighlight({ booking }: { booking: Booking }) {
   const hubs = useHubs();
   const now = useNow();
   const trip = useReservationTrip(booking);
-  const { eyebrow, detail, action } = describe(booking, trip, now);
+  const minutes = usePickupMinutes(booking.status === "RESERVED");
+  const { eyebrow, detail, action } = describe(booking, trip, minutes, now);
   return (
     <section className="guest-highlight" aria-labelledby="destaque-titulo">
       <p className="eyebrow">{eyebrow}</p>

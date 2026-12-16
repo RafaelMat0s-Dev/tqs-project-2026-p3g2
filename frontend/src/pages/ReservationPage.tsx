@@ -7,6 +7,7 @@ import { clearSession } from "../auth/session";
 import { hubName, useHubs } from "../data/hubs";
 import { forgetDestination, recallDestination } from "../session/pendingDestination";
 import { formatDayMonth, formatTime } from "../time/lisbon";
+import { estimatePickup, usePickupMinutes } from "../time/pickupWindow";
 import { formatRemaining, useNow } from "../time/useNow";
 import { useReservationTrip } from "./useReservationTrip";
 import "./ReservePage.css";
@@ -28,7 +29,11 @@ function Summary({ booking }: { booking: Booking }) {
       )}
       <div>
         <dt>Caução</dt>
-        <dd>Caução de {formatCents(booking.depositCents)} pré-autorizada</dd>
+        <dd>
+          {booking.status === "RESERVED" || booking.status === "CONVERTED"
+            ? `Caução de ${formatCents(booking.depositCents)} pré-autorizada`
+            : `Valor inicial de ${formatCents(booking.depositCents)}`}
+        </dd>
       </div>
     </dl>
   );
@@ -36,28 +41,39 @@ function Summary({ booking }: { booking: Booking }) {
 
 function Pickup({ booking }: { booking: Booking }) {
   const now = useNow();
-  const startsIn = Date.parse(booking.startsAt) - now;
-  const remaining = Date.parse(booking.expiresAt) - now;
-  if (startsIn > 0) {
+  const minutes = usePickupMinutes(true);
+  const { phase, closesAt } = estimatePickup(booking, minutes, now);
+  const closesLabel = closesAt === null ? null : formatTime(new Date(closesAt).toISOString());
+  const unlock = (
+    <div className="reserve-actions">
+      <Link className="reserve-link" to={`/reservas/${encodeURIComponent(booking.id)}/desbloquear`}>
+        {phase === "open" || phase === "unknown" ? "Desbloquear agora" : "Tentar desbloquear"}
+      </Link>
+    </div>
+  );
+  if (phase === "notOpen") {
     return (
       <div className="reserve-state">
         <p className="reserve-lead">
           Reserva futura: começa a {formatDayMonth(booking.startsAt)} às {formatTime(booking.startsAt)}.
         </p>
-        <p>Levante a bicicleta até {formatTime(booking.expiresAt)}</p>
+        {closesLabel !== null && <p>Pelas condições atuais, levante a bicicleta até {closesLabel}</p>}
         <Link className="reserve-link-secondary" to="/reservas">
           Ver as minhas reservas
         </Link>
+        {unlock}
       </div>
     );
   }
-  if (remaining <= 0) {
+  if (phase === "closed") {
     return (
       <div className="reserve-state">
-        <p role="alert" className="reserve-error">
-          O prazo de levantamento terminou. Esta reserva já não pode ser desbloqueada.
+        <p role="status" className="reserve-lead">
+          Pelas condições atuais, o prazo de levantamento terminou às {closesLabel}. Pode tentar desbloquear:
+          o sistema confirma.
         </p>
-        <Link className="reserve-link" to={`/hubs/${encodeURIComponent(booking.hubId)}/bicicletas`}>
+        {unlock}
+        <Link className="reserve-link-secondary" to={`/hubs/${encodeURIComponent(booking.hubId)}/bicicletas`}>
           Procurar outra bicicleta
         </Link>
       </div>
@@ -65,16 +81,18 @@ function Pickup({ booking }: { booking: Booking }) {
   }
   return (
     <div className="reserve-state">
-      <p className="reserve-lead">Levante a bicicleta até {formatTime(booking.expiresAt)}</p>
-      <p className="reserve-countdown" role="timer" aria-label="Tempo restante para levantar">
-        <span aria-hidden="true">Faltam </span>
-        <strong>{formatRemaining(remaining)}</strong>
-      </p>
-      <div className="reserve-actions">
-        <Link className="reserve-link" to={`/reservas/${encodeURIComponent(booking.id)}/desbloquear`}>
-          Desbloquear agora
-        </Link>
-      </div>
+      {phase === "open" && closesAt !== null ? (
+        <>
+          <p className="reserve-lead">Pelas condições atuais, levante a bicicleta até {closesLabel}</p>
+          <p className="reserve-countdown" role="timer" aria-label="Tempo restante estimado para levantar">
+            <span aria-hidden="true">Faltam cerca de </span>
+            <strong>{formatRemaining(closesAt - now)}</strong>
+          </p>
+        </>
+      ) : (
+        <p className="reserve-lead">Pode desbloquear a bicicleta enquanto a reserva estiver ativa.</p>
+      )}
+      {unlock}
     </div>
   );
 }
@@ -105,18 +123,25 @@ function Outcome({ booking }: { booking: Booking }) {
     );
   }
   const completed = booking.status === "COMPLETED";
+  const receipt = completed && tripId !== null;
+  const target = completed ? (receipt ? `/viagens/${encodeURIComponent(tripId)}` : "/historico") : null;
   return (
     <div className="reserve-state">
       <p className="reserve-lead">{CLOSED_TEXT[booking.status as keyof typeof CLOSED_TEXT]}</p>
-      <Link
-        className="reserve-link"
-        to={completed ? "/historico" : `/hubs/${encodeURIComponent(booking.hubId)}/bicicletas`}
-      >
-        {completed ? "Ver o histórico" : "Procurar outra bicicleta"}
+      <Link className="reserve-link" to={target ?? `/hubs/${encodeURIComponent(booking.hubId)}/bicicletas`}>
+        {completed ? (receipt ? "Ver o recibo" : "Ver o histórico") : "Procurar outra bicicleta"}
       </Link>
     </div>
   );
 }
+
+const TITLES: Record<Booking["status"], (code: string) => string> = {
+  RESERVED: (code) => `${code} reservada`,
+  CONVERTED: (code) => `${code} em viagem`,
+  CANCELLED: (code) => `Reserva da ${code} cancelada`,
+  EXPIRED: (code) => `Reserva da ${code} expirada`,
+  COMPLETED: (code) => `Viagem com a ${code} concluída`,
+};
 
 export function ReservationPage() {
   const { reservationId = "" } = useParams();
@@ -168,7 +193,7 @@ export function ReservationPage() {
   }
   return (
     <>
-      <h1>{booking.vehicleCode} reservada</h1>
+      <h1>{TITLES[booking.status](booking.vehicleCode)}</h1>
       <div className="reserve-form">
         <Outcome booking={booking} />
         <Summary booking={booking} />

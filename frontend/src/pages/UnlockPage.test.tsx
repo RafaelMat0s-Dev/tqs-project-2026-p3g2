@@ -54,11 +54,6 @@ describe("UnlockPage: disponibilidade da ação", () => {
   }
 
   it.each([
-    [{ ...MARTA_BOOKING }, /só começa a/],
-    [
-      { ...OPEN_WINDOW_BOOKING, id: RESERVATION, expiresAt: "2000-01-01T10:15:00Z" },
-      /prazo de levantamento terminou/,
-    ],
     [{ ...OPEN_WINDOW_BOOKING, id: RESERVATION, status: "CANCELLED" }, /já não pode ser desbloqueada/],
     [{ ...OPEN_WINDOW_BOOKING, id: RESERVATION, status: "COMPLETED" }, /já não pode ser desbloqueada/],
     [{ ...OPEN_WINDOW_BOOKING, id: RESERVATION, status: "CONVERTED" }, /viagem desta reserva já começou/],
@@ -69,12 +64,105 @@ describe("UnlockPage: disponibilidade da ação", () => {
     expect(screen.queryByRole("button", { name: "Desbloquear bicicleta" })).not.toBeInTheDocument();
   });
 
-  it("mostra o prazo efetivo da reserva e não uma janela fixa", async () => {
+  it("sem as condições atuais não apresenta o prazo original como garantia", async () => {
     stubUnlock();
     renderUnlock();
 
-    expect(await screen.findByText(/Levante a bicicleta até/)).toBeInTheDocument();
+    expect(await screen.findByLabelText("Para onde vai?")).toBeInTheDocument();
+    expect(screen.queryByText(/levante a bicicleta até/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/15 minutos/)).not.toBeInTheDocument();
+  });
+});
+
+describe("UnlockPage: janela do contrato em vigor", () => {
+  const STARTED = { ...MARTA_BOOKING, startsAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:15:00Z" };
+
+  afterEach(() => vi.useRealTimers());
+
+  function stubAt(iso: string, minutes: number | null, booking: object = STARTED) {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+    return stubRoutes({
+      [BOOKING_ROUTE]: [json(booking)],
+      "GET /api/bookings/terms": [
+        minutes === null
+          ? problemReply(500)
+          : json({ depositCents: 2500, pickupWindowMinutes: minutes, maxDurationMinutes: 240 }),
+      ],
+      "GET /api/locations": [json(LOCATIONS)],
+      "POST /api/trips": [json(TRIP_TO_MIRADOURO, 201)],
+      [`GET /api/trips/${TRIP_TO_MIRADOURO.id}`]: [json(TRIP_TO_MIRADOURO)],
+    });
+  }
+
+  it("contrato alargado para 20 minutos: ao minuto 16 a janela está aberta e o desbloqueio é enviado", async () => {
+    const fetchMock = stubAt("2026-11-20T09:16:00Z", 20);
+    renderUnlock();
+
+    expect(await screen.findByText(/levante a bicicleta até 09:20/)).toBeInTheDocument();
+    expect(screen.getByText("04:00")).toBeInTheDocument();
+    await chooseAndUnlock();
+
+    expect(apiCalls(fetchMock).some(([, init]) => init.method === "POST")).toBe(true);
+  });
+
+  it("contrato reduzido para 10 minutos: o relógio indica fim, mas a tentativa continua disponível", async () => {
+    const fetchMock = stubAt("2026-11-20T09:12:00Z", 10);
+    renderUnlock();
+
+    expect(await screen.findByText(/o prazo de levantamento terminou às 09:10/)).toBeInTheDocument();
+    await chooseAndUnlock();
+
+    expect(apiCalls(fetchMock).some(([, init]) => init.method === "POST")).toBe(true);
+  });
+
+  it("relógio do browser antes do início: avisa mas permite tentar", async () => {
+    const fetchMock = stubAt("2026-11-20T08:50:00Z", 15);
+    renderUnlock();
+
+    expect(await screen.findByText(/o levantamento só abre a 20\/11 às 09:00/)).toBeInTheDocument();
+    await chooseAndUnlock();
+
+    expect(apiCalls(fetchMock).some(([, init]) => init.method === "POST")).toBe(true);
+  });
+
+  it("o limite exato ainda conta como aberto e um segundo depois como terminado", async () => {
+    stubAt("2026-11-20T09:15:00Z", 15);
+    renderUnlock();
+    expect(await screen.findByText("00:00")).toBeInTheDocument();
+    expect(screen.queryByText(/o prazo de levantamento terminou/)).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+
+    stubAt("2026-11-20T09:15:01Z", 15);
+    renderUnlock();
+    expect(await screen.findAllByText(/o prazo de levantamento terminou às 09:15/)).not.toHaveLength(0);
+  });
+
+  it("sem condições atuais mantém a tentativa e não mostra hora limite", async () => {
+    stubAt("2026-11-20T09:30:00Z", null);
+    renderUnlock();
+
+    expect(await screen.findByLabelText("Para onde vai?")).toBeInTheDocument();
+    expect(screen.queryByText(/levante a bicicleta até/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/terminou às/)).not.toBeInTheDocument();
+  });
+
+  it("BR6 do servidor mostra o detalhe e, se a reserva deixou de estar ativa, retira a ação", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T09:05:00Z") });
+    const fetchMock = stubRoutes({
+      [BOOKING_ROUTE]: [json(STARTED), json({ ...STARTED, status: "EXPIRED" })],
+      "GET /api/bookings/terms": [
+        json({ depositCents: 2500, pickupWindowMinutes: 15, maxDurationMinutes: 240 }),
+      ],
+      "GET /api/locations": [json(LOCATIONS)],
+      "POST /api/trips": [problemReply(422, { rule: "BR6", detail: "A janela de levantamento terminou." })],
+    });
+    renderUnlock();
+
+    await chooseAndUnlock();
+
+    expect(await screen.findByText("Esta reserva já não pode ser desbloqueada.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Desbloquear bicicleta" })).not.toBeInTheDocument();
+    expect(apiCalls(fetchMock).filter(([url]) => url === `/api/bookings/${RESERVATION}`)).toHaveLength(2);
   });
 });
 
@@ -117,11 +205,7 @@ describe("UnlockPage", () => {
 
   it.each([
     [400, {}, "Escolha um destino da lista."],
-    [
-      422,
-      { rule: "BR6" },
-      "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva.",
-    ],
+    [422, { rule: "BR6" }, "O prazo de levantamento desta reserva terminou. Faça uma nova reserva."],
     [
       422,
       { rule: "BR5" },

@@ -73,7 +73,7 @@ test.describe("@US-E6-02 reserva imediata", () => {
 
     await expect(page).toHaveURL(/\/reservas\/b1$/);
     await expect(page.getByRole("heading", { level: 1, name: "B-17 reservada" })).toBeVisible();
-    await expect(page.getByText(/Levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
     await expect(page.getByText("Caução de 25,00 € pré-autorizada")).toBeVisible();
     await expectNoViolations(page);
     await expectNoHorizontalScroll(page);

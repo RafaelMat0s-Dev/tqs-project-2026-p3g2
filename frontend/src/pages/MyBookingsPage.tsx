@@ -4,30 +4,25 @@ import { forgetDestination } from "../session/pendingDestination";
 import { type Booking, cancelBooking, cancelErrorMessage, listMyBookings } from "../api/bookings";
 import { hubName } from "../data/hubs";
 import { formatDayMonth, formatTime } from "../time/lisbon";
+import { estimatePickup, usePickupMinutes } from "../time/pickupWindow";
 import { formatRemaining, useNow } from "../time/useNow";
 import "./MyBookingsPage.css";
 
 type ListState = { kind: "loading" } | { kind: "loaded"; bookings: Booking[] } | { kind: "failed" };
 type Feedback = { kind: "cancelled" } | { kind: "failed"; message: string } | null;
 
-function hasStarted(booking: Booking, now: number): boolean {
-  return Date.parse(booking.startsAt) <= now;
-}
-
-function pickupOpen(booking: Booking, now: number): boolean {
-  return booking.status === "RESERVED" && hasStarted(booking, now) && Date.parse(booking.expiresAt) > now;
-}
-
-function statusLabel(booking: Booking, now: number): string {
+function statusLabel(booking: Booking, minutes: number | null, now: number): string {
   if (booking.status === "CONVERTED") {
     return "Em curso";
   }
-  if (!hasStarted(booking, now)) {
+  const { phase, closesAt } = estimatePickup(booking, minutes, now);
+  if (phase === "notOpen") {
     return "Reserva futura";
   }
-  return pickupOpen(booking, now)
-    ? `Levantamento disponível · faltam ${formatRemaining(Date.parse(booking.expiresAt) - now)}`
-    : "Prazo de levantamento terminado";
+  if (phase === "open" && closesAt !== null) {
+    return `Levantamento disponível · faltam cerca de ${formatRemaining(closesAt - now)}`;
+  }
+  return phase === "closed" ? "Prazo de levantamento provavelmente terminado" : "Levantamento em curso";
 }
 
 export function MyBookingsPage() {
@@ -101,6 +96,9 @@ function BookingList({
   onCancel: (booking: Booking) => Promise<void>;
 }) {
   const now = useNow();
+  const minutes = usePickupMinutes(
+    state.kind === "loaded" && state.bookings.some((booking) => booking.status === "RESERVED"),
+  );
   if (state.kind === "loading") {
     return (
       <p role="status" className="loading">
@@ -125,7 +123,7 @@ function BookingList({
   return (
     <ul className="booking-list" aria-label="As minhas reservas">
       {state.bookings.map((booking) => (
-        <BookingItem key={booking.id} booking={booking} now={now} onCancel={onCancel} />
+        <BookingItem key={booking.id} booking={booking} minutes={minutes} now={now} onCancel={onCancel} />
       ))}
     </ul>
   );
@@ -133,10 +131,12 @@ function BookingList({
 
 function BookingItem({
   booking,
+  minutes,
   now,
   onCancel,
 }: {
   booking: Booking;
+  minutes: number | null;
   now: number;
   onCancel: (booking: Booking) => Promise<void>;
 }) {
@@ -176,14 +176,12 @@ function BookingItem({
         Reservada das {formatTime(booking.startsAt)} às {formatTime(booking.endsAt)} de{" "}
         {formatDayMonth(booking.startsAt)}
       </p>
-      <p className="booking-window">
-        Levantamento: das {formatTime(booking.startsAt)} às {formatTime(booking.expiresAt)}
-      </p>
+      <p className="booking-window">Levantamento a partir das {formatTime(booking.startsAt)}</p>
       <p>
-        <span className="badge">{statusLabel(booking, now)}</span>
+        <span className="badge">{statusLabel(booking, minutes, now)}</span>
       </p>
       <Link to={`/reservas/${encodeURIComponent(booking.id)}`}>Ver detalhe</Link>
-      {pickupOpen(booking, now) && (
+      {booking.status === "RESERVED" && (
         <Link to={`/reservas/${encodeURIComponent(booking.id)}/desbloquear`}>Desbloquear</Link>
       )}
       {cancellable && !confirming && (
