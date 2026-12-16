@@ -31,10 +31,14 @@ function answering(reply: () => Response) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T09:05:00Z") });
   sessionStorage.clear();
   saveSession({ token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("ReservationPage", () => {
   it("mostra a bicicleta reservada e a hora limite em Lisboa", async () => {
@@ -46,6 +50,7 @@ describe("ReservationPage", () => {
   });
 
   it("usa a hora de Lisboa no verão (UTC+1)", async () => {
+    vi.setSystemTime(new Date("2026-07-20T09:05:00Z"));
     answering(() => Response.json({ ...BOOKING, expiresAt: "2026-07-20T09:15:00Z" }));
     renderReservation();
 
@@ -65,6 +70,42 @@ describe("ReservationPage", () => {
 
     const link = await screen.findByRole("link", { name: "Desbloquear agora" });
     expect(link).toHaveAttribute("href", "/reservas/r1/desbloquear");
+  });
+
+  it("mostra o tempo que falta calculado a partir do prazo do servidor", async () => {
+    answering(() => Response.json(BOOKING));
+    renderReservation();
+
+    expect(await screen.findByRole("timer")).toHaveTextContent("10:00");
+  });
+
+  it("depois do prazo não oferece desbloquear", async () => {
+    vi.setSystemTime(new Date("2026-11-20T09:15:01Z"));
+    answering(() => Response.json(BOOKING));
+    renderReservation();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("O prazo de levantamento terminou");
+    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
+  });
+
+  it("uma reserva futura mostra quando começa e não oferece desbloquear", async () => {
+    vi.setSystemTime(new Date("2026-11-19T09:00:00Z"));
+    answering(() => Response.json(BOOKING));
+    renderReservation();
+
+    expect(await screen.findByText(/Reserva futura: começa a/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["CANCELLED", "Esta reserva foi cancelada."],
+    ["EXPIRED", "Esta reserva expirou sem levantamento."],
+  ])("uma reserva %s explica o estado", async (status, text) => {
+    answering(() => Response.json({ ...BOOKING, status }));
+    renderReservation();
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
   });
 
   it("reserva inexistente ou de outro mostra a mensagem 404", async () => {

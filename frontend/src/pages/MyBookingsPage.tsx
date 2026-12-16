@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { forgetDestination } from "../session/pendingDestination";
 import { type Booking, cancelBooking, cancelErrorMessage, listMyBookings } from "../api/bookings";
 import { hubName } from "../data/hubs";
 import { formatDayMonth, formatTime } from "../time/lisbon";
@@ -55,6 +56,7 @@ export function MyBookingsPage() {
   async function handleCancel(booking: Booking) {
     try {
       await cancelBooking(booking.id);
+      forgetDestination(booking.id);
       setFeedback({ kind: "cancelled" });
       setVersion((current) => current + 1);
     } catch (error) {

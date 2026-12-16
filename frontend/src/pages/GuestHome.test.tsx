@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveSession } from "../auth/session";
 import { fakeApi, problem, renderAt } from "../test/fakeApi";
 
@@ -79,5 +79,68 @@ describe("GuestHome", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("GuestHome: estados da reserva", () => {
+  afterEach(() => vi.useRealTimers());
+
+  function at(iso: string) {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+    signIn();
+  }
+
+  it("levantamento disponível mostra o tempo que falta e leva ao desbloqueio", async () => {
+    at("2026-12-16T10:05:00Z");
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]) });
+    renderAt("/");
+
+    expect(await screen.findByText("Levantamento disponível")).toBeInTheDocument();
+    expect(screen.getByText(/10:00/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear agora" })).toHaveAttribute(
+      "href",
+      "/reservas/r1/desbloquear",
+    );
+  });
+
+  it("reserva futura não oferece desbloquear", async () => {
+    at("2026-12-15T10:00:00Z");
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]) });
+    renderAt("/");
+
+    expect(await screen.findByText("Reserva futura")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
+  });
+
+  it("prazo terminado não oferece desbloquear", async () => {
+    at("2026-12-16T10:20:00Z");
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("RESERVED")]) });
+    renderAt("/");
+
+    expect(await screen.findByText("Prazo terminado")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Desbloquear agora" })).not.toBeInTheDocument();
+  });
+
+  it("viagem em curso leva de volta à viagem", async () => {
+    at("2026-12-16T11:00:00Z");
+    fakeApi({
+      "GET /api/bookings/mine": () => Response.json([booking("CONVERTED")]),
+      "GET /api/trips?mine": () => Response.json([{ id: "t1", reservationId: "r1", status: "IN_PROGRESS" }]),
+    });
+    renderAt("/");
+
+    expect(await screen.findByText("Viagem em curso")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Voltar à viagem" })).toHaveAttribute(
+      "href",
+      "/viagens/t1",
+    );
+  });
+
+  it("reserva cancelada há pouco é referida", async () => {
+    at("2026-12-16T11:00:00Z");
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("CANCELLED")]) });
+    renderAt("/");
+
+    expect(await screen.findByText("A sua última reserva foi cancelada.")).toBeInTheDocument();
   });
 });

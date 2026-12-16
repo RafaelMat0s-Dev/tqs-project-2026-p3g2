@@ -87,3 +87,13 @@
     margin-top: 0;
   }
 }
+.search-need {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+@media (min-width: 64rem) {
+  .search-filter {
+    grid-template-columns: auto minmax(10rem, 1fr) auto minmax(10rem, 1fr) auto minmax(10rem, 1fr);
+  }
+}

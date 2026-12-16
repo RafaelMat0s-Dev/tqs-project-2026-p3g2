@@ -262,4 +262,46 @@ describe("TripPage", () => {
     expect(screen.getByRole("heading", { name: "Entrar" })).toBeInTheDocument();
     expect(readSession()).toBeNull();
   });
+
+  describe.each([
+    ["CAPTURED", "Pagamento concluído"],
+    ["CHARGED", "Pagamento concluído"],
+    ["PENDING", "Pagamento pendente"],
+    ["FAILED", "Pagamento falhado"],
+    ["SETTLING", "Pagamento em processamento"],
+  ])("recibo com liquidação %s", (status, label) => {
+    it(`mostra «${label}» e as saídas`, async () => {
+      const tripReturn = {
+        tripId: TRIP_TO_MIRADOURO.id,
+        hubCode: "alvina",
+        startedAt: "2026-11-20T09:00:00Z",
+        endedAt: "2026-11-20T09:30:00Z",
+        durationSeconds: 1800,
+        contractVersion: 1,
+        chargedMinutes: 30,
+        unlockFeeCents: 100,
+        timeCents: 300,
+        surchargeMinutes: 0,
+        surchargeCents: 0,
+        chargeCents: 400,
+        settlement: {
+          depositCents: 2500,
+          capturedCents: 400,
+          releasedCents: 2100,
+          extraCents: 0,
+          status,
+          retrying: false,
+        },
+      };
+      stubTrip(json({ ...TRIP_TO_MIRADOURO, tripReturn }));
+      renderTrip();
+
+      await tick(0);
+
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/");
+      expect(screen.getByRole("link", { name: "Ver o histórico" })).toHaveAttribute("href", "/historico");
+      expect(screen.getByText("B-17")).toBeInTheDocument();
+    });
+  });
 });

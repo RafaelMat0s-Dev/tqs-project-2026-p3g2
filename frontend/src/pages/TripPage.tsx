@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
 import { getTrip, type Trip, type TripReturn } from "../api/trips";
@@ -225,10 +225,37 @@ export function TripPage() {
         <p className="lead" role="status">
           A viagem terminou às {timeFormat.format(new Date(tripReturn.endedAt))}. Obrigado por usar a MarAzul.
         </p>
+        <dl className="trip-facts">
+          <div>
+            <dt>Bicicleta</dt>
+            <dd>{trip.vehicleCode}</dd>
+          </div>
+          <div>
+            <dt>Partida</dt>
+            <dd>
+              {nameOf(trip.originHubCode)}, às {timeFormat.format(new Date(tripReturn.startedAt))}
+            </dd>
+          </div>
+          <div>
+            <dt>Devolução</dt>
+            <dd>
+              {tripReturn.hubCode === null ? "Encerrada pelo operador" : nameOf(tripReturn.hubCode)}, às{" "}
+              {timeFormat.format(new Date(tripReturn.endedAt))}
+            </dd>
+          </div>
+        </dl>
         <TripSummary
           tripReturn={tripReturn}
           hubName={tripReturn.hubCode === null ? null : nameOf(tripReturn.hubCode)}
         />
+        <div className="trip-exit">
+          <Link to="/" className="button">
+            Voltar ao início
+          </Link>
+          <Link to="/historico" className="button button-secondary">
+            Ver o histórico
+          </Link>
+        </div>
       </div>
     );
   }

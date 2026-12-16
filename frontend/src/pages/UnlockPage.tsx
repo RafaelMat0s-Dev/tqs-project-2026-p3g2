@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
 import { unlockReservation } from "../api/trips";
 import { clearSession } from "../auth/session";
+import { forgetDestination, recallDestination } from "../session/pendingDestination";
 import "./UnlockPage.css";
 
 type DestinationsState =
@@ -91,14 +92,20 @@ export function UnlockPage() {
   const { reservationId = "" } = useParams();
   const navigate = useNavigate();
   const destinations = useDestinations(reservationId);
-  const [destination, setDestination] = useState("");
+  const [chosen, setDestination] = useState<string | null>(null);
   const [state, setState] = useState<UnlockState>({ kind: "idle" });
+  const remembered = recallDestination(reservationId);
+  const rememberedValid =
+    destinations.kind === "ready" &&
+    destinations.destinations.some((location) => location.code === remembered);
+  const destination = chosen ?? (rememberedValid ? remembered : "");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setState({ kind: "loading" });
     try {
       const trip = await unlockReservation(reservationId, destination);
+      forgetDestination(reservationId);
       void navigate(`/viagens/${encodeURIComponent(trip.id)}`);
     } catch (error) {
       setState({ kind: "failed", message: errorMessage(error) });
