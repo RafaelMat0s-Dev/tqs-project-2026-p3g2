@@ -1,4 +1,5 @@
 name: Staging
+run-name: staging ${{ github.event.workflow_run.head_sha }}
 
 on:
   workflow_run:
@@ -81,6 +82,11 @@ jobs:
               failed=1
             fi
           done
+          value="$MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD"
+          if [ "${#value}" -lt 12 ]; then
+            echo "::error::Secret MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD must have at least 12 characters"
+            failed=1
+          fi
           if [ -n "$MQTT_BACKEND_PASSWORD" ] && [ "$MQTT_BACKEND_PASSWORD" = "$MQTT_SIMULATOR_PASSWORD" ]; then
             echo "::error::Secrets MQTT_BACKEND_PASSWORD and MQTT_SIMULATOR_PASSWORD must be different"
             failed=1

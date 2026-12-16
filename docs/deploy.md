@@ -25,13 +25,15 @@ Staging (staging.yml)
                   digests das imagens testadas (artefacto staging-images)
    k6-staging     smoke + SLO2 (pesquisa) + SLO1 (reservas) contra o staging, com os limiares
                   dos SLO; um limiar falhado deixa o job vermelho → quality gate falhada.
-                  Sem K6_GUEST_CODES falha. A SLO1 reserva bicicletas reais do hub e exige
-                  pelo menos uma reserva criada (201)
+                  Sem K6_GUEST_CODES falha. A SLO1 reserva bicicletas reais do hub, exige
+                  pelo menos uma reserva criada (201) e mede o p95 só dessas reservas
+                  (booking_created_duration), além do p95 de todos os pedidos
    │
    ▼
 PR de release dev → main
    staging-gate   check obrigatório: o PR vem do dev e o k6-staging do SHA do dev passou
-                  (scripts/staging-verdict.sh ignora as execuções do staging saltadas)
+                  (scripts/staging-verdict.sh encontra a execução pelo título «staging <sha>»,
+                  porque uma execução por workflow_run tem o SHA da main, e ignora as saltadas)
    │  merge
    ▼
 CD (cd.yml) na main
@@ -205,7 +207,7 @@ A VM tem 3,7 GB de memória, 2 CPUs e disco partilhado (o professor pediu uso mo
 
 ## 10. O que muda para a equipa
 
-1. **Os PRs das histórias vão para o `dev`, não para a `main`.** A `main` só recebe PRs de release `dev → main` (merge commit), e só se o `k6-staging` do topo do `dev` estiver verde. Se o k6 falhar, corrige-se no `dev`. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens da versão anterior (o `.env` e os ficheiros do compose ficam os novos) e o CD fica vermelho. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
+1. **Os PRs das histórias vão para o `dev`, não para a `main`.** A `main` só recebe PRs de release `dev → main` (merge commit), e só se o `k6-staging` do topo do `dev` estiver verde. Se o k6 falhar, corrige-se no `dev`. **Cada merge na `main` vai para produção.** Se o CI ficar vermelho, não há deploy. Se o deploy falhar, a VM volta às imagens e à configuração da versão anterior (ficheiros do compose, `infra/`, `perf/` e `.env`, guardados pelo `snapshot-config.sh`) e o CD fica vermelho. O staging faz o mesmo na sua pasta. Quem faz o merge confirma o CD no Actions e não o cancela. Voltar a correr um CI antigo não reinstala esse commit: só o topo da `main` é implantado.
 2. **Migrações:** compatíveis com a versão anterior (secção 7).
 3. **Configuração nova:** nos três sítios da secção 3. Uma pasta nova de `infra/` montada por um serviço tem de ser copiada pelo `cd.yml`; o `check-prod-compose.sh` falha o CI se faltar.
 4. **O teste de fumo usa `/api/telemetry/vehicles/B-01` sem login.** Se essa rota deixar de ser pública, o `scripts/smoke.sh` tem de mudar na mesma altura; senão o CI e todos os deploys falham.

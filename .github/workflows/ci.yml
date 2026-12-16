@@ -304,7 +304,7 @@ jobs:
           fi
 
           jq -n --arg project "$XRAY_PROJECT_KEY" --arg type "$XRAY_TEST_EXECUTION_TYPE_ID" \
-            --arg summary "Cucumber · main · ${GITHUB_SHA:0:7} · run $GITHUB_RUN_NUMBER" \
+            --arg summary "Cucumber · $GITHUB_REF_NAME · ${GITHUB_SHA:0:7} · run $GITHUB_RUN_NUMBER" \
             '{fields: {project: {key: $project}, summary: $summary, issuetype: {id: $type}}}' > "$RUNNER_TEMP/info.json"
           resultados=reports/cucumber-reports/cucumber.json
           ligado="$RUNNER_TEMP/cucumber-ligado.json"

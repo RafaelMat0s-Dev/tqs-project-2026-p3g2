@@ -7,8 +7,12 @@ if [ "$#" -ne 1 ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
 fi
 
 sha="$1"
-runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging.yml/runs?head_sha=$sha&per_page=50" \
-  --jq '.workflow_runs[] | "\(.id) \(.status) \(.conclusion)"')"
+if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "staging-verdict: '$sha' is not a full commit SHA" >&2
+  exit 2
+fi
+runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging.yml/runs?event=workflow_run&per_page=100" \
+  --jq ".workflow_runs[] | select(.display_title == \"staging $sha\") | \"\(.id) \(.status) \(.conclusion)\"")"
 
 while read -r id status conclusion; do
   [ -n "$id" ] || continue

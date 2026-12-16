@@ -1,6 +1,6 @@
 import http from "k6/http";
 import { check } from "k6";
-import { Counter } from "k6/metrics";
+import { Counter, Trend } from "k6/metrics";
 
 const BASE_URL = __ENV.BASE_URL || "http://localhost:5173";
 const HUB_ID = __ENV.HUB_ID || "hotel-alvina-mar";
@@ -22,10 +22,12 @@ export const options = {
     http_req_failed: ["rate<0.01"],
     checks: ["rate>0.99"],
     bookings_created: ["count>0"],
+    booking_created_duration: ["p(95)<500"],
   },
 };
 
 const bookingsCreated = new Counter("bookings_created");
+const bookingCreatedDuration = new Trend("booking_created_duration", true);
 
 export function setup() {
   if (GUEST_CODES.length === 0) {
@@ -79,5 +81,6 @@ export default function (data) {
   check(response, { "answer is 201, 409 or 422": (r) => [201, 409, 422].includes(r.status) });
   if (response.status === 201) {
     bookingsCreated.add(1);
+    bookingCreatedDuration.add(response.timings.duration);
   }
 }

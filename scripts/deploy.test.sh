@@ -119,4 +119,9 @@ saida="$(DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT
   MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=$forte bash "$TMP/staging-secrets-step.sh" 2>&1)"
 verificar "staging: sem passwords MQTT o deploy recusa" "$?/$(grep -c 'Secret MQTT_BACKEND_PASSWORD is empty' <<< "$saida")" "1/1"
 
+saida="$(DB_PASSWORD=a CODE_PEPPER=$forte JWT_SECRET=$forte MARAZUL_SECURITY_JWT_SECRET=$forte \
+  MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL=a@b MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD=curta \
+  MQTT_BACKEND_PASSWORD="${forte}1" MQTT_SIMULATOR_PASSWORD="${forte}2" bash "$TMP/staging-secrets-step.sh" 2>&1)"
+verificar "staging: password do admin com menos de 12 caracteres é recusada" "$?/$(grep -c 'MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD must have at least 12 characters' <<< "$saida")" "1/1"
+
 [ "$FALHAS" -eq 0 ] || { echo "$FALHAS falha(s)"; exit 1; }
