@@ -119,9 +119,18 @@ cd backend && ../mvnw -B verify
 
 Uma página nova precisa de uma entrada em `frontend/lighthouse/rotas.json` e das respostas da API em `frontend/lighthouse/dados.ts`; o teste `lighthouse/rotas.test.ts` falha se a página faltar em `rotas.json` ou se a sessão indicada não tiver acesso a ela. Uma resposta da API em falta em `dados.ts` faz falhar o passo do Lighthouse, que lista as respostas em falta (também em `.lighthouseci/sem-resposta.txt`, no artefacto `frontend-reports`). O `npm run lighthouse` precisa de Node 22.18 ou superior, porque corre os ficheiros `.ts` diretamente.
 
-Os scripts de carga em `perf/` falham (código de saída 99) quando um limiar é ultrapassado: SLO1 `POST /api/bookings` com p95 < 500 ms, SLO2 pesquisa com p95 < 800 ms e SLO4 menos de 1 % de respostas 5xx (as 4xx não contam). A SLO1 e a SLO2 entram como hóspede e precisam de códigos de acesso em `GUEST_CODES`, por exemplo os do perfil demo: `k6 run -e BASE_URL=http://localhost:5173 -e GUEST_CODES=MARTA-2026,PEDRO-2026 perf/slo2-search.js`. No workflow `Performance`, os códigos vêm do secret `K6_GUEST_CODES`.
+Os scripts de carga em `perf/` falham (código de saída 99) quando um limiar é ultrapassado: SLO1 `POST /api/bookings` com p95 < 500 ms, SLO2 pesquisa com p95 < 800 ms e SLO4 menos de 1 % de respostas 5xx (as 4xx não contam). A SLO1 e a SLO2 entram como hóspede e precisam de códigos de acesso em `GUEST_CODES`, por exemplo os do perfil demo: `k6 run -e BASE_URL=http://localhost:5173 -e GUEST_CODES=MARTA-2026,PEDRO-2026 perf/slo2-search.js`. No workflow `Performance`, os códigos vêm do secret `K6_GUEST_CODES`. Os mesmos scripts são a quality gate do staging (job `k6-staging`, a cada push no `dev`); na produção, a sonda `perf/probe.js` corre sem parar e alimenta o dashboard «Produção em tempo real» do Grafana ([docs/deploy.md](docs/deploy.md)).
 
 O pipeline (`.github/workflows/ci.yml`) corre em cada push e PR: `backend`, `frontend`, `simulator`, `dependencias`, `compose` (sobe a aplicação com `docker compose up` e faz um teste de fumo) e `quality-gate` (SonarQube em contentor, bloqueia o merge se o gate falhar). Os workflows `E2E` e `Performance` correm à noite ou a pedido.
+
+### Quality gate do SonarQube
+
+O SonarQube é local, por decisão da equipa: não há instância pública nem badge do Sonar. O quality gate «MarAzul» corre de duas formas:
+
+- **No CI:** o job `quality-gate` sobe um SonarQube em contentor, analisa o backend e o frontend e falha se o gate falhar. É um check obrigatório do ruleset do `main`, por isso um PR com o gate vermelho não faz merge. Para ver o resultado, abrir o PR, ir ao check `quality-gate` e ler o resumo do passo «Quality gate report» (estado do gate e condições por projeto, `marazul-backend` e `marazul-frontend`). O servidor do CI desaparece no fim do job; o que fica é esse resumo.
+- **Localmente:** `docker compose --profile quality up` e `./scripts/quality.sh`; o painel fica em http://localhost:9000.
+
+O estado do gate no `main` vê-se no badge do CI acima, porque o `quality-gate` faz parte do workflow `ci.yml`: se o gate falhar, o workflow fica vermelho. Não há um badge só do gate, porque o GitHub só gera badges por workflow e o resultado seria o mesmo.
 
 As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instruções para agentes de IA em [AGENTS.md](AGENTS.md).
 
@@ -139,4 +148,4 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |
 | Observabilidade | Painel de SLO do Grafana: http://deti-tqs-14.ua.pt/grafana/ (na VM; password com o Rafael) ou http://localhost:5173/grafana/ com a aplicação a correr |
 | Aplicação implantada | http://deti-tqs-14.ua.pt (rede da UA ou [VPN da UA](docs/vpn-ua.md)) |
-| Entrega contínua | [docs/deploy.md](docs/deploy.md): como funciona o deploy na VM, repor os dados da demo, logs e o que fazer se falhar |
+| Entrega contínua | [docs/deploy.md](docs/deploy.md): staging (`dev`) e produção (`main`) na VM, a quality gate de k6, repor os dados da demo, logs e o que fazer se falhar |

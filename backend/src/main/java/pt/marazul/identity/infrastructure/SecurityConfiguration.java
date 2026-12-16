@@ -1,5 +1,6 @@
 package pt.marazul.identity.infrastructure;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -73,6 +74,7 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwt, StaffAccountService accounts,
                                             GuestLoginService guestLogin,
+                                            ObjectProvider<ActiveUsersTracker> activeUsers,
                                             ObjectMapper objectMapper) throws Exception {
         http
                 .csrf(csrf -> csrf
@@ -105,6 +107,8 @@ public class SecurityConfiguration {
                 .addFilterBefore(new JwtAuthenticationFilter(jwt, accounts), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new GuestBearerAuthenticationFilter(guestLogin, guestBearerRequests(),
                         guestOnlyRequests()), JwtAuthenticationFilter.class);
+        activeUsers.ifAvailable(tracker ->
+                http.addFilterAfter(new ActiveUsersFilter(tracker), GuestBearerAuthenticationFilter.class));
         return http.build();
     }
 

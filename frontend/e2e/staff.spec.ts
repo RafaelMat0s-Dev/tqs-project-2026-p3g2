@@ -111,8 +111,29 @@ async function fakeBackend(page: Page) {
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
   expect(overflow).toBe(false);
+}
+
+async function wrappedHeaderItems(page: Page) {
+  return page.getByRole("banner").evaluate((banner) =>
+    [...banner.querySelectorAll<HTMLElement>("a, button")]
+      .filter((item) => item.offsetParent !== null)
+      .filter((item) => {
+        const tops: number[] = [];
+        const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          if (node.parentElement?.closest(".visually-hidden") || !node.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) tops.push(rect.top);
+        }
+        return tops.some((top) => Math.abs(top - tops[0]) > 8);
+      })
+      .map((item) => item.textContent?.trim()),
+  );
 }
 
 async function signIn(page: Page, email: string) {
@@ -242,14 +263,38 @@ test.describe("@US-E6-01 jornada do hóspede", () => {
       route.fulfill({ json: { guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" } }),
     );
     await page.route("**/api/guests/me/stay", (route) =>
-      route.fulfill({ json: { me: { id: "marta", adult: true }, occupants: [] } }),
+      route.fulfill({
+        json: {
+          me: { id: "marta", adult: true },
+          occupants: [
+            {
+              id: "tiago",
+              name: "Tiago",
+              minor: true,
+              canBeAuthorized: true,
+              tooYoung: false,
+              authorized: true,
+            },
+            {
+              id: "ines",
+              name: "Inês",
+              minor: true,
+              canBeAuthorized: false,
+              tooYoung: true,
+              authorized: false,
+            },
+          ],
+        },
+      }),
     );
   });
 
   test("a Marta escolhe o hub na página inicial e vê as bicicletas", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("status")).toHaveText("API disponível");
+    await expect(page.getByRole("switch", { name: "Tiago" })).toBeVisible();
     await expectAccessible(page);
+    expect(await wrappedHeaderItems(page)).toEqual([]);
 
     await page.getByLabel("Onde está?").selectOption({ label: "Hotel Alvina Mar" });
     await page.getByRole("button", { name: "Ver bicicletas" }).click();

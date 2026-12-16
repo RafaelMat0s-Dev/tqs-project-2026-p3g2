@@ -58,7 +58,9 @@ async function expectNoViolations(page: Page) {
 }
 
 async function expectNoHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
   expect(overflow).toBe(false);
 }
 
@@ -212,6 +214,8 @@ test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
     await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: [] }));
 
     await page.goto("/");
+    await page.getByRole("button", { name: "Conta de Marta" }).click();
+    await expectNoHorizontalScroll(page);
     await page.getByRole("link", { name: "As minhas reservas" }).click();
 
     await expect(page).toHaveURL(/\/reservas$/);

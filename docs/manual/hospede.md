@@ -19,8 +19,8 @@ Origem: US-E1-03 · SCRUM-27 (login do hóspede com o código pessoal).
 1. Abra a aplicação (por exemplo, http://localhost:5173) e escolha «Entrar».
 2. Escreva o código no campo «Código pessoal». No ambiente de demonstração, os códigos são `MARTA-2026`, `DUARTE-2026`, `INES-2026` e `PEDRO-2026`.
 3. Escolha «Entrar». Enquanto o pedido decorre, o botão mostra «A entrar…».
-4. Depois de entrar, volta à página onde estava; se foi pelo botão «Entrar», fica na página inicial. O topo passa a mostrar «Olá, » seguido do seu nome e o botão «Sair».
-5. Para terminar a sessão, escolha «Sair» no topo.
+4. Depois de entrar, volta à página onde estava; se foi pelo botão «Entrar», fica na página inicial. O topo passa a mostrar um botão com o seu primeiro nome (por exemplo «Marta»), que abre o menu da sua conta com «As minhas reservas», «O meu histórico» e «Sair».
+5. Para terminar a sessão, abra o menu com o seu nome no topo e escolha «Sair».
 
 A sessão dura no máximo 8 horas e nunca ultrapassa o fim da validade do código (2 horas depois do check-out). Fica guardada só no separador do navegador.
 
@@ -187,7 +187,7 @@ Quem não é adulto não vê este cartão. Os menores de uma estadia só reserva
 
 Origem: US-E9-02 · SCRUM-43.
 
-1. Com a sessão iniciada, escolha «O meu histórico» na barra superior (ou abra `/historico`).
+1. Com a sessão iniciada, abra o menu com o seu nome no topo e escolha «O meu histórico» (ou abra `/historico`).
 2. A página lista todas as suas viagens, tanto as terminadas como as que estão em curso, pela mais recente primeiro.
 3. Cada cartão mostra o código da bicicleta, o percurso, a duração (`min s`) e o encargo separado em **Desbloqueio**, **Tempo**, **Sobretaxa** e **Total** (ou **Total estimado** nas viagens em curso).
 4. Se alguma viagem tiver um encargo pendente (por exemplo, uma cobrança à parte recusada), aparece um aviso destacado no topo da página e no cartão dessa viagem com o valor em falta.

@@ -21,6 +21,8 @@ function probability(env, name, fallback) {
 export function readConfig(env) {
   return {
     mqttUrl: env.MQTT_URL || "mqtt://localhost:1883",
+    mqttUsername: env.MQTT_USER || undefined,
+    mqttPassword: env.MQTT_PASSWORD || undefined,
     publishRate: positiveNumber(env, "PUBLISH_RATE", 10),
     fleetSize: positiveNumber(env, "FLEET_SIZE", 60),
     port: Number(env.PORT || 8090),

@@ -14,6 +14,9 @@ services:
   mosquitto:
     <<: *production
     ports: !reset []
+    environment:
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD em falta}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?MQTT_SIMULATOR_PASSWORD em falta}
 
   backend:
     <<: *production
@@ -23,12 +26,15 @@ services:
     environment:
       MARAZUL_PAYMENT_SIMULATED: "true"
       MARAZUL_SECURITY_COOKIE_SECURE: "false"
+      MQTT_PASSWORD: ${MQTT_BACKEND_PASSWORD:?MQTT_BACKEND_PASSWORD em falta}
 
   simulator:
     <<: *production
     build: !reset null
     image: ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/simulator:${IMAGE_TAG:?IMAGE_TAG em falta}
     ports: !reset []
+    environment:
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?MQTT_SIMULATOR_PASSWORD em falta}
 
   prometheus:
     <<: *production
@@ -38,6 +44,24 @@ services:
     <<: *production
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD em falta}
+
+  k6-probe:
+    <<: *production
+    image: grafana/k6:1.8.3
+    command: ["run", "--quiet", "--no-summary", "-o", "experimental-prometheus-rw", "--tag", "testid=probe", "/perf/probe.js"]
+    environment:
+      BASE_URL: http://frontend
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_PUSH_INTERVAL: 5s
+      K6_PROMETHEUS_RW_TREND_STATS: "p(95),p(99),avg,max"
+    volumes:
+      - ./perf/probe.js:/perf/probe.js:ro
+    mem_limit: 128m
+    depends_on:
+      frontend:
+        condition: service_healthy
+      prometheus:
+        condition: service_healthy
 
   frontend:
     <<: *production

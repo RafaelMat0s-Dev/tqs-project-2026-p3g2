@@ -120,7 +120,7 @@ Origem: US-E2-02 · SCRUM-39 (regras de uso editáveis, lotação dos hubs e his
 ### Passos
 
 1. No «Painel», escolha «Regras de uso» («Editar duração máxima, idades, lotação dos hubs e consultar o histórico.»).
-2. Em «Regras de uso», ajuste «Duração máxima da reserva (min)» (entre `30` e `480`, regra BR11), «Idade mínima para reservar (anos)» e «Idade adulta (anos)» (regra BR14), «Hora-limite de regresso (HH:mm)» e «Velocidade de ida e volta (km/h)» (entre `1` e `100`, regra BR5), e carregue em «Guardar regras». A nova versão aplica-se apenas às reservas criadas depois.
+2. Em «Regras de uso», ajuste «Duração máxima da reserva (min)» (entre `30` e `480`, regra BR11), «Idade mínima para reservar (anos)» e «Idade adulta (anos)» (regra BR14), «Hora-limite de regresso (HH:MM)» e «Velocidade de ida e volta (km/h)» (entre `1` e `100`, regra BR5), e carregue em «Guardar regras». A nova versão aplica-se apenas às reservas criadas depois.
 3. Em «Lotação dos hubs», veja quantas bicicletas estão estacionadas e quantas docas livres tem cada hub, ajuste «Lotação (docas)» (entre `4` e `40`, regra BR12) e carregue em «Guardar». Não é possível reduzir a lotação abaixo do número de bicicletas estacionadas nesse hub.
 4. Em «Histórico de versões», consulte cada versão publicada com a data e hora de publicação, o autor e os campos alterados face à versão anterior.
 5. Pela API, estão disponíveis `PATCH /api/contract/usage-rules`, `PATCH /api/hubs/{code}/capacity` e `GET /api/contract/versions`.

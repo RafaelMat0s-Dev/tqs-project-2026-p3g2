@@ -48,7 +48,7 @@ class MqttTelemetryAdapterRestartIT {
     @BeforeEach
     void createAdapter() throws IOException {
         proxy = new GatedTcpProxy(BROKER.getHost(), BROKER.getMappedPort(MosquittoContainers.MQTT_PORT));
-        adapter = new MqttTelemetryAdapter(proxy.url(), "marazul/vehicles/+/telemetry", "it-restart-",
+        adapter = new MqttTelemetryAdapter(proxy.url(), "marazul/vehicles/+/telemetry", "it-restart-", "", "",
                 new TelemetryMessageParser(JsonMapper.builder().build()));
         adapter.subscribe(new TelemetryListener() {
             @Override
