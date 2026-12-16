@@ -53,13 +53,36 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.service }}
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-            ${{ env.REGISTRY }}/${{ matrix.service }}:latest
+          load: true
+          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Trivy (imagem ${{ matrix.service }}; falha com HIGH ou CRITICAL com correção)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+          output: trivy-${{ matrix.service }}.txt
+      - name: Relatório do Trivy
+        if: always()
+        run: cat trivy-${{ matrix.service }}.txt || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trivy-${{ matrix.service }}
+          path: trivy-${{ matrix.service }}.txt
+          if-no-files-found: warn
+      - name: Publicar a imagem analisada
+        run: |
+          image=${{ env.REGISTRY }}/${{ matrix.service }}
+          docker tag "$image:$SHA" "$image:latest"
+          docker push "$image:$SHA"
+          docker push "$image:latest"
 
   deploy:
     name: deploy
@@ -93,9 +116,11 @@ jobs:
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD }}
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          MQTT_BACKEND_PASSWORD: ${{ secrets.MQTT_BACKEND_PASSWORD }}
+          MQTT_SIMULATOR_PASSWORD: ${{ secrets.MQTT_SIMULATOR_PASSWORD }}
           EVENT: ${{ github.event_name }}
         run: |
-          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD GRAFANA_ADMIN_PASSWORD"
+          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD GRAFANA_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD"
           failed=0
           for name in $secrets; do
             value="${!name}"
@@ -107,7 +132,7 @@ jobs:
               failed=1
             fi
           done
-          for name in CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET; do
+          for name in CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD; do
             value="${!name}"
             if [ "${#value}" -lt 32 ]; then
               echo "::error::Secret $name must have at least 32 characters"
@@ -121,9 +146,14 @@ jobs:
               failed=1
             fi
           done
+          if [ -n "$MQTT_BACKEND_PASSWORD" ] && [ "$MQTT_BACKEND_PASSWORD" = "$MQTT_SIMULATOR_PASSWORD" ]; then
+            echo "::error::Secrets MQTT_BACKEND_PASSWORD and MQTT_SIMULATOR_PASSWORD must be different"
+            failed=1
+          fi
           [ "$failed" -eq 0 ] || exit 1
 
           if [ "$EVENT" = "workflow_run" ]; then
+            scripts/snapshot-config.sh
             mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
             cp docker-compose.yml docker-compose.prod.yml "$DEPLOY_DIR/"
             for dir in mosquitto prometheus grafana; do
