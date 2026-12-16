@@ -25,8 +25,19 @@ export function MyStaySection() {
     };
   }, []);
 
-  if (stay === null || !stay.me.adult) {
+  if (stay === null) {
     return null;
+  }
+  if (!stay.me.adult) {
+    return (
+      <section className="card my-stay" aria-labelledby="minha-estadia-titulo">
+        <h2 id="minha-estadia-titulo">A minha estadia</h2>
+        <p>
+          Como menor, só pode reservar se um adulto da sua estadia o autorizar e se cumprir a idade mínima do
+          serviço.
+        </p>
+      </section>
+    );
   }
 
   const minors = stay.occupants.filter((occupant) => occupant.minor);

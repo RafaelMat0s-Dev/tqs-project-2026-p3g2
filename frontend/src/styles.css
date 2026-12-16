@@ -1034,6 +1034,22 @@ label {
   font-size: 0.9375rem;
   color: var(--ink-soft);
 }
+@media (max-width: 47.99rem) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .stat {
+    padding: 0.75rem 0.75rem;
+  }
+  .stat-value {
+    font-size: 1.75rem;
+  }
+  .stat-label {
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+}
 .stat-AVAILABLE .stat-value {
   color: var(--ok);
 }

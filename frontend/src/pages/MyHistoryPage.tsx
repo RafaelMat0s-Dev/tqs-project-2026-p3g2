@@ -126,6 +126,8 @@ function HistoryItem({ trip }: { trip: Trip }) {
   const ongoing = isOngoing(trip);
   const pendingCents = pendingOf(trip);
   const hasPending = pendingCents > 0;
+  const settlementStatus = trip.tripReturn?.settlement?.status;
+  const paid = settlementStatus === "CAPTURED" || settlementStatus === "CHARGED";
   const origin = hubName(trip.originHubCode);
   const returnHub = trip.tripReturn?.hubCode ? hubName(trip.tripReturn.hubCode) : null;
 
@@ -141,6 +143,7 @@ function HistoryItem({ trip }: { trip: Trip }) {
         <div className="history-badges">
           <span className="badge">{ongoing ? "Em curso" : "Terminada"}</span>
           {hasPending && <span className="badge history-badge-pending">Encargo pendente</span>}
+          {!hasPending && paid && <span className="badge">Pagamento concluído</span>}
         </div>
       </div>
 

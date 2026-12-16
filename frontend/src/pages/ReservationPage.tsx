@@ -3,35 +3,13 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
 import { type Booking, getBooking } from "../api/bookings";
-import { listMyTrips } from "../api/trips";
 import { clearSession } from "../auth/session";
 import { hubName, useHubs } from "../data/hubs";
 import { forgetDestination, recallDestination } from "../session/pendingDestination";
 import { formatDayMonth, formatTime } from "../time/lisbon";
 import { formatRemaining, useNow } from "../time/useNow";
+import { useReservationTrip } from "./useReservationTrip";
 import "./ReservePage.css";
-
-function useTripId(booking: Booking): string | null {
-  const [tripId, setTripId] = useState<string | null>(null);
-  const converted = booking.status === "CONVERTED";
-  const reservationId = booking.id;
-  useEffect(() => {
-    if (!converted) {
-      return;
-    }
-    let active = true;
-    listMyTrips()
-      .then(
-        (trips) =>
-          active && setTripId(trips.find((trip) => trip.reservationId === reservationId)?.id ?? null),
-      )
-      .catch(() => active && setTripId(null));
-    return () => {
-      active = false;
-    };
-  }, [converted, reservationId]);
-  return tripId;
-}
 
 function Summary({ booking }: { booking: Booking }) {
   const hubs = useHubs();
@@ -101,8 +79,15 @@ function Pickup({ booking }: { booking: Booking }) {
   );
 }
 
+const CLOSED_TEXT: Record<"CANCELLED" | "EXPIRED" | "COMPLETED", string> = {
+  CANCELLED: "Esta reserva foi cancelada.",
+  EXPIRED: "Esta reserva expirou sem levantamento.",
+  COMPLETED: "A viagem desta reserva já terminou.",
+};
+
 function Outcome({ booking }: { booking: Booking }) {
-  const tripId = useTripId(booking);
+  const trip = useReservationTrip(booking);
+  const tripId = trip?.id ?? null;
   if (booking.status === "RESERVED") {
     return <Pickup booking={booking} />;
   }
@@ -119,15 +104,15 @@ function Outcome({ booking }: { booking: Booking }) {
       </div>
     );
   }
+  const completed = booking.status === "COMPLETED";
   return (
     <div className="reserve-state">
-      <p className="reserve-lead">
-        {booking.status === "CANCELLED"
-          ? "Esta reserva foi cancelada."
-          : "Esta reserva expirou sem levantamento."}
-      </p>
-      <Link className="reserve-link" to={`/hubs/${encodeURIComponent(booking.hubId)}/bicicletas`}>
-        Procurar outra bicicleta
+      <p className="reserve-lead">{CLOSED_TEXT[booking.status as keyof typeof CLOSED_TEXT]}</p>
+      <Link
+        className="reserve-link"
+        to={completed ? "/historico" : `/hubs/${encodeURIComponent(booking.hubId)}/bicicletas`}
+      >
+        {completed ? "Ver o histórico" : "Procurar outra bicicleta"}
       </Link>
     </div>
   );

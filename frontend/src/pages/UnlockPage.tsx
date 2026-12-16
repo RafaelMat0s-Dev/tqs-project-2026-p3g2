@@ -1,15 +1,19 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
-import { getBooking } from "../api/bookings";
+import { Link, useNavigate, useParams } from "react-router";
+import { type Booking, getBooking } from "../api/bookings";
 import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
 import { unlockReservation } from "../api/trips";
 import { clearSession } from "../auth/session";
 import { forgetDestination, recallDestination } from "../session/pendingDestination";
+import { formatDayMonth, formatTime } from "../time/lisbon";
+import { formatRemaining, useNow } from "../time/useNow";
 import "./UnlockPage.css";
 
 type DestinationsState =
-  { kind: "loading" } | { kind: "ready"; destinations: Location[] } | { kind: "failed"; message: string };
+  | { kind: "loading" }
+  | { kind: "ready"; booking: Booking; destinations: Location[] }
+  | { kind: "failed"; message: string };
 
 type UnlockState = { kind: "idle" } | { kind: "loading" } | { kind: "failed"; message: string };
 
@@ -48,6 +52,22 @@ function optionLabel(location: Location): string {
   return location.kind === "POINT_OF_INTEREST" ? `${location.name}${NO_HUB_SUFFIX}` : location.name;
 }
 
+function unavailableReason(booking: Booking, now: number): string | null {
+  if (booking.status === "CONVERTED") {
+    return "A viagem desta reserva já começou.";
+  }
+  if (booking.status !== "RESERVED") {
+    return "Esta reserva já não pode ser desbloqueada.";
+  }
+  if (Date.parse(booking.startsAt) > now) {
+    return `Esta reserva só começa a ${formatDayMonth(booking.startsAt)} às ${formatTime(booking.startsAt)}.`;
+  }
+  if (Date.parse(booking.expiresAt) <= now) {
+    return "O prazo de levantamento terminou. Faça uma nova reserva.";
+  }
+  return null;
+}
+
 function useDestinations(reservationId: string): DestinationsState {
   const navigate = useNavigate();
   const [state, setState] = useState<DestinationsState>({ kind: "loading" });
@@ -59,6 +79,7 @@ function useDestinations(reservationId: string): DestinationsState {
         if (active) {
           setState({
             kind: "ready",
+            booking,
             destinations: locations.filter((location) => location.code !== booking.hubId),
           });
         }
@@ -92,6 +113,9 @@ export function UnlockPage() {
   const { reservationId = "" } = useParams();
   const navigate = useNavigate();
   const destinations = useDestinations(reservationId);
+  const now = useNow();
+  const booking = destinations.kind === "ready" ? destinations.booking : null;
+  const blocked = booking === null ? null : unavailableReason(booking, now);
   const [chosen, setDestination] = useState<string | null>(null);
   const [state, setState] = useState<UnlockState>({ kind: "idle" });
   const remembered = recallDestination(reservationId);
@@ -117,7 +141,12 @@ export function UnlockPage() {
       <div className="page-head">
         <p className="eyebrow">A sua reserva</p>
         <h1 className="page-title">Desbloquear bicicleta</h1>
-        <p className="lead">Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.</p>
+        {booking !== null && blocked === null && (
+          <p className="lead">
+            Levante a bicicleta até {formatTime(booking.expiresAt)}: faltam{" "}
+            <strong>{formatRemaining(Date.parse(booking.expiresAt) - now)}</strong>.
+          </p>
+        )}
       </div>
       {destinations.kind === "loading" && <p role="status">A carregar os destinos…</p>}
       {destinations.kind === "failed" && (
@@ -125,7 +154,13 @@ export function UnlockPage() {
           {destinations.message}
         </p>
       )}
-      {destinations.kind === "ready" && (
+      {blocked !== null && (
+        <div role="alert" className="form-error">
+          <p>{blocked}</p>
+          <Link to="/reservas">Ver as minhas reservas</Link>
+        </div>
+      )}
+      {destinations.kind === "ready" && blocked === null && (
         <form className="panel unlock-form" onSubmit={(event) => void handleSubmit(event)}>
           <label htmlFor="unlock-destination">Para onde vai?</label>
           <select

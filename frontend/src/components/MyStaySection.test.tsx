@@ -21,11 +21,12 @@ function stay(adult: boolean, occupants: object[]) {
 beforeEach(() => sessionStorage.clear());
 
 describe("MyStaySection", () => {
-  it("não mostra nada se o hóspede não é adulto", async () => {
-    const fetchMock = stubApi(() => stay(false, [occ("m1", "Duarte")]));
-    const { container } = render(<MyStaySection />);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+  it("a um menor explica que precisa de autorização de um adulto, sem mostrar interruptores", async () => {
+    stubApi(() => stay(false, [occ("m1", "Duarte")]));
+    render(<MyStaySection />);
+
+    expect(await screen.findByText(/Como menor, só pode reservar/)).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("não mostra nada se o pedido falha", async () => {

@@ -23,3 +23,13 @@ export function forgetDestination(reservationId: string): void {
     return;
   }
 }
+
+export function forgetAllDestinations(): void {
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith(PREFIX))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    return;
+  }
+}

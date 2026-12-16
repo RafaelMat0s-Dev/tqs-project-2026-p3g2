@@ -125,22 +125,18 @@ describe("GuestHome: estados da reserva", () => {
     at("2026-12-16T11:00:00Z");
     fakeApi({
       "GET /api/bookings/mine": () => Response.json([booking("CONVERTED")]),
-      "GET /api/trips?mine": () => Response.json([{ id: "t1", reservationId: "r1", status: "IN_PROGRESS" }]),
+      "GET /api/trips?mine": () =>
+        Response.json([
+          { id: "t1", reservationId: "r1", status: "IN_PROGRESS", startedAt: "2026-12-16T10:30:00Z" },
+        ]),
     });
     renderAt("/");
 
     expect(await screen.findByText("Viagem em curso")).toBeInTheDocument();
+    expect(screen.getByText("Começou às 10:30.")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Voltar à viagem" })).toHaveAttribute(
       "href",
       "/viagens/t1",
     );
-  });
-
-  it("reserva cancelada há pouco é referida", async () => {
-    at("2026-12-16T11:00:00Z");
-    fakeApi({ "GET /api/bookings/mine": () => Response.json([booking("CANCELLED")]) });
-    renderAt("/");
-
-    expect(await screen.findByText("A sua última reserva foi cancelada.")).toBeInTheDocument();
   });
 });

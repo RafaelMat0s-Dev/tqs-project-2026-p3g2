@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { readSession, saveSession } from "../auth/session";
-import { MARTA_BOOKING } from "../test/bookingFixtures";
+import { MARTA_BOOKING, OPEN_WINDOW_BOOKING } from "../test/bookingFixtures";
 import { apiCalls } from "../test/mockApi";
 import {
   json,
@@ -29,7 +29,7 @@ function renderUnlock() {
 
 function stubUnlock(unlockReply = json(TRIP_TO_MIRADOURO, 201)) {
   return stubRoutes({
-    [BOOKING_ROUTE]: [json(MARTA_BOOKING)],
+    [BOOKING_ROUTE]: [json({ ...OPEN_WINDOW_BOOKING, id: RESERVATION })],
     "GET /api/locations": [json(LOCATIONS)],
     "POST /api/trips": [unlockReply],
     [`GET /api/trips/${TRIP_TO_MIRADOURO.id}`]: [json(TRIP_TO_MIRADOURO)],
@@ -46,6 +46,37 @@ beforeEach(() => {
   saveSession({ token: "t1", guestId: "marta", name: "Marta", expiresAt: "2999-01-01T00:00:00Z" });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe("UnlockPage: disponibilidade da ação", () => {
+  async function open(booking: object) {
+    stubRoutes({ [BOOKING_ROUTE]: [json(booking)], "GET /api/locations": [json(LOCATIONS)] });
+    renderUnlock();
+  }
+
+  it.each([
+    [{ ...MARTA_BOOKING }, /só começa a/],
+    [
+      { ...OPEN_WINDOW_BOOKING, id: RESERVATION, expiresAt: "2000-01-01T10:15:00Z" },
+      /prazo de levantamento terminou/,
+    ],
+    [{ ...OPEN_WINDOW_BOOKING, id: RESERVATION, status: "CANCELLED" }, /já não pode ser desbloqueada/],
+    [{ ...OPEN_WINDOW_BOOKING, id: RESERVATION, status: "COMPLETED" }, /já não pode ser desbloqueada/],
+    [{ ...OPEN_WINDOW_BOOKING, id: RESERVATION, status: "CONVERTED" }, /viagem desta reserva já começou/],
+  ])("não oferece desbloquear quando a reserva não o permite (%#)", async (booking, message) => {
+    await open(booking);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByRole("button", { name: "Desbloquear bicicleta" })).not.toBeInTheDocument();
+  });
+
+  it("mostra o prazo efetivo da reserva e não uma janela fixa", async () => {
+    stubUnlock();
+    renderUnlock();
+
+    expect(await screen.findByText(/Levante a bicicleta até/)).toBeInTheDocument();
+    expect(screen.queryByText(/15 minutos/)).not.toBeInTheDocument();
+  });
+});
 
 describe("UnlockPage", () => {
   it("lista os destinos sem o hub da reserva e marca os pontos sem hub", async () => {

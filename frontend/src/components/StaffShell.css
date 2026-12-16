@@ -74,6 +74,7 @@
 }
 .shell-account {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   margin-top: auto;
@@ -83,7 +84,7 @@
 .shell-who {
   display: grid;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 8rem;
   font-size: 0.8125rem;
   color: var(--night-ink-soft);
 }

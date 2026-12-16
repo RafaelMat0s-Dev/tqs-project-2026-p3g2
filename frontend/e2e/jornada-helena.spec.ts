@@ -162,6 +162,7 @@ test.describe("@US-E1-01 @US-E11-01 @US-E2-02 jornada da Helena", () => {
 
     await (await staffNav(page)).getByRole("link", { name: "Painel", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Indicadores de negócio" })).toBeHidden();
     await (await staffNav(page)).getByRole("link", { name: "Regras de uso" }).click();
     await expect(page).toHaveURL(/\/painel\/regras$/);
     await expect(page.getByRole("heading", { level: 1, name: "Regras de uso e histórico" })).toBeVisible();

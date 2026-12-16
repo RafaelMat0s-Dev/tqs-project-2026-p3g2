@@ -152,6 +152,7 @@ test.describe("@US-E1-01 contas de staff com papéis", () => {
 
     await (await staffNav(page)).getByRole("link", { name: "Painel", exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Contas de staff" })).toBeHidden();
     await (await staffNav(page)).getByRole("link", { name: "Contrato", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Contrato em vigor" })).toBeVisible();
     await expect(page.getByText("Caução", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText(

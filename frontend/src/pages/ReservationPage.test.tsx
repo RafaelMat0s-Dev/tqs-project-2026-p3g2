@@ -100,6 +100,7 @@ describe("ReservationPage", () => {
   it.each([
     ["CANCELLED", "Esta reserva foi cancelada."],
     ["EXPIRED", "Esta reserva expirou sem levantamento."],
+    ["COMPLETED", "A viagem desta reserva já terminou."],
   ])("uma reserva %s explica o estado", async (status, text) => {
     answering(() => Response.json({ ...BOOKING, status }));
     renderReservation();

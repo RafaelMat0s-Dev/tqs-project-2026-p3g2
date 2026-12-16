@@ -1,3 +1,5 @@
+import { forgetAllDestinations } from "../session/pendingDestination";
+
 export interface GuestSession {
   token: string;
   guestId: string;
@@ -44,6 +46,7 @@ export function saveSession(session: GuestSession): void {
 }
 
 export function clearSession(): void {
+  forgetAllDestinations();
   try {
     sessionStorage.removeItem(KEY);
   } catch {

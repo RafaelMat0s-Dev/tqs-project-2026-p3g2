@@ -64,8 +64,9 @@ describe("MyBookingsPage", () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("B-17");
     expect(items[0]).toHaveTextContent("Hotel Alvina Mar");
-    expect(items[0]).toHaveTextContent("das 10:00 às 14:00 de 05/12");
-    expect(items[0]).toHaveTextContent("Confirmada");
+    expect(items[0]).toHaveTextContent("Reservada das 10:00 às 14:00 de 05/12");
+    expect(items[0]).toHaveTextContent("Levantamento: das 10:00 às 10:15");
+    expect(items[0]).toHaveTextContent("Reserva futura");
     expect(items[1]).toHaveTextContent("B-21");
     expect(items[1]).toHaveTextContent("Em curso");
   });
@@ -179,5 +180,30 @@ describe("MyBookingsPage", () => {
     renderAt("/reservas");
 
     expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+  });
+
+  it("o prazo de levantamento que termina com a página aberta retira as ações", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2998-12-31T23:59:50Z"),
+    });
+    const open = {
+      ...OPEN_WINDOW_BOOKING,
+      startsAt: "2998-12-31T23:50:00Z",
+      expiresAt: "2998-12-31T23:59:53Z",
+    };
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([open]) });
+    renderAt("/reservas");
+
+    expect(await screen.findByText(/Levantamento disponível · faltam 00:03/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar reserva" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+
+    vi.setSystemTime(new Date("2998-12-31T23:59:54Z"));
+
+    expect(await screen.findByText("Prazo de levantamento terminado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar reserva" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Desbloquear" })).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 });
