@@ -36,7 +36,7 @@
 
 ## Definition of done
 
-- The pull request is approved and merged into `dev` using squash merge; releases go from `dev` to `main` with a merge commit after the k6 gate in staging passed.
+- The pull request is approved by two other team members and merged into `dev` using squash merge; releases go from `dev` to `main` with a merge commit after the k6 gate in staging passed.
 - New business logic has unit tests covering rule boundaries. Integration tests are included when changes affect the database, adapters, or endpoints, including relevant 403, 409, and 422 responses.
 - Acceptance scenarios run in CI without `@wip` and pass.
 - The CI pipeline is green, including the SonarQube quality gate and dependency checks.

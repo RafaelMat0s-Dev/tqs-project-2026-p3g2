@@ -1,8 +1,9 @@
 import http from "k6/http";
 import { check } from "k6";
-import { uuidv4 } from "https://jslib.k6.io/k6-utils/1.4.0/index.js";
+import { Counter } from "k6/metrics";
 
 const BASE_URL = __ENV.BASE_URL || "http://localhost:5173";
+const HUB_ID = __ENV.HUB_ID || "hotel-alvina-mar";
 const VEHICLE_IDS = (__ENV.VEHICLE_IDS || "").split(",").filter(Boolean);
 // Um código de acesso de hóspede por VU (GUEST_CODES, separados por vírgulas; nunca no repositório).
 // Cada hóspede só pode ter uma reserva ativa: depois do primeiro 201 os pedidos seguintes dão 422 (BR8), que também conta.
@@ -20,13 +21,28 @@ export const options = {
     "http_req_duration{name:POST /api/bookings}": ["p(95)<500"],
     http_req_failed: ["rate<0.01"],
     checks: ["rate>0.99"],
+    bookings_created: ["count>0"],
   },
 };
+
+const bookingsCreated = new Counter("bookings_created");
 
 export function setup() {
   if (GUEST_CODES.length === 0) {
     throw new Error("GUEST_CODES é obrigatório (códigos de acesso de hóspede separados por vírgulas).");
   }
+  if (VEHICLE_IDS.length > 0) {
+    return { vehicleIds: VEHICLE_IDS };
+  }
+  const response = http.get(`${BASE_URL}/api/hubs/${HUB_ID}/vehicles`, {
+    headers: { Authorization: `Bearer ${login()}` },
+    tags: { name: "GET /api/hubs/{id}/vehicles" },
+  });
+  const vehicleIds = response.status === 200 ? response.json().map((vehicle) => vehicle.id) : [];
+  if (vehicleIds.length === 0) {
+    throw new Error(`Sem bicicletas reserváveis no hub ${HUB_ID} (HTTP ${response.status}): defina VEHICLE_IDS ou HUB_ID.`);
+  }
+  return { vehicleIds };
 }
 
 let csrf;
@@ -43,7 +59,7 @@ let token;
 
 function login() {
   if (token === undefined) {
-    const code = GUEST_CODES[(__VU - 1) % GUEST_CODES.length];
+    const code = GUEST_CODES[Math.max(__VU - 1, 0) % GUEST_CODES.length];
     const response = http.post(`${BASE_URL}/api/auth/guest`, JSON.stringify({ code }), {
       headers: { "Content-Type": "application/json", ...csrfHeaders() },
       tags: { name: "POST /api/auth/guest" },
@@ -53,12 +69,15 @@ function login() {
   return token;
 }
 
-export default function () {
-  const vehicleId = VEHICLE_IDS.length > 0 ? VEHICLE_IDS[Math.floor(Math.random() * VEHICLE_IDS.length)] : uuidv4();
+export default function (data) {
+  const vehicleId = data.vehicleIds[Math.floor(Math.random() * data.vehicleIds.length)];
 
   const response = http.post(`${BASE_URL}/api/bookings`, JSON.stringify({ vehicleId }), {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${login()}`, ...csrfHeaders() },
     tags: { name: "POST /api/bookings" },
   });
   check(response, { "answer is 201, 409 or 422": (r) => [201, 409, 422].includes(r.status) });
+  if (response.status === 201) {
+    bookingsCreated.add(1);
+  }
 }

@@ -62,8 +62,9 @@ start() {
 }
 
 remove_old_images() {
-  local keep
-  keep="$(cat $KEEP_FROM 2> /dev/null | tr '\n' ' ' || true)"
+  local keep files
+  read -ra files <<< "$KEEP_FROM"
+  keep="$(cat "${files[@]}" 2> /dev/null | tr '\n' ' ' || true)"
   docker images --format '{{.Repository}}:{{.Tag}}' \
     | grep -E "^$REGISTRY/(backend|frontend|simulator):" \
     | awk -F: -v keep=" $TAG $keep " 'index(keep, " " $NF " ") == 0' \

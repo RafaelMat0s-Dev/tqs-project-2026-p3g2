@@ -233,32 +233,33 @@ jobs:
       HEAD_REF: ${{ github.head_ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
+      - uses: actions/checkout@v7
       - name: The release comes from dev and passed the k6 gate in staging
         run: |
-          if ! gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/staging.yml?ref=main" --silent 2> /dev/null; then
-            echo "::notice title=Staging::A main ainda não tem o staging.yml; este PR é o que o introduz."
-            exit 0
+          if ! error="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/staging.yml?ref=main" --silent 2>&1)"; then
+            if [[ "$error" == *"HTTP 404"* ]]; then
+              echo "::notice title=Staging::A main ainda não tem o staging.yml; este PR é o que o introduz."
+              exit 0
+            fi
+            echo "::error title=Staging::Não foi possível ver se a main tem o staging.yml: $error"
+            exit 1
           fi
           if [ "$HEAD_REF" != "dev" ]; then
             echo "::error title=Staging::Só o ramo dev pode entrar na main (este PR vem de '$HEAD_REF')."
             exit 1
           fi
           for _ in $(seq 1 140); do
-            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging.yml/runs?head_sha=$HEAD_SHA&per_page=1" \
-              --jq '.workflow_runs[0] | select(.) | "\(.id) \(.status) \(.conclusion)"')"
-            if [ -n "$run" ]; then
-              read -r id status conclusion <<< "$run"
-              if [ "$status" = "completed" ]; then
-                k6="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" \
-                  --jq '.jobs[] | select(.name == "k6-staging") | .conclusion')"
-                if [ "$conclusion" = "success" ] && [ "$k6" = "success" ]; then
-                  echo "Staging run $id: deploy and k6 passed for ${HEAD_SHA:0:7}"
-                  exit 0
-                fi
-                echo "::error title=Staging::O staging falhou para ${HEAD_SHA:0:7} (run $id, k6-staging: ${k6:-não correu}). Corrige no dev."
+            read -r verdict id k6 <<< "$(scripts/staging-verdict.sh "$HEAD_SHA")"
+            case "$verdict" in
+              pass)
+                echo "Staging run $id: deploy and k6 passed for ${HEAD_SHA:0:7}"
+                exit 0
+                ;;
+              fail)
+                echo "::error title=Staging::O staging falhou para ${HEAD_SHA:0:7} (run $id, k6-staging: $k6). Corrige no dev."
                 exit 1
-              fi
-            fi
+                ;;
+            esac
             sleep 30
           done
           echo "::error title=Staging::Não há resultado do staging para ${HEAD_SHA:0:7}. O dev tem de passar pelo CI e pelo staging antes do PR."

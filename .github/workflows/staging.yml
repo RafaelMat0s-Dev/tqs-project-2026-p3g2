@@ -44,7 +44,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reuse the image when this commit was already published
+        id: existing
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          if docker buildx imagetools inspect "$REGISTRY/$SERVICE:$SHA" > /dev/null 2>&1; then
+            docker buildx imagetools create -t "$REGISTRY/$SERVICE:staging" "$REGISTRY/$SERVICE:$SHA"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/build-push-action@v7
+        if: steps.existing.outputs.found != 'true'
         with:
           context: ${{ matrix.service }}
           push: true
@@ -126,6 +136,19 @@ jobs:
           OVERLAYS: docker-compose.prod.yml docker-compose.staging.yml
           SMOKE_URL: ${{ env.STAGING_URL }}
         run: scripts/deploy.sh "$SHA" --reset
+      - name: Record the digests of the images under test
+        run: |
+          for service in backend frontend simulator; do
+            digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY/$service:$SHA" \
+              | grep -m1 "^$REGISTRY/$service@sha256:")"
+            echo "$service $digest"
+          done > staging-images.txt
+          cat staging-images.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: staging-images
+          path: staging-images.txt
+          overwrite: true
 
   k6-staging:
     name: k6-staging
@@ -136,6 +159,7 @@ jobs:
       K6_IMAGE: grafana/k6:1.8.3
       GUEST_CODES: ${{ secrets.K6_GUEST_CODES }}
       DURATION: 2m
+      K6_CPUS: "0.75"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -152,16 +176,15 @@ jobs:
             base_url="$STAGING_URL"
             output=()
           fi
-          scripts="smoke"
-          if [ -n "$GUEST_CODES" ]; then
-            scripts="$scripts slo2-search slo1-bookings"
-          else
-            echo "::warning::K6_GUEST_CODES is empty: only the smoke test runs in staging"
+          if [ -z "$GUEST_CODES" ]; then
+            echo "::error::K6_GUEST_CODES is empty: the staging quality gate needs the guest codes to run SLO1 and SLO2"
+            exit 1
           fi
+          scripts="smoke slo2-search slo1-bookings"
           status=0
           for script in $scripts; do
             echo "::group::k6 $script"
-            docker run --rm "${network[@]}" \
+            docker run --rm "${network[@]}" --cpus "$K6_CPUS" --memory 512m \
               -u "$(id -u):$(id -g)" \
               -v "$PWD/perf:/perf:ro" -v "$PWD/k6-results:/results" \
               -e BASE_URL="$base_url" -e DURATION="$DURATION" -e GUEST_CODES \
