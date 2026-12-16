@@ -132,7 +132,7 @@ Uma bicicleta que desapareceu da lista pode ter sido reservada por outra pessoa 
 
 Origem: US-E8-01 · SCRUM-30 (desbloqueio na janela de levantamento).
 
-A criação de reservas ainda não tem ecrã: a reserva é feita pela API (`/api/bookings`, ver o [Swagger](http://localhost:5173/swagger-ui/index.html)). O ecrã de desbloqueio abre-se pelo endereço da reserva.
+Crie primeiro a reserva (ver [Reservas](reservas.md)). O ecrã de desbloqueio abre-se com «Desbloquear» em «As minhas reservas» ou no detalhe da reserva, ou pelo endereço da reserva.
 
 ### Passos
 
