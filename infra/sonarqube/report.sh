@@ -14,13 +14,9 @@ for project in "$@"; do
   echo "| :- | -: | -: | :- |"
   jq -r '.projectStatus.conditions[] | "| \(.metricKey) | \(.actualValue // "-") | \(.comparator) \(.errorThreshold) | \(.status) |"' <<<"$status"
   echo
-  issues=$(get "issues/search?componentKeys=$project&resolved=false&ps=50&s=SEVERITY&asc=false")
+  issues=$(get "issues/search?componentKeys=$project&resolved=false&ps=10&s=SEVERITY&asc=false")
   total=$(jq -r '.total' <<<"$issues")
   echo "Problemas abertos: **$total** (os 10 mais graves)"
-  echo
-  hotspots=$(get "hotspots/search?projectKey=$project&status=TO_REVIEW&ps=50")
-  echo "Security hotspots por rever: **$(jq -r '.paging.total' <<<"$hotspots")**"
-  jq -r '.hotspots[] | "- \(.securityCategory) \(.component | sub("^[^:]*:"; "")):\(.line // "-") \(.message)"' <<<"$hotspots"
   echo
   if [ "$total" != "0" ]; then
     echo "| Severidade | Regra | Ficheiro | Mensagem |"

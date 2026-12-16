@@ -218,7 +218,7 @@ jobs:
           npm run sonar -- -Dsonar.token="$SONAR_TOKEN"
       - name: Quality gate report
         if: always()
-        run: bash infra/sonarqube/report.sh marazul-backend marazul-frontend | tee -a "$GITHUB_STEP_SUMMARY" || true
+        run: bash infra/sonarqube/report.sh marazul-backend marazul-frontend >> "$GITHUB_STEP_SUMMARY" || true
 
   staging-gate:
     name: staging-gate
