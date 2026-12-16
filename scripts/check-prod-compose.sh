@@ -6,6 +6,7 @@ REGISTRY="ghcr.io/rafaelmat0s-dev/tqs-project-2026-p3g2/"
 
 CD="$ROOT/.github/workflows/cd.yml"
 STAGING="$ROOT/.github/workflows/staging.yml"
+IMAGES="$ROOT/.github/workflows/images.yml"
 
 prod_config() {
   docker compose --env-file /dev/null --project-directory "$ROOT" \
@@ -147,8 +148,19 @@ grep -qF "cp perf/probe.js " "$CD" \
 grep -qF "docker-compose.staging.yml" "$STAGING" \
   || add_failure "staging.yml: must deploy with docker-compose.staging.yml"
 
-grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$STAGING" \
-  || add_failure "staging.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"
+grep -qF 'labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}' "$IMAGES" \
+  || add_failure "images.yml: images must carry org.opencontainers.image.source (links the GHCR package to the repository)"
+
+grep -qF 'uses: aquasecurity/trivy-action@' "$IMAGES" \
+  || add_failure "images.yml: images must be scanned with Trivy before they are pushed"
+
+for workflow in "$CD" "$STAGING"; do
+  grep -qF 'uses: ./.github/workflows/images.yml' "$workflow" \
+    || add_failure "$(basename "$workflow"): must build images only through images.yml (Trivy before the push)"
+  if grep -qE 'build-push-action|buildx build' "$workflow"; then
+    add_failure "$(basename "$workflow"): must not build images outside images.yml"
+  fi
+done
 
 if [ -n "$FAILURES" ]; then
   echo "$FAILURES" >&2

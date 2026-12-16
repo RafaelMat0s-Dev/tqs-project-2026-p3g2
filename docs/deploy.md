@@ -17,7 +17,8 @@ CI (ci.yml) no dev: backend, frontend, simulator, dependencias, compose, quality
    │  só continua se tudo estiver verde
    ▼
 Staging (staging.yml)
-   publish        constrói as 3 imagens e publica-as no GHCR com o SHA do dev (e staging);
+   publish        (images.yml) constrói as 3 imagens, analisa-as com o Trivy (falha com HIGH ou
+                  CRITICAL com correção) e só depois publica-as no GHCR com o SHA do dev (e staging);
                   se a imagem desse SHA já existe (CI corrido outra vez), não volta a construir
    deploy-staging no runner da VM: /opt/marazul/staging, projeto Compose marazul-staging,
                   porta 8081, base de dados limpa a cada deploy, teste de fumo; regista os
@@ -34,7 +35,9 @@ PR de release dev → main
    │  merge
    ▼
 CD (cd.yml) na main
-   promote        confirma outra vez o k6-staging do SHA do dev e etiqueta pelos digests do
+   release        encontra o SHA do dev que entrou e confirma outra vez o k6-staging dele
+                  (no commit que introduz o staging, o job build constrói as imagens pelo images.yml)
+   promote        etiqueta as imagens com o SHA da main pelos digests do
                   artefacto staging-images (sem rebuild: vai para produção exatamente o que foi testado)
    deploy         no runner da VM, ambiente production, /opt/marazul:
                   1. valida os Secrets e escreve /opt/marazul/.env
@@ -65,6 +68,7 @@ O dashboard **MarAzul · k6 em staging (quality gate)** (pasta `quality`) mostra
 | Ficheiro | Papel |
 | :- | :- |
 | [`.github/workflows/staging.yml`](../.github/workflows/staging.yml) | Corre quando o CI termina verde num push para o `dev`: imagens, deploy no staging e k6 com os limiares dos SLO |
+| [`.github/workflows/images.yml`](../.github/workflows/images.yml) | Workflow reutilizável: constrói as imagens, passa-as pelo Trivy e publica-as. Usado pelo staging e, uma única vez, pelo CD no commit que introduz o staging |
 | [`.github/workflows/cd.yml`](../.github/workflows/cd.yml) | Corre quando o CI termina verde num push para a `main` e esse commit ainda é o topo da `main`: promove as imagens testadas no staging e instala-as; à mão, reinstala a versão que está na VM |
 | [`docker-compose.prod.yml`](../docker-compose.prod.yml) | Sobrepõe-se ao `docker-compose.yml`: imagens do GHCR, só a porta 80, `restart`, logs e memória limitados, sonda `k6-probe` |
 | [`docker-compose.staging.yml`](../docker-compose.staging.yml) | Sobrepõe-se aos dois anteriores: porta 8081, backend com 768 MB e 1 CPU, sem Prometheus, Grafana nem sonda |

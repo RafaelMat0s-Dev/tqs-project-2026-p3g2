@@ -49,7 +49,8 @@ compose() {
 restore_config() {
   local saved="$DEPLOY_DIR/previous"
   [ -f "$saved/docker-compose.yml" ] || return 1
-  for item in docker-compose.yml docker-compose.prod.yml infra .env; do
+  local item
+  for item in docker-compose.yml $OVERLAYS infra perf .env; do
     rm -rf "${DEPLOY_DIR:?}/$item" || return 1
     if [ -e "$saved/$item" ]; then
       cp -a "$saved/$item" "$DEPLOY_DIR/" || return 1

@@ -26,44 +26,13 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'dev'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
-    strategy:
-      matrix:
-        service: [backend, frontend, simulator]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.SHA }}
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Reuse the image when this commit was already published
-        id: existing
-        env:
-          SERVICE: ${{ matrix.service }}
-        run: |
-          if docker buildx imagetools inspect "$REGISTRY/$SERVICE:$SHA" > /dev/null 2>&1; then
-            docker buildx imagetools create -t "$REGISTRY/$SERVICE:staging" "$REGISTRY/$SERVICE:$SHA"
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: docker/build-push-action@v7
-        if: steps.existing.outputs.found != 'true'
-        with:
-          context: ${{ matrix.service }}
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ matrix.service }}:${{ env.SHA }}
-            ${{ env.REGISTRY }}/${{ matrix.service }}:staging
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+    uses: ./.github/workflows/images.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha }}
+      channel: staging
 
   deploy-staging:
     name: deploy-staging
@@ -76,6 +45,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+    env:
+      OVERLAYS: docker-compose.prod.yml docker-compose.staging.yml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,8 +59,10 @@ jobs:
           MARAZUL_SECURITY_JWT_SECRET: ${{ secrets.MARAZUL_SECURITY_JWT_SECRET }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL }}
           MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD }}
+          MQTT_BACKEND_PASSWORD: ${{ secrets.MQTT_BACKEND_PASSWORD }}
+          MQTT_SIMULATOR_PASSWORD: ${{ secrets.MQTT_SIMULATOR_PASSWORD }}
         run: |
-          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD"
+          secrets="DB_PASSWORD CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD"
           failed=0
           for name in $secrets; do
             value="${!name}"
@@ -101,15 +74,20 @@ jobs:
               failed=1
             fi
           done
-          for name in CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET; do
+          for name in CODE_PEPPER JWT_SECRET MARAZUL_SECURITY_JWT_SECRET MQTT_BACKEND_PASSWORD MQTT_SIMULATOR_PASSWORD; do
             value="${!name}"
             if [ "${#value}" -lt 32 ]; then
               echo "::error::Secret $name must have at least 32 characters"
               failed=1
             fi
           done
+          if [ -n "$MQTT_BACKEND_PASSWORD" ] && [ "$MQTT_BACKEND_PASSWORD" = "$MQTT_SIMULATOR_PASSWORD" ]; then
+            echo "::error::Secrets MQTT_BACKEND_PASSWORD and MQTT_SIMULATOR_PASSWORD must be different"
+            failed=1
+          fi
           [ "$failed" -eq 0 ] || exit 1
 
+          scripts/snapshot-config.sh
           mkdir -p "$DEPLOY_DIR/infra" "$DEPLOY_DIR/scripts"
           cp docker-compose.yml docker-compose.prod.yml docker-compose.staging.yml "$DEPLOY_DIR/"
           rm -rf "$DEPLOY_DIR/infra/mosquitto"
@@ -133,7 +111,6 @@ jobs:
       - name: Deploy to staging (clean database every time)
         env:
           PROJECT: marazul-staging
-          OVERLAYS: docker-compose.prod.yml docker-compose.staging.yml
           SMOKE_URL: ${{ env.STAGING_URL }}
         run: scripts/deploy.sh "$SHA" --reset
       - name: Record the digests of the images under test
