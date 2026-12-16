@@ -102,7 +102,15 @@ export function App() {
           </Route>
         </Route>
         <Route element={<StaffShell />}>
-          <Route path="/admin/estadias" element={<AdminStaysPage />} />
+          <Route
+            path="/admin/estadias"
+            element={staffOnly(
+              () => (
+                <AdminStaysPage />
+              ),
+              rolesOf("/admin/estadias"),
+            )}
+          />
           <Route
             path="/painel"
             element={staffOnly((account) => (
