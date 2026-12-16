@@ -7,29 +7,41 @@ Esta secção descreve como o hóspede reserva uma bicicleta para levantar já o
 Serve para levantar a bicicleta logo a seguir (reserva imediata).
 
 1. Entre com o código pessoal e escolha o hub na página inicial. Abre a lista «Bicicletas disponíveis».
-2. Na bicicleta que quer, escolha «Reservar». Abre a página «Reservar a B-17», com o tipo da bicicleta e o hub. Se recarregar a página ou a abrir por uma ligação guardada, aparece «A carregar a bicicleta…» e depois a mesma página.
+2. Na bicicleta que quer, escolha «Reservar agora». Abre a página «Reservar a B-17», com a bicicleta (tipo e bateria), o «Hub de levantamento», o «Destino» (se o escolheu na pesquisa) e o «Prazo de levantamento». Se recarregar a página ou a abrir por uma ligação guardada, aparece «A carregar a bicicleta…» e depois a mesma página.
 3. A página mostra a caução e o prazo para levantar a bicicleta, por exemplo «A caução de 25,00 € é pré-autorizada e libertada se não levantar a bicicleta em 15 minutos.» Os valores são os do contrato em vigor.
 4. Escolha «Confirmar reserva». Se mudar de ideias, escolha «Voltar» para regressar à lista.
-5. Se correr bem, abre a página «B-17 reservada», com «Levante a bicicleta até 14:45» e «Caução de 25,00 € pré-autorizada». Escolha «Desbloquear agora» para levantar a bicicleta.
+5. Se correr bem, abre a página «B-17 reservada», com «Levante a bicicleta até 14:45», o contador «Faltam mm:ss», o hub, o destino escolhido e «Caução de 25,00 € pré-autorizada». Escolha «Desbloquear agora» para levantar a bicicleta; o destino já vem selecionado.
+
+A página da reserva (`/reservas/<reserva>`) mostra sempre o estado atual:
+
+| Estado | O que mostra |
+| :- | :- |
+| Reserva futura | «Reserva futura: começa a dd/MM às HH:mm.», «Levante a bicicleta até HH:mm» e «Ver as minhas reservas» |
+| Levantamento aberto | «Levante a bicicleta até HH:mm», o contador e «Desbloquear agora» |
+| Prazo terminado | «O prazo de levantamento terminou. Esta reserva já não pode ser desbloqueada.» e «Procurar outra bicicleta» |
+| Em curso | «A viagem desta reserva já começou.» e «Ver a viagem» |
+| Terminada | «A viagem desta reserva já terminou.» e «Ver o histórico» |
+| Cancelada ou expirada | «Esta reserva foi cancelada.» ou «Esta reserva expirou sem levantamento.» e «Procurar outra bicicleta» |
 
 Se não levantar a bicicleta dentro do prazo, a reserva expira e a caução é libertada.
 
 ## Reservar para mais tarde
 
 1. Entre com o código pessoal e escolha o hub na página inicial. Abre a lista «Bicicletas disponíveis».
-2. Na bicicleta que quer, escolha «Reservar para mais tarde». Abre a página com o mesmo título (`/hubs/<hub>/bicicletas/<bicicleta>/reservar-mais-tarde`). A ligação «Reservar» ao lado faz a reserva imediata.
+2. Na bicicleta que quer, escolha «Reservar para mais tarde». Abre a página com o mesmo título (`/hubs/<hub>/bicicletas/<bicicleta>/reservar-mais-tarde`). O botão «Reservar agora» da lista faz a reserva imediata.
 3. Em «Dia», escolha o dia (não pode ser anterior a hoje). Em «Hora», escolha a hora. As horas são as de Lisboa.
 4. Escolha «Confirmar reserva». O botão passa a «A reservar…» enquanto o pedido é tratado. O pagamento da caução é simulado: a página indica «Pagamento da caução simulado (cartão de demonstração)».
 5. Se correr bem, aparece «Reserva confirmada.» com o intervalo («A bicicleta B-17 fica reservada das 10:00 às 14:00 de 05/12.») e o valor da caução («Caução de 25,00 € pré-autorizada.»). Escolha «Ver as minhas reservas» para a ver na lista.
 
 ## As minhas reservas
 
-Com a sessão iniciada, abra o menu com o seu nome no topo e escolha «As minhas reservas» (`/reservas`). A lista mostra, por reserva, a bicicleta, o hub, o intervalo («das 10:00 às 14:00 de 05/12») e o estado. A ligação «Ver detalhe» abre a reserva (`/reservas/<reserva>`).
+Com a sessão iniciada, escolha «As minhas reservas» nos atalhos da home, ou no menu com o seu nome no topo (`/reservas`). A lista mostra, por reserva, a bicicleta, o hub, o período reservado («Reservada das 10:00 às 14:00 de 05/12»), a janela de levantamento («Levantamento: das … às …») e o estado. A ligação «Ver detalhe» abre a reserva (`/reservas/<reserva>`). A página tem um relógio vivo: quando o prazo acaba com a página aberta, «Cancelar reserva» e «Desbloquear» desaparecem sem recarregar.
 
 | Estado | Significado | O que pode fazer |
 | :- | :- | :- |
-| Confirmada, ainda não começou | A bicicleta está guardada para si | «Cancelar reserva» |
-| Confirmada, janela de levantamento aberta | Já pode levantar a bicicleta | «Desbloquear» ou «Cancelar reserva» |
+| Reserva futura | A bicicleta está guardada para si; o levantamento ainda não abriu | «Cancelar reserva» |
+| Levantamento disponível · faltam mm:ss | Já pode levantar a bicicleta | «Desbloquear» ou «Cancelar reserva» |
+| Prazo de levantamento terminado | O prazo acabou sem levantar a bicicleta | Nada; faça uma nova reserva |
 | Em curso | A viagem já começou | Nada a fazer aqui |
 
 Se não tiver reservas, a página diz «Ainda não tem reservas.»
