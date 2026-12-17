@@ -25,8 +25,9 @@ Staging (staging.yml)
                   digests das imagens testadas (artefacto staging-images)
    k6-staging     smoke + SLO2 (pesquisa) + SLO1 (reservas) contra o staging, com os limiares
                   dos SLO; um limiar falhado deixa o job vermelho → quality gate falhada.
-                  Sem K6_GUEST_CODES falha. A SLO1 reserva bicicletas reais do hub, exige
-                  pelo menos uma reserva criada (201) e mede o p95 só dessas reservas
+                  Sem K6_GUEST_CODES falha. A SLO1 reserva bicicletas reais do hub e cancela
+                  cada reserva criada logo a seguir (BR8 só deixa uma ativa por hóspede);
+                  exige pelo menos 30 reservas criadas (201) e mede o p95 só dessas reservas
                   (booking_created_duration), além do p95 de todos os pedidos
    │
    ▼
