@@ -31,6 +31,10 @@ function stats() {
     .map((stat) => stat.textContent);
 }
 
+function inShortcuts() {
+  return within(screen.getByRole("list", { name: "Atalhos" }));
+}
+
 function shortcuts() {
   return within(screen.getByRole("list", { name: "Atalhos" })).getAllByRole("listitem");
 }
@@ -41,16 +45,19 @@ describe("DashboardPage", () => {
     renderAt("/painel");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Contas de staff" })).toHaveAttribute("href", "/painel/contas");
-    expect(screen.getByRole("link", { name: "Contrato" })).toHaveAttribute("href", "/painel/contrato");
-    expect(screen.getByRole("link", { name: "Importar estadias" })).toHaveAttribute(
+    expect(inShortcuts().getByRole("link", { name: "Contas de staff" })).toHaveAttribute(
+      "href",
+      "/painel/contas",
+    );
+    expect(inShortcuts().getByRole("link", { name: "Contrato" })).toHaveAttribute("href", "/painel/contrato");
+    expect(inShortcuts().getByRole("link", { name: "Importar estadias" })).toHaveAttribute(
       "href",
       "/admin/estadias",
     );
     expect(shortcuts()[2]).toHaveTextContent("Carregar o ficheiro JSON das estadias e dos ocupantes.");
     expect(screen.queryByText("Em breve")).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Frota por estado" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
+    expect(inShortcuts().queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
   });
 
   it("o operador vê a frota por estado e as disponíveis abaixo do mínimo do contrato", async () => {
@@ -83,13 +90,16 @@ describe("DashboardPage", () => {
       "B-05 24 % · Hotel Alvina Mar",
       "B-07 0 % · Hotel Alvina Mar",
     ]);
-    expect(screen.getByRole("link", { name: "Contrato" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
-    expect(screen.getByRole("link", { name: "Bilhetes de manutenção" })).toHaveAttribute(
+    expect(inShortcuts().getByRole("link", { name: "Contrato" })).toBeInTheDocument();
+    expect(inShortcuts().getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
+    expect(inShortcuts().getByRole("link", { name: "Bilhetes de manutenção" })).toHaveAttribute(
       "href",
       "/painel/bilhetes",
     );
-    expect(screen.getByRole("link", { name: "Viagens em curso" })).toHaveAttribute("href", "/painel/viagens");
+    expect(inShortcuts().getByRole("link", { name: "Viagens em curso" })).toHaveAttribute(
+      "href",
+      "/painel/viagens",
+    );
   });
 
   it("diz quando nenhuma disponível está abaixo do mínimo", async () => {
@@ -121,22 +131,29 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("list", { name: "Frota por estado" })).toBeInTheDocument();
     expect(stats()).toContain("4Disponíveis");
     expect(shortcuts()).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
+    expect(inShortcuts().getByRole("link", { name: "Frota" })).toHaveAttribute("href", "/painel/frota");
     expect(shortcuts()[2]).toHaveTextContent("Os meus bilhetes");
-    expect(screen.getByRole("link", { name: "Os meus bilhetes" })).toHaveAttribute(
+    expect(inShortcuts().getByRole("link", { name: "Os meus bilhetes" })).toHaveAttribute(
       "href",
       "/painel/meus-bilhetes",
     );
-    expect(screen.queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
+    expect(inShortcuts().queryByRole("link", { name: "Contrato" })).not.toBeInTheDocument();
   });
 
   it("a gestora do cliente vê o contrato e os indicadores com ligação, sem a frota", async () => {
     fakeApi({}, HELENA);
     renderAt("/painel");
 
-    expect(await screen.findByRole("link", { name: "Contrato" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Indicadores" })).toHaveAttribute("href", "/painel/indicadores");
-    expect(screen.queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
+    expect(
+      await within(await screen.findByRole("list", { name: "Atalhos" })).findByRole("link", {
+        name: "Contrato",
+      }),
+    ).toBeInTheDocument();
+    expect(inShortcuts().getByRole("link", { name: "Indicadores" })).toHaveAttribute(
+      "href",
+      "/painel/indicadores",
+    );
+    expect(inShortcuts().queryByRole("link", { name: "Frota" })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -149,7 +166,7 @@ describe("DashboardPage", () => {
     renderAt("/painel");
 
     await screen.findByRole("list", { name: "Atalhos" });
-    const link = screen.queryByRole("link", { name: "Gestão da frota" });
+    const link = inShortcuts().queryByRole("link", { name: "Gestão da frota" });
     if (visible) {
       expect(link).toHaveAttribute("href", "/painel/frota/gestao");
       expect(link?.closest("li")).toHaveTextContent("Registar bicicletas e ativar, desativar ou abater.");
@@ -168,7 +185,7 @@ describe("DashboardPage", () => {
     );
     renderAt("/painel");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar a frota.");
+    expect(await screen.findByText("Não foi possível carregar a frota.")).toHaveAttribute("role", "alert");
   });
 
   it.each([
@@ -185,10 +202,11 @@ describe("DashboardPage", () => {
     );
     renderAt("/painel");
 
-    expect(await screen.findByRole("link", { name: "Métricas técnicas" })).toHaveAttribute(
-      "href",
-      "/painel/metricas",
-    );
+    expect(
+      await within(await screen.findByRole("list", { name: "Atalhos" })).findByRole("link", {
+        name: "Métricas técnicas",
+      }),
+    ).toHaveAttribute("href", "/painel/metricas");
   });
 
   it("o técnico não tem o atalho das métricas técnicas", async () => {
@@ -220,10 +238,11 @@ describe("DashboardPage", () => {
     );
     renderAt("/painel");
 
-    expect(await screen.findByRole("link", { name: "Indicadores" })).toHaveAttribute(
-      "href",
-      "/painel/indicadores",
-    );
+    expect(
+      await within(await screen.findByRole("list", { name: "Atalhos" })).findByRole("link", {
+        name: "Indicadores",
+      }),
+    ).toHaveAttribute("href", "/painel/indicadores");
   });
 
   it("o técnico não tem o atalho dos indicadores", async () => {
@@ -248,10 +267,11 @@ describe("DashboardPage", () => {
     fakeApi({}, account);
     renderAt("/painel");
 
-    expect(await screen.findByRole("link", { name: "Regras de uso" })).toHaveAttribute(
-      "href",
-      "/painel/regras",
-    );
+    expect(
+      await within(await screen.findByRole("list", { name: "Atalhos" })).findByRole("link", {
+        name: "Regras de uso",
+      }),
+    ).toHaveAttribute("href", "/painel/regras");
   });
 
   it.each([

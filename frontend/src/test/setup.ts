@@ -8,4 +8,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   forgetCsrfToken();
+  if (typeof sessionStorage !== "undefined") {
+    sessionStorage.clear();
+    localStorage.clear();
+  }
 });

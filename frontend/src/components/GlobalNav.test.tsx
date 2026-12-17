@@ -87,9 +87,9 @@ describe("GlobalNav", () => {
     fakeApi({ "POST /api/auth/logout": () => new Response(null, { status: 204 }) }, SOFIA);
     renderAt("/painel");
 
-    const banner = screen.getByRole("banner");
-    expect(await within(banner).findByText("Administradora")).toBeInTheDocument();
-    await userEvent.click(within(banner).getByRole("button", { name: "Sair" }));
+    const side = await screen.findByRole("complementary", { name: "Área da equipa" });
+    expect(within(side).getByText("Administradora")).toBeInTheDocument();
+    await userEvent.click(within(side).getByRole("button", { name: "Sair" }));
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
@@ -102,6 +102,8 @@ function signInAsGuest(name = "Marta") {
   saveSession({ token: "t1", guestId: "marta", name, expiresAt: "2999-01-01T00:00:00Z" });
 }
 
+const banner = () => within(screen.getByRole("banner"));
+
 describe("GlobalNav com a sessão do hóspede", () => {
   afterEach(() => sessionStorage.clear());
 
@@ -113,8 +115,8 @@ describe("GlobalNav com a sessão do hóspede", () => {
     const account = screen.getByRole("button", { name: "Conta de Maria" });
     expect(account).toHaveAttribute("aria-expanded", "false");
     expect(account).toHaveAttribute("aria-controls", "globalnav-conta");
-    expect(screen.queryByRole("link", { name: "As minhas reservas" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+    expect(banner().queryByRole("link", { name: "As minhas reservas" })).not.toBeInTheDocument();
+    expect(banner().queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
   });
 
   it("abrir o menu da conta mostra as reservas, o histórico e Sair", async () => {
@@ -125,9 +127,9 @@ describe("GlobalNav com a sessão do hóspede", () => {
     await userEvent.click(screen.getByRole("button", { name: "Conta de Marta" }));
 
     expect(screen.getByRole("button", { name: "Conta de Marta" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "As minhas reservas" })).toHaveAttribute("href", "/reservas");
-    expect(screen.getByRole("link", { name: "O meu histórico" })).toHaveAttribute("href", "/historico");
-    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
+    expect(banner().getByRole("link", { name: "As minhas reservas" })).toHaveAttribute("href", "/reservas");
+    expect(banner().getByRole("link", { name: "O meu histórico" })).toHaveAttribute("href", "/historico");
+    expect(banner().getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 
   it("Esc fecha o menu da conta e devolve o foco ao botão", async () => {
@@ -136,13 +138,13 @@ describe("GlobalNav com a sessão do hóspede", () => {
     renderAt("/");
     const account = screen.getByRole("button", { name: "Conta de Marta" });
     await userEvent.click(account);
-    screen.getByRole("link", { name: "As minhas reservas" }).focus();
+    banner().getByRole("link", { name: "As minhas reservas" }).focus();
 
     await userEvent.keyboard("{Escape}");
 
     expect(account).toHaveAttribute("aria-expanded", "false");
     expect(account).toHaveFocus();
-    expect(screen.queryByRole("link", { name: "As minhas reservas" })).not.toBeInTheDocument();
+    expect(banner().queryByRole("link", { name: "As minhas reservas" })).not.toBeInTheDocument();
   });
 
   it("um clique fora fecha o menu da conta", async () => {
@@ -162,10 +164,25 @@ describe("GlobalNav com a sessão do hóspede", () => {
     renderAt("/");
     await userEvent.click(screen.getByRole("button", { name: "Conta de Marta" }));
 
-    await userEvent.click(screen.getByRole("link", { name: "O meu histórico" }));
+    await userEvent.click(banner().getByRole("link", { name: "O meu histórico" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "O meu histórico" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Conta de Marta" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("Esc fecha o Menu das secções e devolve o foco ao botão", async () => {
+    fakeApi({});
+    renderAt("/");
+    const menu = screen.getByRole("button", { name: "Menu" });
+    await userEvent.click(menu);
+    within(screen.getByRole("navigation", { name: "Principal" }))
+      .getByRole("link", { name: "Autonomia" })
+      .focus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
   });
 
   it("abrir o menu da conta fecha o Menu das secções e vice-versa", async () => {
@@ -189,7 +206,7 @@ describe("GlobalNav com a sessão do hóspede", () => {
     renderAt("/");
     await userEvent.click(screen.getByRole("button", { name: "Conta de Marta" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(banner().getByRole("button", { name: "Sair" }));
 
     expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/login");
     expect(screen.queryByRole("button", { name: "Conta de Marta" })).not.toBeInTheDocument();

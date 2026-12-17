@@ -48,6 +48,7 @@ describe("LoginPage", () => {
 
     await submitCode("MARTA-2026");
 
+    expect(await screen.findByRole("heading", { level: 1, name: "Olá, Marta" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Conta de Marta" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Código pessoal")).not.toBeInTheDocument();
     expect(readSession()).toEqual(SESSION);
@@ -165,9 +166,7 @@ describe("regresso à página pedida", () => {
 
       await submitCode("MARTA-2026");
 
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
-      ).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { level: 1, name: "Olá, Marta" })).toBeInTheDocument();
     },
   );
 
@@ -177,9 +176,7 @@ describe("regresso à página pedida", () => {
 
     await submitCode("MARTA-2026");
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Olá, Marta" })).toBeInTheDocument();
   });
 
   it("uma sessão expirada em /reservas/... volta aí depois de entrar", async () => {

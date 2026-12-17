@@ -2,7 +2,7 @@ import { ApiError, apiFetch } from "./client";
 
 export const SIMULATED_CARD_TOKEN = "tok_visa";
 
-export type BookingStatus = "RESERVED" | "CONVERTED" | "EXPIRED" | "CANCELLED";
+export type BookingStatus = "RESERVED" | "CONVERTED" | "EXPIRED" | "CANCELLED" | "COMPLETED";
 
 export interface Booking {
   id: string;

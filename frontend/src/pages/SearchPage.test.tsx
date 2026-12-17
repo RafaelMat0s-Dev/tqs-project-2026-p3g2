@@ -47,8 +47,8 @@ describe("SearchPage", () => {
       "listitem",
     );
     expect(items.map((item) => item.textContent)).toEqual([
-      "B-30De cargaBateria 90 %ReservarReservar para mais tarde",
-      "B-17ElétricaBateria 25 %ReservarReservar para mais tarde",
+      "B-30De cargaBateria 90 %Reservar agoraReservar para mais tarde",
+      "B-17ElétricaBateria 25 %Reservar agoraReservar para mais tarde",
     ]);
     expect(fetchMock).toHaveBeenCalledWith(`/api/hubs/${HUB}/vehicles`, expect.anything());
   });
@@ -460,9 +460,9 @@ describe("SearchPage: reservar (SCRUM-28)", () => {
         <LocationProbe />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("button", { name: "Reservar a B-30" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Reservar agora a B-30" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Reservar a B-17" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reservar agora a B-17" }));
 
     const [path, state] = (screen.getByTestId("loc").textContent ?? "").split("|");
     expect(path).toBe(`/hubs/${HUB}/bicicletas/v17/reservar`);

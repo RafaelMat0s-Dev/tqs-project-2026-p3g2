@@ -58,9 +58,9 @@ describe("TripPage", () => {
 
     await tick(0);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
-    expect(screen.getByText("A sua viagem começou às 15:17.")).toBeInTheDocument();
-    expect(screen.getByText(`Destino: ${MIRADOURO.name}`)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeInTheDocument();
+    expect(screen.getByText("Início").nextElementSibling).toHaveTextContent("15:17");
+    expect(screen.getByText("Destino").nextElementSibling).toHaveTextContent(MIRADOURO.name);
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
@@ -96,7 +96,7 @@ describe("TripPage", () => {
 
     await tick(TRIP_REFRESH_MS);
 
-    expect(screen.getByText("Destino: São Brás")).toBeInTheDocument();
+    expect(screen.getByText("Destino").nextElementSibling).toHaveTextContent("São Brás");
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
@@ -117,8 +117,8 @@ describe("TripPage", () => {
 
     await tick(0);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
-    expect(screen.queryByText(/^Destino:/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeInTheDocument();
+    expect(screen.getByText("Destino").nextElementSibling).toHaveTextContent("Sem destino indicado");
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
   });
 
@@ -128,7 +128,7 @@ describe("TripPage", () => {
 
     await tick(0);
 
-    expect(screen.getByText(`Destino: ${MIRADOURO.code}`)).toBeInTheDocument();
+    expect(screen.getByText("Destino").nextElementSibling).toHaveTextContent(MIRADOURO.code);
   });
 
   it("mostra o estado de erro de rede e recupera na consulta seguinte", async () => {
@@ -145,7 +145,7 @@ describe("TripPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Não foi possível atualizar a viagem. A tentar de novo…",
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeInTheDocument();
 
     await tick(TRIP_REFRESH_MS);
 
@@ -161,7 +161,7 @@ describe("TripPage", () => {
 
     await tick(TRIP_REFRESH_MS);
 
-    expect(screen.getByText("A sua viagem começou às 15:17.")).toBeInTheDocument();
+    expect(screen.getByText("Início").nextElementSibling).toHaveTextContent("15:17");
   });
 
   it("mostra o estado de carregamento antes da primeira resposta", () => {
@@ -230,7 +230,7 @@ describe("TripPage", () => {
 
     await tick(0);
 
-    const heading = screen.getByRole("heading", { level: 1, name: "Boa viagem!" });
+    const heading = screen.getByRole("heading", { level: 1, name: "Viagem em curso" });
     expect(heading).toHaveAttribute("tabindex", "-1");
     expect(heading).toHaveFocus();
 
@@ -261,5 +261,47 @@ describe("TripPage", () => {
 
     expect(screen.getByRole("heading", { name: "Entrar" })).toBeInTheDocument();
     expect(readSession()).toBeNull();
+  });
+
+  describe.each([
+    ["CAPTURED", "Pagamento concluído"],
+    ["CHARGED", "Pagamento concluído"],
+    ["PENDING", "Pagamento pendente"],
+    ["FAILED", "Pagamento falhado"],
+    ["SETTLING", "Pagamento em processamento"],
+  ])("recibo com liquidação %s", (status, label) => {
+    it(`mostra «${label}» e as saídas`, async () => {
+      const tripReturn = {
+        tripId: TRIP_TO_MIRADOURO.id,
+        hubCode: "alvina",
+        startedAt: "2026-11-20T09:00:00Z",
+        endedAt: "2026-11-20T09:30:00Z",
+        durationSeconds: 1800,
+        contractVersion: 1,
+        chargedMinutes: 30,
+        unlockFeeCents: 100,
+        timeCents: 300,
+        surchargeMinutes: 0,
+        surchargeCents: 0,
+        chargeCents: 400,
+        settlement: {
+          depositCents: 2500,
+          capturedCents: 400,
+          releasedCents: 2100,
+          extraCents: 0,
+          status,
+          retrying: false,
+        },
+      };
+      stubTrip(json({ ...TRIP_TO_MIRADOURO, tripReturn }));
+      renderTrip();
+
+      await tick(0);
+
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/");
+      expect(screen.getByRole("link", { name: "Ver o histórico" })).toHaveAttribute("href", "/historico");
+      expect(screen.getByText("B-17")).toBeInTheDocument();
+    });
   });
 });

@@ -216,7 +216,7 @@ test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Conta de Marta" }).click();
     await expectNoHorizontalScroll(page);
-    await page.getByRole("link", { name: "As minhas reservas" }).click();
+    await page.locator("#globalnav-conta").getByRole("link", { name: "As minhas reservas" }).click();
 
     await expect(page).toHaveURL(/\/reservas$/);
   });

@@ -19,7 +19,7 @@ Origem: US-E1-03 · SCRUM-27 (login do hóspede com o código pessoal).
 1. Abra a aplicação (por exemplo, http://localhost:5173) e escolha «Entrar».
 2. Escreva o código no campo «Código pessoal». No ambiente de demonstração, os códigos são `MARTA-2026`, `DUARTE-2026`, `INES-2026` e `PEDRO-2026`.
 3. Escolha «Entrar». Enquanto o pedido decorre, o botão mostra «A entrar…».
-4. Depois de entrar, volta à página onde estava; se foi pelo botão «Entrar», fica na página inicial. O topo passa a mostrar um botão com o seu primeiro nome (por exemplo «Marta»), que abre o menu da sua conta com «As minhas reservas», «O meu histórico» e «Sair».
+4. Depois de entrar, volta à página onde estava; se foi pelo botão «Entrar», fica na página inicial, que passa a ser a [home do hóspede](#home-do-hóspede). O topo passa a mostrar um botão com o seu primeiro nome (por exemplo «Marta»), que abre o menu da sua conta com «As minhas reservas», «O meu histórico» e «Sair».
 5. Para terminar a sessão, abra o menu com o seu nome no topo e escolha «Sair».
 
 A sessão dura no máximo 8 horas e nunca ultrapassa o fim da validade do código (2 horas depois do check-out). Fica guardada só no separador do navegador.
@@ -35,6 +35,28 @@ A sessão dura no máximo 8 horas e nunca ultrapassa o fim da validade do códig
 | A sua sessão terminou. Entre novamente. | A sessão expirou. Aparece em `/login?sessao=terminou`. | Entre outra vez com o mesmo código, se ainda estiver dentro da estadia. |
 | Não foi possível entrar. Tente novamente dentro de momentos. | Falha inesperada ou serviço indisponível. | Tente outra vez. Se continuar, avise a receção. |
 
+## Home do hóspede
+
+| Quem | Onde | Pré-requisitos |
+| :- | :- | :- |
+| Hóspede com sessão iniciada | Página inicial (`/`) | Ter entrado com o código pessoal |
+
+Com a sessão iniciada, a página inicial mostra «Olá, » e o seu primeiro nome, em vez da apresentação pública do serviço (que continua acessível pelas ligações do menu, por exemplo «Como funciona»). Da esquerda para a direita e de cima para baixo:
+
+1. «Procurar bicicletas»: escolha o hub em «Onde está?» e «Ver bicicletas».
+2. Um cartão com a sua reserva ativa, se tiver uma. O texto pequeno por cima do título indica o estado:
+
+   | Estado | Detalhe | Botão |
+   | :- | :- | :- |
+   | «Reserva futura» | Dia e intervalo da reserva | «Abrir reserva» |
+   | «Levantamento disponível» | «Levante a bicicleta nos próximos mm:ss, aproximadamente.» (contagem indicativa, calculada com as condições atuais) | «Desbloquear agora» |
+   | «Prazo provavelmente terminado» | «Pelas condições atuais o prazo terminou. Pode tentar desbloquear: o sistema confirma.» | «Desbloquear agora» |
+   | «Viagem em curso» | «Começou às HH:MM.» | «Voltar à viagem» |
+
+   Sem reserva ativa, o cartão diz «Sem reservas ativas». Se a lista não carregar, aparece «Não foi possível carregar as suas reservas.»
+3. «Atalhos»: «As minhas reservas», «O meu histórico» e «Como funciona».
+4. O cartão «A minha estadia» (ver [autorização de menores](#a-minha-estadia-e-a-autorização-de-menores)).
+
 ## Hóspede · encontrar uma bicicleta
 
 | Quem | Onde | Pré-requisitos |
@@ -45,13 +67,15 @@ Origem: US-E6-01 · SCRUM-23 (pesquisa por hub e tipo), subtarefa SCRUM-71; US-E
 
 ### Passos
 
-1. Na página inicial, escolha «Hubs» no menu do topo, ou escolha «Ver bicicletas» na secção «Hóspedes» depois de entrar.
-2. Na secção «Procurar bicicletas», escolha o hub no campo «Onde está?» e escolha «Ver bicicletas». Em alternativa, escolha o nome do hub na lista «Hubs do Grupo Costa Alvina» (a ligação «Ver as bicicletas disponíveis»).
+1. Com a sessão iniciada, use «Procurar bicicletas» na [home do hóspede](#home-do-hóspede). Sem sessão, escolha «Hubs» no menu do topo.
+2. Escolha o hub no campo «Onde está?» e escolha «Ver bicicletas». Em alternativa, escolha o nome do hub na lista «Hubs do Grupo Costa Alvina» (a ligação «Ver as bicicletas disponíveis»).
 3. Se ainda não entrou, a aplicação leva-o primeiro a «Entrar» e, depois do código, regressa à pesquisa.
 4. Na página «Bicicletas disponíveis», confirme o nome do hub no texto «Hub …».
 5. Para ver só um tipo, abra o campo «Tipo de bicicleta» e escolha «Elétrica» ou «De carga». «Todos os tipos» volta a mostrar tudo.
-6. Leia cada linha da lista: código da bicicleta (por exemplo, `B-17`), tipo, barra de carga e «Bateria … %». As bicicletas com mais bateria aparecem primeiro; em caso de empate, ordena-se pelo código.
-7. Para mudar de hub, escolha «Voltar aos hubs».
+6. Em «Ordenar por», escolha «Mais bateria primeiro» (a ordem inicial), «Menos bateria primeiro» ou «Código». Em caso de empate de bateria, ordena-se pelo código.
+7. Leia o total acima da lista («3 bicicletas com carga para reservar») e cada linha: código da bicicleta (por exemplo, `B-17`), tipo, barra de carga e «Bateria … %». Com um destino escolhido, cada linha mostra também «Mínimo para o destino: … %».
+8. Em cada linha, «Reservar agora» reserva já a bicicleta e «Reservar para mais tarde» reserva para um dia e hora futuros (ver [Reservar](reservas.md)). Se escolheu um destino, ele acompanha a reserva imediata e fica pré-selecionado no desbloqueio.
+9. Para mudar de hub, escolha «Voltar aos hubs».
 
 ### Pesquisar com destino
 
@@ -132,24 +156,30 @@ Uma bicicleta que desapareceu da lista pode ter sido reservada por outra pessoa 
 
 Origem: US-E8-01 · SCRUM-30 (desbloqueio na janela de levantamento).
 
-A criação de reservas ainda não tem ecrã: a reserva é feita pela API (`/api/bookings`, ver o [Swagger](http://localhost:5173/swagger-ui/index.html)). O ecrã de desbloqueio abre-se pelo endereço da reserva.
+A reserva faz-se na pesquisa (ver [Reservar](reservas.md)). O ecrã de desbloqueio abre-se com «Desbloquear agora» na home, na reserva ou em «As minhas reservas»; também se abre pelo endereço da reserva.
 
 ### Passos
 
-1. Abra o endereço `/reservas/<id da reserva>/desbloquear`. Sem sessão, a aplicação pede primeiro o código pessoal e depois volta a esta página.
-2. Leia o texto «Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.»
-3. Escolha «Desbloquear bicicleta». Enquanto decorre, o botão mostra «A desbloquear…».
-4. Se correr bem, aparece «Boa viagem!» e «A sua viagem começou às HH:MM.» (hora de Lisboa).
-5. No fim, devolva a bicicleta num hub no cartão «Devolver a bicicleta» do mesmo ecrã: veja [devolver a bicicleta e terminar a viagem](viagem.md#devolver-a-bicicleta-e-terminar-a-viagem).
+1. Escolha «Desbloquear agora» ou abra o endereço `/reservas/<id da reserva>/desbloquear`. Sem sessão, a aplicação pede primeiro o código pessoal e depois volta a esta página.
+2. Leia a linha «Pelas condições atuais, levante a bicicleta até HH:MM: faltam mm:ss.» A contagem é indicativa: calcula-se com a janela de levantamento do contrato em vigor e atualiza-se sozinha. Se as condições não puderem ser carregadas, a hora não é mostrada.
+3. Em «Para onde vai?», confirme o destino. Se o escolheu na pesquisa, já vem selecionado; senão, escolha um da lista (os pontos de interesse têm «(sem hub)»).
+4. Escolha «Desbloquear bicicleta». Enquanto decorre, o botão mostra «A desbloquear…».
+5. Se correr bem, abre a página da viagem.
+6. No fim, devolva a bicicleta num hub no cartão «Devolver a bicicleta» do ecrã da viagem: veja [devolver a bicicleta e terminar a viagem](viagem.md#devolver-a-bicicleta-e-terminar-a-viagem).
 
-A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim do prazo definido no contrato. O texto do ecrã indica 15 minutos; o valor que conta é o do contrato em vigor, no campo «Janela de levantamento».
+A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim do prazo definido no contrato, no campo «Janela de levantamento». Quem decide se pode desbloquear é o sistema, com a janela do contrato em vigor: a contagem é só uma estimativa. Se o relógio indicar que a janela ainda não abriu ou já terminou, o ecrã avisa («Pelas condições atuais…») mas o formulário continua disponível enquanto a reserva estiver ativa. Se a reserva foi cancelada, expirou ou já terminou, o ecrã não mostra o formulário: indica o motivo e a ligação «Ver as minhas reservas».
 
 ### Mensagens
 
 | Mensagem | O que significa | O que fazer |
 | :- | :- | :- |
-| A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva. | Regra BR6: a janela fechou. O número de minutos vem do contrato. | Faça uma nova reserva. |
-| A janela de levantamento abre a dd/MM às HH:mm. Tente novamente a essa hora. | Regra BR6: ainda é cedo. A mensagem vem do servidor e aparece tal como é enviada. | Volte à hora indicada. |
+| O prazo de levantamento desta reserva terminou. Faça uma nova reserva. | Regra BR6: a janela fechou (texto usado quando o sistema não envia o detalhe). | Faça uma nova reserva. |
+| Esta reserva só começa a dd/MM às HH:mm. | Regra BR6: a reserva é futura e ainda não pode ser desbloqueada. | Volte à hora indicada. |
+| O prazo de levantamento terminou. Faça uma nova reserva. | Regra BR6: o prazo da reserva acabou com o ecrã aberto. | Faça uma nova reserva. |
+| A viagem desta reserva já começou. | A reserva já foi desbloqueada. | Abra a viagem. |
+| Esta reserva já não pode ser desbloqueada. | A reserva foi cancelada, expirou ou já terminou. | Veja «As minhas reservas». |
+| A janela de levantamento abre a dd/MM às HH:mm. Tente novamente a essa hora. | Mensagem do servidor para um pedido feito antes da hora. | Volte à hora indicada. |
+| Escolha um destino da lista. | Não escolheu o destino. | Escolha um em «Para onde vai?». |
 | O regresso previsto às HH:mm passa a hora-limite das HH:mm. | Regra BR5: com o ponto de interesse escolhido, a bicicleta não volta ao hub antes da hora-limite do contrato. A mensagem vem do servidor. | Escolha um destino mais perto ou um hub, ou volte noutro dia. |
 | Esta reserva pertence a outro hóspede. | A reserva não é sua. | Entre com o seu código ou confirme o endereço. |
 | Não encontrámos esta reserva, ou ela já foi desbloqueada. | A reserva não existe ou já tem viagem. | Confirme o endereço; se já desbloqueou, a viagem está em curso. |
@@ -160,20 +190,21 @@ A janela de levantamento (regra BR6) abre no início da reserva e fecha no fim d
 
 | Quem | Onde | Pré-requisitos |
 | :- | :- | :- |
-| Hóspede adulto (por exemplo, a Marta) | Página inicial, secção «Hóspedes», cartão «A minha estadia» | Ter entrado com o código pessoal; ser adulto na estadia |
+| Hóspede adulto (por exemplo, a Marta) | Home do hóspede (`/`), cartão «A minha estadia» | Ter entrado com o código pessoal; ser adulto na estadia |
 
 Origem: US-E1-02 · SCRUM-24 (estadias e ocupantes, regra BR14).
 
-Quem não é adulto não vê este cartão. Os menores de uma estadia só reservam depois de um adulto da mesma estadia os autorizar, a partir da idade mínima definida no contrato.
+Um menor vê no lugar deste cartão a explicação «Como menor, só pode reservar se um adulto da sua estadia o autorizar e se cumprir a idade mínima do serviço.» Os menores de uma estadia só reservam depois de um adulto da mesma estadia os autorizar, a partir da idade mínima definida no contrato.
 
 ### Passos
 
 1. Entre com o código de um adulto, por exemplo `MARTA-2026`.
-2. Na página inicial, escolha «Hóspedes» no rodapé para chegar à secção «Hóspedes».
-3. No cartão «A minha estadia», encontre o menor, por exemplo o Duarte (16 anos).
+2. Na home, desça até ao cartão «A minha estadia», que diz «Autorize os menores da estadia a reservar.»
+3. Encontre o menor, por exemplo o Duarte (16 anos).
 4. Para autorizar, escolha o interruptor ao lado do nome: passa de «Sem autorização» a «Autorizado a reservar».
 5. Para retirar a autorização, escolha de novo o interruptor.
-6. Um menor abaixo da idade mínima, por exemplo a Inês (12 anos), mostra «Ainda não pode reservar (menos de 16 anos)» e não tem interruptor.
+6. Enquanto houver um menor por autorizar, o cartão lembra «Ative a autorização para que o menor possa reservar bicicletas.»
+7. Um menor abaixo da idade mínima, por exemplo a Inês (12 anos), mostra «Ainda não pode reservar (demasiado jovem)» e não tem interruptor. A idade mínima é a do contrato em vigor, e o motivo exato aparece, vindo do servidor, quando o menor tenta reservar.
 
 ### Mensagens
 
@@ -187,8 +218,8 @@ Quem não é adulto não vê este cartão. Os menores de uma estadia só reserva
 
 Origem: US-E9-02 · SCRUM-43.
 
-1. Com a sessão iniciada, abra o menu com o seu nome no topo e escolha «O meu histórico» (ou abra `/historico`).
+1. Com a sessão iniciada, escolha «O meu histórico» nos atalhos da home ou no menu com o seu nome no topo (ou abra `/historico`).
 2. A página lista todas as suas viagens, tanto as terminadas como as que estão em curso, pela mais recente primeiro.
 3. Cada cartão mostra o código da bicicleta, o percurso, a duração (`min s`) e o encargo separado em **Desbloqueio**, **Tempo**, **Sobretaxa** e **Total** (ou **Total estimado** nas viagens em curso).
-4. Se alguma viagem tiver um encargo pendente (por exemplo, uma cobrança à parte recusada), aparece um aviso destacado no topo da página e no cartão dessa viagem com o valor em falta.
+4. Cada cartão indica «Em curso» ou «Terminada». Uma viagem terminada com o pagamento liquidado mostra «Pagamento concluído». Se alguma viagem tiver um encargo pendente (por exemplo, uma cobrança à parte recusada), aparece o aviso «Tem um valor pendente por regularizar», com «Valor em falta: …», no topo da página, e «Encargo pendente: … em falta.» no cartão dessa viagem. «Ver viagem» abre o recibo.
 5. Cada hóspede só vê o seu próprio histórico (`GET /api/trips?mine` e `GET /api/charges`). Pedir o histórico de outro hóspede devolve `403`.

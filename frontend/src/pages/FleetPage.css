@@ -88,11 +88,13 @@
 .fleet-no-reading {
   color: var(--ink-soft);
 }
-@media (max-width: 640px) {
+@media (max-width: 62rem) {
   .fleet-table {
     min-width: 0;
     table-layout: fixed;
   }
+}
+@media (max-width: 640px) {
   .fleet-table th,
   .fleet-table td {
     padding: 0.5rem 0.25rem;

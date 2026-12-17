@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { apiCalls, stubApi } from "../test/mockApi";
+import { SOFIA } from "../test/fakeApi";
+import { CSRF_URL } from "../test/mockApi";
 
 const RESULT = {
   created: 2,
@@ -14,6 +15,31 @@ const RESULT = {
     { externalRef: "MAR-1", ref: "rui", name: "Rui", code: "AAAA-BBBB" },
   ],
 };
+
+type Reply = () => Response | Promise<Response>;
+
+function stubApi(...replies: Reply[]) {
+  let next = 0;
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === CSRF_URL) {
+      return Response.json({ headerName: "X-XSRF-TOKEN", token: "tok" });
+    }
+    if (url === "/api/auth/session") {
+      return Response.json(SOFIA);
+    }
+    const reply = replies[Math.min(next, replies.length - 1)];
+    next += 1;
+    return reply();
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function apiCalls(fetchMock: ReturnType<typeof stubApi>): [string, RequestInit][] {
+  return (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(
+    ([url]) => url !== CSRF_URL && url !== "/api/auth/session",
+  );
+}
 
 function renderPage() {
   render(
@@ -28,8 +54,9 @@ function jsonFile(text = '{"stays":[]}') {
 }
 
 async function submit(file: File | null = jsonFile()) {
+  const input = await screen.findByLabelText("Ficheiro de estadias (JSON)");
   if (file !== null) {
-    await userEvent.upload(screen.getByLabelText("Ficheiro de estadias (JSON)"), file);
+    await userEvent.upload(input, file);
   }
   await userEvent.click(screen.getByRole("button", { name: "Importar" }));
 }
@@ -141,8 +168,7 @@ describe("AdminStaysPage", () => {
   });
 
   it("recusa JSON inválido sem chamar a API", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubApi(() => Response.json(RESULT));
     renderPage();
     await submit(jsonFile("{não é json"));
     expect(await screen.findByText("O ficheiro não é um JSON válido.")).toBeInTheDocument();
@@ -150,8 +176,7 @@ describe("AdminStaysPage", () => {
   });
 
   it("pede um ficheiro quando não há nenhum", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubApi(() => Response.json(RESULT));
     renderPage();
     await submit(null);
     expect(await screen.findByText("Escolha um ficheiro JSON.")).toBeInTheDocument();

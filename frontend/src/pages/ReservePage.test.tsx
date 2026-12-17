@@ -195,7 +195,7 @@ describe("ReservePage", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Reservar bicicleta" })).toBeInTheDocument();
       release(Response.json([{ ...B03, id: "B-30", code: "B-30" }, B03]));
       expect(await screen.findByRole("heading", { name: "Reservar a B-03" })).toBeInTheDocument();
-      expect(screen.getByText("São Brás")).toBeInTheDocument();
+      expect(await screen.findByText("São Brás")).toBeInTheDocument();
       expect(await screen.findByRole("button", { name: "Confirmar reserva" })).toBeInTheDocument();
     });
 

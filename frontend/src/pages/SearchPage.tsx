@@ -12,6 +12,7 @@ type SearchState =
 
 const ALL_TYPES = "";
 const NO_DESTINATION = "";
+type SortKey = "battery-desc" | "battery-asc" | "code";
 const onePlace = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function SearchPage() {
@@ -23,6 +24,7 @@ function HubSearch({ hubId }: { hubId: string }) {
   const [type, setType] = useState(ALL_TYPES);
   const [types, setTypes] = useState<string[]>([]);
   const [destination, setDestination] = useState(NO_DESTINATION);
+  const [sort, setSort] = useState<SortKey>("battery-desc");
   const hubs = useHubs();
   const pointsOfInterest = usePointsOfInterest();
   const [state, setState] = useState<SearchState>({ kind: "loading" });
@@ -88,6 +90,12 @@ function HubSearch({ hubId }: { hubId: string }) {
             </option>
           ))}
         </select>
+        <label htmlFor="vehicle-sort">Ordenar por</label>
+        <select id="vehicle-sort" value={sort} onChange={(event) => setSort(event.target.value as SortKey)}>
+          <option value="battery-desc">Mais bateria primeiro</option>
+          <option value="battery-asc">Menos bateria primeiro</option>
+          <option value="code">Código</option>
+        </select>
         <label htmlFor="vehicle-destination">Destino</label>
         <select
           id="vehicle-destination"
@@ -109,9 +117,25 @@ function HubSearch({ hubId }: { hubId: string }) {
           ))}
         </select>
       </div>
-      <SearchResult state={state} hubId={hubId} hubs={hubs} pointsOfInterest={pointsOfInterest} />
+      <SearchResult
+        state={state}
+        hubId={hubId}
+        hubs={hubs}
+        pointsOfInterest={pointsOfInterest}
+        sort={sort}
+        destination={destination}
+      />
     </>
   );
+}
+
+function sortVehicles(vehicles: AvailableVehicle[], sort: SortKey): AvailableVehicle[] {
+  const sorted = [...vehicles];
+  if (sort === "code") {
+    return sorted.sort((a, b) => a.code.localeCompare(b.code, "pt", { numeric: true }));
+  }
+  const direction = sort === "battery-desc" ? -1 : 1;
+  return sorted.sort((a, b) => direction * (a.batteryPercentage - b.batteryPercentage));
 }
 
 function routeNotice(route: HubRoute, hubs: HubOption[], pointsOfInterest: HubOption[]): string {
@@ -132,11 +156,15 @@ function SearchResult({
   hubId,
   hubs,
   pointsOfInterest,
+  sort,
+  destination,
 }: {
   state: SearchState;
   hubId: string;
   hubs: HubOption[];
   pointsOfInterest: HubOption[];
+  sort: SortKey;
+  destination: string;
 }) {
   const navigate = useNavigate();
   if (state.kind === "loading") {
@@ -175,29 +203,40 @@ function SearchResult({
         </p>
       )}
       {state.vehicles.length > 0 && (
+        <p className="search-count">
+          {state.vehicles.length === 1 ? "1 bicicleta" : `${state.vehicles.length} bicicletas`} com carga para
+          reservar
+        </p>
+      )}
+      {state.vehicles.length > 0 && (
         <ul className="search-list" aria-label="Bicicletas disponíveis">
-          {state.vehicles.map((vehicle) => (
-            <li key={vehicle.id} className="search-item">
+          {sortVehicles(state.vehicles, sort).map((vehicle) => (
+            <li key={vehicle.id} className="search-item" data-type={vehicle.type}>
               <span className="search-code">{vehicle.code}</span>
               <span className="search-type">{typeLabel(vehicle.type)}</span>
               <span className="battery" aria-hidden="true">
                 <span style={{ width: `${Math.min(100, Math.max(0, vehicle.batteryPercentage))}%` }} />
               </span>
               <span className="search-charge">Bateria {vehicle.batteryPercentage} %</span>
+              {route?.known && route.requiredBatteryPercentage !== null && (
+                <span className="search-need">
+                  Mínimo para o destino: {route.requiredBatteryPercentage} %
+                </span>
+              )}
               <button
                 type="button"
-                aria-label={`Reservar a ${vehicle.code}`}
+                aria-label={`Reservar agora a ${vehicle.code}`}
                 onClick={() =>
                   void navigate(`/hubs/${hubId}/bicicletas/${vehicle.id}/reservar`, {
-                    state: { vehicle, hubName: hubName(hubId, hubs) },
+                    state: { vehicle, hubName: hubName(hubId, hubs), ...(destination && { destination }) },
                   })
                 }
               >
-                Reservar
+                Reservar agora
               </button>
               <Link
                 to={`/hubs/${encodeURIComponent(hubId)}/bicicletas/${encodeURIComponent(vehicle.id)}/reservar-mais-tarde`}
-                className="button button-small"
+                className="button button-small button-secondary"
               >
                 Reservar para mais tarde
               </Link>

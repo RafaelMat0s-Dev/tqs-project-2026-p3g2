@@ -46,7 +46,9 @@ export function StaffLoginPage() {
       <div className="signin-card">
         <BrandMark />
         <h1 className="page-title">Entrar</h1>
-        <p className="lead">Área reservada da equipa MarAzul e do Grupo Costa Alvina.</p>
+        <p className="lead">
+          Área da equipa MarAzul e do Grupo Costa Alvina. Entre com o email profissional.
+        </p>
         <form className="stack" onSubmit={(event) => void handleSubmit(event)}>
           <div className="field">
             <label htmlFor="email">Email profissional</label>

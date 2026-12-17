@@ -17,7 +17,7 @@ describe("StaffLoginPage", () => {
     await signInAs("sofia@marazul.test", "uma-palavra-passe-segura");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" })).toBeInTheDocument();
-    const header = screen.getByRole("banner");
+    const header = screen.getByRole("complementary", { name: "Área da equipa" });
     expect(within(header).getByText("Sofia Andrade")).toBeInTheDocument();
     expect(within(header).getByText("Administradora")).toBeInTheDocument();
     expect(within(header).getByRole("button", { name: "Sair" })).toBeInTheDocument();
@@ -40,7 +40,9 @@ describe("StaffLoginPage", () => {
     await signInAs("sofia@marazul.test", "uma-palavra-passe-segura");
     await screen.findByRole("heading", { level: 1, name: "Olá, Sofia" });
 
-    await userEvent.click(screen.getByRole("link", { name: "Contas de staff" }));
+    await userEvent.click(
+      within(screen.getByRole("list", { name: "Atalhos" })).getByRole("link", { name: "Contas de staff" }),
+    );
     await userEvent.type(await screen.findByLabelText("Nome"), "Nídia");
     await userEvent.type(screen.getByLabelText("Email"), "nidia@marazul.test");
     await userEvent.type(screen.getByLabelText("Palavra-passe inicial"), "uma-palavra-passe-segura");
