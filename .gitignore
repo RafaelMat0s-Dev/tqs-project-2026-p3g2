@@ -60,4 +60,7 @@ docs/especificacao/
 docs/plano/
 docs/Docs-Projeto.txt
 docs/TQS26-*.pdf
-docs/MarAzul_Manual_Qualidade_TQS.pdf
+docs/architecture.md
+docs/*.docx
+docs/*.pptx
+docs/MarAzul_Quality_Manual_v*.pdf
