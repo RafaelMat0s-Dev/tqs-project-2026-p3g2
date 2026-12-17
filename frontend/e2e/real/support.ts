@@ -45,7 +45,6 @@ export async function searchFromHotel(page: Page) {
 export async function availableBicycle(page: Page, guestCode = "MARTA-2026") {
   await signInAsGuest(page, guestCode);
   const list = await searchFromHotel(page);
-  // The simulator supplies telemetry asynchronously after the backend becomes ready.
   await expect(async () => {
     await page.reload();
     await expect(list.getByRole("listitem").first()).toBeVisible({ timeout: 1_500 });
@@ -76,8 +75,6 @@ export async function seedDestinationBikes(request: APIRequestContext) {
     await request.post("/api/auth/login", { headers: await csrf(request), data: operator }),
   ).toBeOK();
   const hubId = "hotel-alvina-mar";
-  // Both bikes pass the hub minimum (25%). The route to Praia da Ribeira needs 30%.
-  // The simulator only publishes readings for the demo fleet B-01 through B-60.
   for (const [code, batteryPercentage] of [
     ["B-91", 80],
     ["B-92", 29],

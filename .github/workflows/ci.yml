@@ -329,7 +329,6 @@ jobs:
       MARAZUL_SECURITY_BOOTSTRAP_ADMIN_EMAIL: e2e-admin@marazul.test
       MARAZUL_SECURITY_BOOTSTRAP_ADMIN_PASSWORD: e2e-local-admin-password
       SPRING_PROFILES_ACTIVE: demo
-      # Leave free docks for the two bikes with controlled telemetry in Marta's journey.
       FLEET_SIZE: "54"
       E2E_BASE_URL: http://localhost:5173
       E2E_MODE: real
