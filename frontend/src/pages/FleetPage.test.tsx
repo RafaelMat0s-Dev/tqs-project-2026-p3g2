@@ -111,7 +111,13 @@ describe("FleetPage", () => {
       within(b05)
         .getAllByRole("cell")
         .map((cell) => cell.textContent),
-    ).toEqual(["Elétrica", "Disponível", "24 %Baixa", "Hotel Alvina Mar", "20/11/2026, 14:31"]);
+    ).toEqual([
+      "Elétrica",
+      "Disponível",
+      "24 %Baixa",
+      "Hotel Alvina Mar",
+      expect.stringMatching(/^há \d+ d$/),
+    ]);
     const b07 = screen.getByRole("row", { name: /B-07/ });
     expect(within(b07).getAllByRole("cell")[2]).toHaveTextContent("Sem leitura");
     expect(within(b07).getAllByRole("cell")[4]).toHaveTextContent("—");

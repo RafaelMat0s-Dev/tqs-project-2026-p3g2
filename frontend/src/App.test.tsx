@@ -29,29 +29,32 @@ beforeEach(() => sessionStorage.setItem("marazul.session", JSON.stringify(SESSIO
 afterEach(() => sessionStorage.clear());
 
 describe("App", () => {
-  it("mostra a página inicial e a API disponível", async () => {
+  it("mostra a página inicial e o serviço operacional", async () => {
+    sessionStorage.clear();
     stubHealth(Promise.resolve(Response.json({ status: "UP" })));
 
     renderAt("/");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pedale sem pensar na bateria.");
-    expect(await screen.findByText("API disponível")).toBeInTheDocument();
+    expect(await screen.findByText("Serviço operacional")).toBeInTheDocument();
   });
 
-  it("mostra a API indisponível quando o estado não é UP", async () => {
+  it("mostra o serviço indisponível quando o estado não é UP", async () => {
+    sessionStorage.clear();
     stubHealth(Promise.resolve(Response.json({ status: "DOWN" })));
 
     renderAt("/");
 
-    expect(await screen.findByText("API indisponível")).toBeInTheDocument();
+    expect(await screen.findByText("Serviço indisponível")).toBeInTheDocument();
   });
 
-  it("mostra a API indisponível quando o pedido falha", async () => {
+  it("mostra o serviço indisponível quando o pedido falha", async () => {
+    sessionStorage.clear();
     stubHealth(Promise.reject(new Error("rede em baixo")));
 
     renderAt("/");
 
-    expect(await screen.findByText("API indisponível")).toBeInTheDocument();
+    expect(await screen.findByText("Serviço indisponível")).toBeInTheDocument();
   });
 
   it("mostra a página não encontrada para rotas desconhecidas", () => {

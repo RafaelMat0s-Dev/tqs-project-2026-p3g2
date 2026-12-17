@@ -5,6 +5,7 @@ import { RequireGuestSession } from "./auth/RequireGuestSession";
 import { clearSession, hasStoredSession, readSession } from "./auth/session";
 import { Footer } from "./components/Footer";
 import { GlobalNav } from "./components/GlobalNav";
+import { StaffShell } from "./components/StaffShell";
 import { AdminStaysPage } from "./pages/AdminStaysPage";
 import { ContractPage } from "./pages/ContractPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -30,7 +31,20 @@ import { TripsInProgressPage } from "./pages/TripsInProgressPage";
 import { UnlockPage } from "./pages/UnlockPage";
 import { UsageRulesPage } from "./pages/UsageRulesPage";
 import { RequireStaff } from "./session/RequireStaff";
+import { rolesOf } from "./session/staffPages";
 import { StaffSessionProvider } from "./session/StaffSession";
+
+function PublicLayout() {
+  return (
+    <>
+      <GlobalNav />
+      <main id="conteudo">
+        <Outlet />
+      </main>
+      <Footer />
+    </>
+  );
+}
 
 function PageLayout() {
   return (
@@ -67,14 +81,12 @@ export function App() {
       <a className="skip-link" href="#conteudo">
         Saltar para o conteúdo
       </a>
-      <GlobalNav />
-      <main id="conteudo">
-        <Routes>
+      <Routes>
+        <Route element={<PublicLayout />}>
           <Route path="/" element={<LandingPage />} />
           <Route path="/entrar" element={<StaffLoginPage />} />
           <Route element={<PageLayout />}>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/admin/estadias" element={<AdminStaysPage />} />
             <Route path="/hubs/:hubId/bicicletas" element={guestOnly(<SearchPage />)} />
             <Route path="/hubs/:hubId/bicicletas/:vehicleId/reservar" element={guestOnly(<ReservePage />)} />
             <Route
@@ -86,107 +98,117 @@ export function App() {
             <Route path="/reservas/:reservationId" element={guestOnly(<ReservationPage />)} />
             <Route path="/reservas/:reservationId/desbloquear" element={guestOnly(<UnlockPage />)} />
             <Route path="/viagens/:tripId" element={guestOnly(<TripPage />)} />
-            <Route
-              path="/painel"
-              element={staffOnly((account) => (
-                <DashboardPage account={account} />
-              ))}
-            />
-            <Route
-              path="/painel/contas"
-              element={staffOnly(
-                (account) => (
-                  <StaffAccountsPage account={account} />
-                ),
-                ["ADMINISTRATOR"],
-              )}
-            />
-            <Route
-              path="/painel/contrato"
-              element={staffOnly(
-                () => (
-                  <ContractPage />
-                ),
-                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
-              )}
-            />
-            <Route
-              path="/painel/regras"
-              element={staffOnly(
-                () => (
-                  <UsageRulesPage />
-                ),
-                ["ADMINISTRATOR", "CLIENT_MANAGER"],
-              )}
-            />
-            <Route
-              path="/painel/metricas"
-              element={staffOnly(
-                () => (
-                  <MetricsPage />
-                ),
-                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
-              )}
-            />
-            <Route
-              path="/painel/indicadores"
-              element={staffOnly(
-                () => (
-                  <IndicatorsPage />
-                ),
-                ["ADMINISTRATOR", "COORDINATOR", "CLIENT_MANAGER"],
-              )}
-            />
-            <Route
-              path="/painel/frota"
-              element={staffOnly(
-                () => (
-                  <FleetPage />
-                ),
-                ["COORDINATOR", "TECHNICIAN"],
-              )}
-            />
-            <Route
-              path="/painel/frota/gestao"
-              element={staffOnly(
-                () => (
-                  <FleetManagementPage />
-                ),
-                ["COORDINATOR", "TECHNICIAN"],
-              )}
-            />
-            <Route
-              path="/painel/bilhetes"
-              element={staffOnly(
-                () => (
-                  <TicketsPage />
-                ),
-                ["COORDINATOR"],
-              )}
-            />
-            <Route
-              path="/painel/viagens"
-              element={staffOnly(
-                () => (
-                  <TripsInProgressPage />
-                ),
-                ["COORDINATOR"],
-              )}
-            />
-            <Route
-              path="/painel/meus-bilhetes"
-              element={staffOnly(
-                () => (
-                  <MyTicketsPage />
-                ),
-                ["TECHNICIAN"],
-              )}
-            />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-        </Routes>
-      </main>
-      <Footer />
+        </Route>
+        <Route element={<StaffShell />}>
+          <Route
+            path="/admin/estadias"
+            element={staffOnly(
+              () => (
+                <AdminStaysPage />
+              ),
+              rolesOf("/admin/estadias"),
+            )}
+          />
+          <Route
+            path="/painel"
+            element={staffOnly((account) => (
+              <DashboardPage account={account} />
+            ))}
+          />
+          <Route
+            path="/painel/contas"
+            element={staffOnly(
+              (account) => (
+                <StaffAccountsPage account={account} />
+              ),
+              rolesOf("/painel/contas"),
+            )}
+          />
+          <Route
+            path="/painel/contrato"
+            element={staffOnly(
+              () => (
+                <ContractPage />
+              ),
+              rolesOf("/painel/contrato"),
+            )}
+          />
+          <Route
+            path="/painel/regras"
+            element={staffOnly(
+              () => (
+                <UsageRulesPage />
+              ),
+              rolesOf("/painel/regras"),
+            )}
+          />
+          <Route
+            path="/painel/metricas"
+            element={staffOnly(
+              () => (
+                <MetricsPage />
+              ),
+              rolesOf("/painel/metricas"),
+            )}
+          />
+          <Route
+            path="/painel/indicadores"
+            element={staffOnly(
+              () => (
+                <IndicatorsPage />
+              ),
+              rolesOf("/painel/indicadores"),
+            )}
+          />
+          <Route
+            path="/painel/frota"
+            element={staffOnly(
+              () => (
+                <FleetPage />
+              ),
+              rolesOf("/painel/frota"),
+            )}
+          />
+          <Route
+            path="/painel/frota/gestao"
+            element={staffOnly(
+              () => (
+                <FleetManagementPage />
+              ),
+              rolesOf("/painel/frota/gestao"),
+            )}
+          />
+          <Route
+            path="/painel/bilhetes"
+            element={staffOnly(
+              () => (
+                <TicketsPage />
+              ),
+              rolesOf("/painel/bilhetes"),
+            )}
+          />
+          <Route
+            path="/painel/viagens"
+            element={staffOnly(
+              () => (
+                <TripsInProgressPage />
+              ),
+              rolesOf("/painel/viagens"),
+            )}
+          />
+          <Route
+            path="/painel/meus-bilhetes"
+            element={staffOnly(
+              () => (
+                <MyTicketsPage />
+              ),
+              rolesOf("/painel/meus-bilhetes"),
+            )}
+          />
+        </Route>
+      </Routes>
     </StaffSessionProvider>
   );
 }

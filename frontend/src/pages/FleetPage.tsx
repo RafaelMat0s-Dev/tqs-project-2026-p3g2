@@ -43,13 +43,39 @@ type FleetState =
   | { kind: "denied" }
   | { kind: "failed" };
 
+type SortKey = "code" | "battery" | "status";
+
 interface Filters {
   status: VehicleStatus | "";
   hub: string;
   lowBattery: boolean;
+  search: string;
+  sort: SortKey;
 }
 
-const NO_FILTERS: Filters = { status: "", hub: "", lowBattery: false };
+const NO_FILTERS: Filters = { status: "", hub: "", lowBattery: false, search: "", sort: "code" };
+
+const SORTS: Record<SortKey, (a: FleetVehicle, b: FleetVehicle) => number> = {
+  code: (a, b) => a.code.localeCompare(b.code, "pt-PT", { numeric: true }),
+  battery: (a, b) => (a.batteryPercentage ?? -1) - (b.batteryPercentage ?? -1),
+  status: (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status),
+};
+
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
+
+export function relativeReading(instant: string, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(instant)) / (SECONDS_PER_MINUTE * 1000)));
+  if (minutes < 1) {
+    return "agora mesmo";
+  }
+  if (minutes < MINUTES_PER_HOUR) {
+    return `há ${minutes} min`;
+  }
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  return hours < HOURS_PER_DAY ? `há ${hours} h` : `há ${Math.floor(hours / HOURS_PER_DAY)} d`;
+}
 
 export function FleetPage() {
   const [state, setState] = useState<FleetState>({ kind: "loading" });
@@ -134,12 +160,15 @@ function FleetOverview({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimu
   const hubs = [...new Set(vehicles.map((vehicle) => vehicle.baseHubCode))].sort((a, b) =>
     hubName(a, network).localeCompare(hubName(b, network), "pt-PT", { sensitivity: "base" }),
   );
-  const shown = vehicles.filter(
-    (vehicle) =>
-      (filters.status === "" || vehicle.status === filters.status) &&
-      (filters.hub === "" || vehicle.baseHubCode === filters.hub) &&
-      (!filters.lowBattery || isLowBattery(vehicle, minimum)),
-  );
+  const shown = vehicles
+    .filter(
+      (vehicle) =>
+        (filters.status === "" || vehicle.status === filters.status) &&
+        (filters.hub === "" || vehicle.baseHubCode === filters.hub) &&
+        (!filters.lowBattery || isLowBattery(vehicle, minimum)) &&
+        vehicle.code.toLowerCase().includes(filters.search.trim().toLowerCase()),
+    )
+    .sort(SORTS[filters.sort]);
   const lowCount = vehicles.filter((vehicle) => isLowBattery(vehicle, minimum)).length;
 
   return (
@@ -161,6 +190,28 @@ function FleetOverview({ vehicles, minimum }: { vehicles: FleetVehicle[]; minimu
       <section className="panel panel-spaced" aria-labelledby="filtros-titulo">
         <h2 id="filtros-titulo">Filtros</h2>
         <div className="fleet-filters">
+          <div className="field">
+            <label htmlFor="filtro-codigo">Código</label>
+            <input
+              id="filtro-codigo"
+              type="search"
+              placeholder="Ex.: B-09"
+              value={filters.search}
+              onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="filtro-ordem">Ordenar por</label>
+            <select
+              id="filtro-ordem"
+              value={filters.sort}
+              onChange={(event) => setFilters({ ...filters, sort: event.target.value as SortKey })}
+            >
+              <option value="code">Código</option>
+              <option value="battery">Bateria (mais baixa primeiro)</option>
+              <option value="status">Estado</option>
+            </select>
+          </div>
           <div className="field">
             <label htmlFor="filtro-estado">Estado</label>
             <select
@@ -237,6 +288,7 @@ function FleetTable({
   minimum: number;
   network: HubOption[];
 }) {
+  const [now] = useState(() => Date.now());
   return (
     <div className="table-wrap" role="region" aria-label="Tabela das bicicletas">
       <table className="fleet-table" aria-labelledby="tabela-frota">
@@ -266,8 +318,11 @@ function FleetTable({
                 {vehicle.lastReadingAt === null ? (
                   "—"
                 ) : (
-                  <time dateTime={vehicle.lastReadingAt}>
-                    {readingFormat.format(new Date(vehicle.lastReadingAt))}
+                  <time
+                    dateTime={vehicle.lastReadingAt}
+                    title={readingFormat.format(new Date(vehicle.lastReadingAt))}
+                  >
+                    {relativeReading(vehicle.lastReadingAt, now)}
                   </time>
                 )}
               </td>

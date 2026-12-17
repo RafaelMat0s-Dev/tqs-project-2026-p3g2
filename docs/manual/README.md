@@ -29,10 +29,10 @@ Origem: SCRUM-338, com a secção do hóspede a vir da SCRUM-71 (história SCRUM
 
 | Papel (API) | Nome na aplicação | Páginas e funções |
 | :- | :- | :- |
-| Hóspede (sem papel de staff) | Hóspede | `/login`, `/hubs/<hub>/bicicletas`, `/hubs/<hub>/bicicletas/<bicicleta>/reservar` e `…/reservar-mais-tarde`, `/reservas`, `/reservas/<id>`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga, devolução e encargo), `/historico` (viagens e encargos), cartão «A minha estadia» na página inicial |
+| Hóspede (sem papel de staff) | Hóspede | `/` (home do hóspede, com cartão «A minha estadia»), `/login`, `/hubs/<hub>/bicicletas` (pesquisa, filtros e ordenação), `/hubs/<hub>/bicicletas/<bicicleta>/reservar` e `…/reservar-mais-tarde`, `/reservas`, `/reservas/<id>`, `/reservas/<id>/desbloquear`, `/viagens/<id>` (aviso de carga, devolução e encargo), `/historico` (viagens e encargos) |
 | `ADMINISTRATOR` | Administradora | `/entrar`, `/painel`, `/painel/contas`, `/painel/contrato`, `/painel/regras`, `/painel/metricas`, `/painel/indicadores`, `/admin/estadias`; publicar uma nova versão do contrato em `/painel/contrato` |
 | `COORDINATOR` | Operador | `/entrar`, `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/viagens` (fecho forçado), `/painel/bilhetes` (abrir e atribuir bilhetes; API `PUT /api/tickets/{id}/assignee` e `GET /api/tickets/technicians`, `GET /api/tickets` só do operador), `/painel/contrato`, `/painel/metricas`, `/painel/indicadores`; hubs, pontos de interesse e troços pela API |
-| `TECHNICIAN` | Técnico | `/entrar`, `/painel`, `/painel/frota/gestao`, `/painel/meus-bilhetes` (API `GET /api/tickets/mine`); hubs e pontos de interesse pela API; sem acesso ao contrato |
+| `TECHNICIAN` | Técnico | `/entrar`, `/painel`, `/painel/frota`, `/painel/frota/gestao`, `/painel/meus-bilhetes` (API `GET /api/tickets/mine`); hubs e pontos de interesse pela API; sem acesso ao contrato |
 | `CLIENT_MANAGER` | Gestora do cliente | `/entrar`, `/painel`, `/painel/contrato`, `/painel/regras`, `/painel/indicadores`, `/painel/metricas`; sem acesso à frota |
 
 ## O que ainda não tem ecrã

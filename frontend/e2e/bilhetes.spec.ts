@@ -1,3 +1,4 @@
+import { staffNav } from "./staffNav";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -125,7 +126,7 @@ test.describe("@US-E10-01 abrir bilhete de manutenção", () => {
   test("o Rui abre um bilhete pelo painel e vê-o na lista por prazo", async ({ page }) => {
     await fakeBackend(page, { status: 201, json: OPENED });
     await page.goto("/painel");
-    await page.getByRole("link", { name: "Bilhetes de manutenção" }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Bilhetes de manutenção" }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Bilhetes de manutenção" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Bilhetes abertos" }).getByRole("listitem")).toHaveCount(1);
