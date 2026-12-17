@@ -20,6 +20,8 @@ const BOOKING = {
   cancelledAt: null,
 };
 
+const TERMS = { depositCents: 2500, pickupWindowMinutes: 15, maxDurationMinutes: 240 };
+
 function problem(route: Route, status: number, body: Record<string, unknown>) {
   return route.fulfill({
     status,
@@ -44,6 +46,7 @@ async function signInAsGuest(page: Page, name: string) {
     route.fulfill({ json: { headerName: "X-XSRF-TOKEN", token: "csrf" } }),
   );
   await page.route("**/api/auth/session", (route) => problem(route, 401, {}));
+  await page.route("**/api/bookings/terms", (route) => route.fulfill({ json: TERMS }));
 }
 
 async function reserveFor(page: Page, day: string, time: string) {
@@ -190,7 +193,12 @@ test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
 
   test("uma reserva com a janela aberta tem Desbloquear", async ({ page }) => {
     await signInAsGuest(page, "Marta");
-    const open = { ...BOOKING, startsAt: "2000-01-01T10:00:00Z", expiresAt: "2999-01-01T00:00:00Z" };
+    const startsAt = Date.now() - 60_000;
+    const open = {
+      ...BOOKING,
+      startsAt: new Date(startsAt).toISOString(),
+      expiresAt: new Date(startsAt + TERMS.pickupWindowMinutes * 60_000).toISOString(),
+    };
     await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: [open] }));
 
     await page.goto("/reservas");
@@ -218,7 +226,7 @@ test.describe("@US-E6-03 as minhas reservas e cancelamento", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Conta de Marta" }).click();
     await expectNoHorizontalScroll(page);
-    await page.getByRole("link", { name: "As minhas reservas" }).click();
+    await page.locator("#globalnav-conta").getByRole("link", { name: "As minhas reservas" }).click();
 
     await expect(page).toHaveURL(/\/reservas$/);
   });

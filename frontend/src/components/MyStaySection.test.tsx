@@ -21,11 +21,12 @@ function stay(adult: boolean, occupants: object[]) {
 beforeEach(() => sessionStorage.clear());
 
 describe("MyStaySection", () => {
-  it("não mostra nada se o hóspede não é adulto", async () => {
-    const fetchMock = stubApi(() => stay(false, [occ("m1", "Duarte")]));
-    const { container } = render(<MyStaySection />);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+  it("a um menor explica que precisa de autorização de um adulto, sem mostrar interruptores", async () => {
+    stubApi(() => stay(false, [occ("m1", "Duarte")]));
+    render(<MyStaySection />);
+
+    expect(await screen.findByText(/Como menor, só pode reservar/)).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("não mostra nada se o pedido falha", async () => {
@@ -33,6 +34,26 @@ describe("MyStaySection", () => {
     const { container } = render(<MyStaySection />);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("avisa que é preciso ativar a autorização quando há um menor que a pode receber", async () => {
+    stubApi(() => stay(true, [occ("m1", "Duarte")]));
+    render(<MyStaySection />);
+
+    expect(await screen.findByText(/Ative a autorização/)).toBeInTheDocument();
+  });
+
+  it("não avisa quando o menor já está autorizado ou é jovem demais", async () => {
+    stubApi(() =>
+      stay(true, [
+        occ("m1", "Duarte", { authorized: true }),
+        occ("m2", "Rita", { canBeAuthorized: false, tooYoung: true }),
+      ]),
+    );
+    render(<MyStaySection />);
+
+    expect(await screen.findByText("Ainda não pode reservar (demasiado jovem)")).toBeInTheDocument();
+    expect(screen.queryByText(/Ative a autorização/)).not.toBeInTheDocument();
   });
 
   it("mostra que não há menores", async () => {
@@ -43,7 +64,7 @@ describe("MyStaySection", () => {
 
   it("com menores, o título fica abaixo do cartão Hóspedes e explica para que serve", async () => {
     stubApi(() => stay(true, [occ("m1", "Duarte")]));
-    render(<MyStaySection />);
+    render(<MyStaySection heading="h4" />);
 
     expect(await screen.findByRole("heading", { level: 4, name: "A minha estadia" })).toBeInTheDocument();
     expect(screen.getByText("Autorize os menores da estadia a reservar.")).toBeInTheDocument();
@@ -52,7 +73,7 @@ describe("MyStaySection", () => {
   it("mostra o texto para menores de 16 sem interruptor", async () => {
     stubApi(() => stay(true, [occ("m1", "Rita", { canBeAuthorized: false, tooYoung: true })]));
     render(<MyStaySection />);
-    expect(await screen.findByText("Ainda não pode reservar (menos de 16 anos)")).toBeInTheDocument();
+    expect(await screen.findByText("Ainda não pode reservar (demasiado jovem)")).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 

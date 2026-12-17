@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAsStaff } from "../journeySteps";
 import { adminCredentials, createStaff } from "./support";
+import { staffNav } from "../staffNav";
 
 test("@US-E1-01 @US-E10-01 @US-E10-02 @US-E10-03 a Sofia cria a conta da Nídia, que fecha o bilhete atribuído pelo Rui", async ({
   page,
@@ -14,7 +15,7 @@ test("@US-E1-01 @US-E10-01 @US-E10-02 @US-E10-03 a Sofia cria a conta da Nídia,
   const adminPage = await browser.newPage({ baseURL });
   try {
     await signInAsStaff(adminPage, admin.email, admin.password);
-    await adminPage.getByRole("link", { name: "Contas de staff" }).click();
+    await (await staffNav(adminPage)).getByRole("link", { name: "Contas de staff" }).click();
     await adminPage.getByLabel("Nome", { exact: true }).fill("Nídia E2E");
     await adminPage.getByLabel("Email", { exact: true }).fill(technician.email);
     await adminPage.getByLabel("Papel").selectOption({ label: "Técnico" });
@@ -25,7 +26,7 @@ test("@US-E1-01 @US-E10-01 @US-E10-02 @US-E10-03 a Sofia cria a conta da Nídia,
     await adminPage.close();
   }
   await signInAsStaff(page, operator.email, operator.password);
-  await page.getByRole("link", { name: "Bilhetes de manutenção" }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Bilhetes de manutenção" }).click();
   const code = "B-17";
   const description = "Travão traseiro não segura";
   await page.getByRole("combobox", { name: "Bicicleta" }).fill(code);
@@ -44,7 +45,7 @@ test("@US-E1-01 @US-E10-01 @US-E10-02 @US-E10-03 a Sofia cria a conta da Nídia,
   const technicianPage = await browser.newPage({ baseURL });
   try {
     await signInAsStaff(technicianPage, technician.email, technician.password);
-    await technicianPage.getByRole("link", { name: "Os meus bilhetes" }).click();
+    await (await staffNav(technicianPage)).getByRole("link", { name: "Os meus bilhetes" }).click();
     const assigned = technicianPage
       .getByRole("list", { name: "Bilhetes atribuídos" })
       .getByRole("listitem")

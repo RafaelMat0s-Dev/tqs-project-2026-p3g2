@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAsStaff } from "../journeySteps";
 import { createStaff } from "./support";
+import { staffNav } from "../staffNav";
 
 test("@US-E11-01 @US-E2-02 a Helena consulta indicadores e confirma a versão das regras após recarregar", async ({
   page,
@@ -8,11 +9,11 @@ test("@US-E11-01 @US-E2-02 a Helena consulta indicadores e confirma a versão da
 }) => {
   const manager = await createStaff(request, "CLIENT_MANAGER", "Helena E2E");
   await signInAsStaff(page, manager.email, manager.password);
-  await page.getByRole("link", { name: "Indicadores", exact: true }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Indicadores", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Indicadores de negócio" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Utilizações por dia" })).toBeVisible();
-  await page.getByRole("link", { name: "Painel", exact: true }).click();
-  await page.getByRole("link", { name: "Regras de uso", exact: true }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Painel", exact: true }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Regras de uso", exact: true }).click();
   const duration = page.getByLabel("Duração máxima da reserva (min)");
   await expect(duration).toHaveValue(/^\d+$/);
   const previous = await duration.inputValue();

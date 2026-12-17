@@ -2,7 +2,13 @@ import { type FormEvent, useState } from "react";
 import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
 import type { Location } from "../api/locations";
-import { type ReturnRefusal, returnTrip, type TripReturn, type TripSettlement } from "../api/trips";
+import {
+  type ReturnRefusal,
+  returnTrip,
+  type SettlementStatus,
+  type TripReturn,
+  type TripSettlement,
+} from "../api/trips";
 
 const meters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0 });
 
@@ -135,10 +141,30 @@ export function ReturnForm({ tripId, hubs, onReturned }: ReturnFormProps) {
   );
 }
 
+const PAYMENT_STATUS: Record<SettlementStatus, { label: string; tone: string }> = {
+  CAPTURED: { label: "Pagamento concluído", tone: "ok" },
+  CHARGED: { label: "Pagamento concluído", tone: "ok" },
+  PENDING: { label: "Pagamento pendente", tone: "warn" },
+  FAILED: { label: "Pagamento falhado", tone: "warn" },
+  SETTLING: { label: "Pagamento em processamento", tone: "wait" },
+};
+
+function PaymentStatus({ settlement }: { settlement: TripSettlement | null | undefined }) {
+  const status = settlement
+    ? PAYMENT_STATUS[settlement.status]
+    : { label: "Pagamento em processamento", tone: "wait" };
+  return (
+    <p className="trip-payment" data-tone={status.tone}>
+      {status.label}
+    </p>
+  );
+}
+
 export function TripSummary({ tripReturn, hubName }: { tripReturn: TripReturn; hubName: string | null }) {
   return (
     <section className="panel trip-summary" aria-labelledby="trip-summary-title">
       <h2 id="trip-summary-title">Encargo da viagem</h2>
+      <PaymentStatus settlement={tripReturn.settlement} />
       <p>
         {hubName === null
           ? `A viagem foi encerrada pelo operador ao fim de ${formatDuration(tripReturn.durationSeconds)}.`

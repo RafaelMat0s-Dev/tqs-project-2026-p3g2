@@ -1,14 +1,20 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
-import { getBooking } from "../api/bookings";
+import { Link, useNavigate, useParams } from "react-router";
+import { type Booking, getBooking } from "../api/bookings";
 import { ApiError } from "../api/client";
 import { type Location, listLocations } from "../api/locations";
 import { unlockReservation } from "../api/trips";
 import { clearSession } from "../auth/session";
+import { forgetDestination, recallDestination } from "../session/pendingDestination";
+import { formatDayMonth, formatTime } from "../time/lisbon";
+import { estimatePickup, usePickupMinutes } from "../time/pickupWindow";
+import { formatRemaining, useNow } from "../time/useNow";
 import "./UnlockPage.css";
 
 type DestinationsState =
-  { kind: "loading" } | { kind: "ready"; destinations: Location[] } | { kind: "failed"; message: string };
+  | { kind: "loading" }
+  | { kind: "ready"; booking: Booking; destinations: Location[] }
+  | { kind: "failed"; message: string };
 
 type UnlockState = { kind: "idle" } | { kind: "loading" } | { kind: "failed"; message: string };
 
@@ -19,10 +25,7 @@ const DESTINATIONS_UNAVAILABLE = "Não foi possível carregar os destinos. Tente
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 422 && error.rule === "BR6") {
-      return (
-        error.problem.detail ??
-        "A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva."
-      );
+      return error.problem.detail ?? "O prazo de levantamento desta reserva terminou. Faça uma nova reserva.";
     }
     if (error.status === 422 && error.rule === "BR5") {
       return (
@@ -47,6 +50,27 @@ function optionLabel(location: Location): string {
   return location.kind === "POINT_OF_INTEREST" ? `${location.name}${NO_HUB_SUFFIX}` : location.name;
 }
 
+function unavailableReason(booking: Booking): string | null {
+  if (booking.status === "CONVERTED") {
+    return "A viagem desta reserva já começou.";
+  }
+  if (booking.status !== "RESERVED") {
+    return "Esta reserva já não pode ser desbloqueada.";
+  }
+  return null;
+}
+
+function estimateNotice(booking: Booking, minutes: number | null, now: number): string | null {
+  const { phase, closesAt } = estimatePickup(booking, minutes, now);
+  if (phase === "notOpen") {
+    return `Pelas condições atuais, o levantamento só abre a ${formatDayMonth(booking.startsAt)} às ${formatTime(booking.startsAt)}. Pode tentar desbloquear: o sistema confirma.`;
+  }
+  if (phase === "closed" && closesAt !== null) {
+    return `Pelas condições atuais, o prazo de levantamento terminou às ${formatTime(new Date(closesAt).toISOString())}. Pode tentar desbloquear: o sistema confirma.`;
+  }
+  return null;
+}
+
 function useDestinations(reservationId: string): DestinationsState {
   const navigate = useNavigate();
   const [state, setState] = useState<DestinationsState>({ kind: "loading" });
@@ -58,6 +82,7 @@ function useDestinations(reservationId: string): DestinationsState {
         if (active) {
           setState({
             kind: "ready",
+            booking,
             destinations: locations.filter((location) => location.code !== booking.hubId),
           });
         }
@@ -91,17 +116,36 @@ export function UnlockPage() {
   const { reservationId = "" } = useParams();
   const navigate = useNavigate();
   const destinations = useDestinations(reservationId);
-  const [destination, setDestination] = useState("");
+  const now = useNow();
+  const [refreshed, setRefreshed] = useState<Booking | null>(null);
+  const current = refreshed?.id === reservationId ? refreshed : null;
+  const booking = current ?? (destinations.kind === "ready" ? destinations.booking : null);
+  const minutes = usePickupMinutes(booking?.status === "RESERVED");
+  const blocked = booking === null ? null : unavailableReason(booking);
+  const notice = booking === null || blocked !== null ? null : estimateNotice(booking, minutes, now);
+  const estimate = booking === null ? null : estimatePickup(booking, minutes, now);
+  const [chosen, setDestination] = useState<string | null>(null);
   const [state, setState] = useState<UnlockState>({ kind: "idle" });
+  const remembered = recallDestination(reservationId);
+  const rememberedValid =
+    destinations.kind === "ready" &&
+    destinations.destinations.some((location) => location.code === remembered);
+  const destination = chosen ?? (rememberedValid ? remembered : "");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setState({ kind: "loading" });
     try {
       const trip = await unlockReservation(reservationId, destination);
+      forgetDestination(reservationId);
       void navigate(`/viagens/${encodeURIComponent(trip.id)}`);
     } catch (error) {
       setState({ kind: "failed", message: errorMessage(error) });
+      if (error instanceof ApiError && error.rule === "BR6") {
+        getBooking(reservationId)
+          .then(setRefreshed)
+          .catch(() => undefined);
+      }
     }
   }
 
@@ -110,7 +154,14 @@ export function UnlockPage() {
       <div className="page-head">
         <p className="eyebrow">A sua reserva</p>
         <h1 className="page-title">Desbloquear bicicleta</h1>
-        <p className="lead">Tem 15 minutos a partir do início da reserva para desbloquear a bicicleta.</p>
+        {blocked === null && estimate?.phase === "open" && estimate.closesAt !== null && (
+          <p className="lead">
+            Pelas condições atuais, levante a bicicleta até{" "}
+            {formatTime(new Date(estimate.closesAt).toISOString())}: faltam{" "}
+            <strong>{formatRemaining(estimate.closesAt - now)}</strong>.
+          </p>
+        )}
+        {notice !== null && <p className="lead">{notice}</p>}
       </div>
       {destinations.kind === "loading" && <p role="status">A carregar os destinos…</p>}
       {destinations.kind === "failed" && (
@@ -118,7 +169,13 @@ export function UnlockPage() {
           {destinations.message}
         </p>
       )}
-      {destinations.kind === "ready" && (
+      {blocked !== null && (
+        <div role="alert" className="form-error">
+          <p>{blocked}</p>
+          <Link to="/reservas">Ver as minhas reservas</Link>
+        </div>
+      )}
+      {destinations.kind === "ready" && blocked === null && (
         <form className="panel unlock-form" onSubmit={(event) => void handleSubmit(event)}>
           <label htmlFor="unlock-destination">Para onde vai?</label>
           <select

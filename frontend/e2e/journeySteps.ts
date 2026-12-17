@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { staffNav } from "./staffNav";
 
 export async function signInAsGuest(page: Page, code: string) {
   await page.goto("/login");
@@ -24,7 +25,7 @@ export async function importStay(page: Page, checkIn: string, checkOut: string, 
       birthDate: `${new Date().getUTCFullYear() - 17}-01-01`,
     });
   }
-  await page.getByRole("link", { name: "Importar estadias" }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Importar estadias" }).click();
   await page.getByLabel("Ficheiro de estadias (JSON)").setInputFiles({
     name: "estadia-e2e.json",
     mimeType: "application/json",
@@ -58,7 +59,7 @@ export async function openStayAndReadCode(page: Page, checkIn: string, checkOut:
 }
 
 export async function closeTripAsOperator(page: Page, vehicleCode: string) {
-  await page.getByRole("link", { name: "Viagens em curso" }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Viagens em curso" }).click();
   const trip = page
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: vehicleCode, exact: true }) });

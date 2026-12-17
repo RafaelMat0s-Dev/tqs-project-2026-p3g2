@@ -16,7 +16,7 @@ const BOOKING = {
   vehicleCode: "B-17",
   hubId: ORIGIN_HUB,
   status: "RESERVED",
-  startsAt: "2000-01-01T10:00:00Z",
+  startsAt: new Date(Date.now() - 60_000).toISOString(),
   expiresAt: "2999-01-01T00:00:00Z",
   endsAt: "2999-01-01T04:00:00Z",
   depositCents: 2500,
@@ -83,6 +83,7 @@ async function fakeBackend(page: Page, fullHub = false) {
   const state = {
     tripReturn: null as (Omit<typeof TRIP_RETURN, "hubCode"> & { hubCode: string | null }) | null,
     guestCode: null as string | null,
+    booked: false,
   };
   await page.route("**/actuator/health", (route) => route.fulfill({ json: { status: "UP" } }));
   await page.route("**/api/auth/csrf", (route) =>
@@ -105,7 +106,11 @@ async function fakeBackend(page: Page, fullHub = false) {
   );
   await page.route("**/api/hubs/*/vehicles*", (route) => route.fulfill({ json: BIKES }));
   await page.route("**/api/bookings/terms", (route) => route.fulfill({ json: TERMS }));
-  await page.route("**/api/bookings", (route) => route.fulfill({ status: 201, json: BOOKING }));
+  await page.route("**/api/bookings", (route) => {
+    state.booked = true;
+    return route.fulfill({ status: 201, json: BOOKING });
+  });
+  await page.route("**/api/bookings/mine", (route) => route.fulfill({ json: state.booked ? [BOOKING] : [] }));
   await page.route("**/api/bookings/b1", (route) => route.fulfill({ json: BOOKING }));
   await page.route("**/api/trips", (route) => {
     const body = route.request().postDataJSON() as { reservationId: string; destinationCode: string };
@@ -155,7 +160,7 @@ async function startTrip(page: Page, backend: Awaited<ReturnType<typeof fakeBack
   await expectAccessible(page);
   await page.getByLabel("Código pessoal").fill("MARTA-123");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Pedale sem pensar na bateria." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Olá, / })).toBeVisible();
   expect(backend.guestCode).toBe("MARTA-123");
 
   await page.getByLabel("Onde está?").selectOption({ label: "Hotel Alvina Mar" });
@@ -166,14 +171,14 @@ async function startTrip(page: Page, backend: Awaited<ReturnType<typeof fakeBack
   await expect(list.getByText("Bateria 80 %")).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Reservar a B-17" }).click();
+  await page.getByRole("button", { name: "Reservar agora a B-17" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Reservar a B-17" })).toBeVisible();
   await expect(page.getByText(/A caução de 25,00\s€ é pré-autorizada/)).toBeVisible();
   await page.getByRole("button", { name: "Confirmar reserva" }).click();
 
   await expect(page).toHaveURL(/\/reservas\/b1$/);
   await expect(page.getByRole("heading", { level: 1, name: "B-17 reservada" })).toBeVisible();
-  await expect(page.getByText(/Levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
+  await expect(page.getByText(/levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
   await expect(page.getByText(/Caução de 25,00\s€ pré-autorizada/)).toBeVisible();
   await expectAccessible(page);
 
@@ -185,8 +190,13 @@ async function startTrip(page: Page, backend: Awaited<ReturnType<typeof fakeBack
   await page.getByRole("button", { name: "Desbloquear bicicleta" }).click();
 
   await expect(page).toHaveURL(/\/viagens\/t1$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Boa viagem!" })).toBeVisible();
-  await expect(page.getByText("Destino: São Brás")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Viagem em curso" })).toBeVisible();
+  await expect(
+    page
+      .getByText("Destino", { exact: true })
+      .locator("xpath=following-sibling::dd")
+      .filter({ hasText: "São Brás" }),
+  ).toBeVisible();
   await expectAccessible(page);
 }
 
