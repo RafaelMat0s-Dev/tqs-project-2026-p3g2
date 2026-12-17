@@ -64,18 +64,56 @@ describe("MyBookingsPage", () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("B-17");
     expect(items[0]).toHaveTextContent("Hotel Alvina Mar");
-    expect(items[0]).toHaveTextContent("das 10:00 às 14:00 de 05/12");
-    expect(items[0]).toHaveTextContent("Confirmada");
+    expect(items[0]).toHaveTextContent("Reservada das 10:00 às 14:00 de 05/12");
+    expect(items[0]).toHaveTextContent("Levantamento a partir das 10:00");
+    expect(items[0]).toHaveTextContent("Reserva futura");
     expect(items[1]).toHaveTextContent("B-21");
     expect(items[1]).toHaveTextContent("Em curso");
   });
 
-  it("uma reserva que ainda não começou tem Cancelar e não tem Desbloquear", async () => {
+  it("uma reserva que ainda não começou tem Cancelar e mantém a tentativa de Desbloquear", async () => {
     fakeApi({ "GET /api/bookings/mine": () => Response.json([MARTA_BOOKING]) });
     renderAt("/reservas");
 
     expect(await screen.findByRole("button", { name: "Cancelar reserva" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Desbloquear" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+  });
+
+  it("o tempo que falta segue o contrato em vigor e não o expiresAt original", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T09:16:00Z") });
+    const created = { ...MARTA_BOOKING, startsAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:15:00Z" };
+    fakeApi({
+      "GET /api/bookings/mine": () => Response.json([created]),
+      "GET /api/bookings/terms": () =>
+        Response.json({ depositCents: 2500, pickupWindowMinutes: 20, maxDurationMinutes: 240 }),
+    });
+    renderAt("/reservas");
+
+    expect(await screen.findByText(/Levantamento disponível · faltam cerca de 04:00/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+  });
+
+  it("com o contrato reduzido o prazo estimado terminou mas a tentativa continua disponível", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T09:12:00Z") });
+    const created = { ...MARTA_BOOKING, startsAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:15:00Z" };
+    fakeApi({
+      "GET /api/bookings/mine": () => Response.json([created]),
+      "GET /api/bookings/terms": () =>
+        Response.json({ depositCents: 2500, pickupWindowMinutes: 10, maxDurationMinutes: 240 }),
+    });
+    renderAt("/reservas");
+
+    expect(await screen.findByText("Prazo de levantamento provavelmente terminado")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+  });
+
+  it("sem as condições atuais não mostra contagem e mantém Desbloquear", async () => {
+    fakeApi({ "GET /api/bookings/mine": () => Response.json([OPEN_WINDOW_BOOKING]) });
+    renderAt("/reservas");
+
+    expect(await screen.findByText("Levantamento em curso")).toBeInTheDocument();
+    expect(screen.queryByText(/faltam/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
   });
 
   it("uma reserva com a janela aberta tem Desbloquear e Cancelar", async () => {
@@ -179,5 +217,34 @@ describe("MyBookingsPage", () => {
     renderAt("/reservas");
 
     expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+  });
+
+  it("o prazo de levantamento que termina com a página aberta retira o Cancelar e mantém a tentativa de Desbloquear", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2998-12-31T23:59:50Z"),
+    });
+    const open = {
+      ...OPEN_WINDOW_BOOKING,
+      startsAt: "2998-12-31T23:50:53Z",
+      expiresAt: "2998-12-31T23:59:53Z",
+    };
+    fakeApi({
+      "GET /api/bookings/mine": () => Response.json([open]),
+      "GET /api/bookings/terms": () =>
+        Response.json({ depositCents: 2500, pickupWindowMinutes: 9, maxDurationMinutes: 240 }),
+    });
+    renderAt("/reservas");
+
+    expect(await screen.findByText(/Levantamento disponível · faltam cerca de 00:03/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar reserva" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+
+    vi.setSystemTime(new Date("2998-12-31T23:59:54Z"));
+
+    expect(await screen.findByText("Prazo de levantamento provavelmente terminado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar reserva" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Desbloquear" })).toBeInTheDocument();
+    vi.useRealTimers();
   });
 });

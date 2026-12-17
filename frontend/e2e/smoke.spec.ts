@@ -62,7 +62,7 @@ test.describe("@smoke esqueleto da aplicação", () => {
 
   test("o formulário de entrada do hóspede tem o estilo de cartão", async ({ page }) => {
     await page.goto("/login");
-    const form = page.locator("form.card");
+    const form = page.locator(".signin-card");
     await expect(form).toBeVisible();
 
     const style = await form.evaluate((element) => {

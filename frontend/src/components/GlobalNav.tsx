@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router";
-import { ROLE_LABELS } from "../api/staff";
+import { Link, useLocation, useNavigate } from "react-router";
 import { clearSession, readSession } from "../auth/session";
 import { useStaffSession } from "../session/StaffSession";
 import { BrandMark } from "./Art";
@@ -13,7 +12,7 @@ export const SECTIONS = [
 ];
 
 export function GlobalNav() {
-  const { session, logout } = useStaffSession();
+  const { session } = useStaffSession();
   const location = useLocation();
   const navigate = useNavigate();
   const here = location.pathname + location.hash;
@@ -22,10 +21,24 @@ export function GlobalNav() {
   const accountOpen = openMenu?.which === "account" && openMenu.at === here;
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
+  const sectionsButtonRef = useRef<HTMLButtonElement>(null);
   const [, setGuestVersion] = useState(0);
   const guest = readSession();
   const firstName = guest?.name.trim().split(/\s+/)[0] ?? "";
-  const inStaffArea = location.pathname.startsWith("/painel") && session.status === "signed-in";
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpenMenu(undefined);
+        sectionsButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
 
   useEffect(() => {
     if (!accountOpen) {
@@ -54,11 +67,6 @@ export function GlobalNav() {
     setOpenMenu(openMenu?.which === which && openMenu.at === here ? undefined : { which, at: here });
   }
 
-  async function handleLogout() {
-    await navigate("/");
-    await logout();
-  }
-
   function handleGuestLogout() {
     setOpenMenu(undefined);
     clearSession();
@@ -74,6 +82,7 @@ export function GlobalNav() {
           <span className="brand-name">MarAzul</span>
         </Link>
         <button
+          ref={sectionsButtonRef}
           type="button"
           className="globalnav-menu button-small"
           aria-expanded={open}
@@ -158,27 +167,6 @@ export function GlobalNav() {
           </Link>
         )}
       </div>
-      {inStaffArea && (
-        <div className="localnav">
-          <div className="localnav-bar">
-            <NavLink to="/painel" end className="localnav-title">
-              Painel
-            </NavLink>
-            <div className="localnav-session">
-              <span className="localnav-user">
-                <span className="avatar" aria-hidden="true">
-                  {session.account.displayName.charAt(0)}
-                </span>
-                <span>{session.account.displayName}</span>
-                <span className="badge">{ROLE_LABELS[session.account.role]}</span>
-              </span>
-              <button type="button" className="button-small button-quiet" onClick={() => void handleLogout()}>
-                Sair
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

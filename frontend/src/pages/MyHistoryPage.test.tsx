@@ -182,4 +182,52 @@ describe("MyHistoryPage", () => {
     expect(await screen.findByText("A sua sessão terminou. Entre novamente.")).toBeInTheDocument();
     expect(readSession()).toBeNull();
   });
+
+  it("mostra «Pagamento concluído» só quando a liquidação está capturada ou cobrada", async () => {
+    const finished = (id: string, status: string) => ({
+      id,
+      reservationId: "r" + id,
+      vehicleId: "v1",
+      vehicleCode: "B-" + id,
+      startedAt: "2026-12-01T10:00:00Z",
+      originHubCode: "sao-bras",
+      destinationCode: null,
+      returnRequiredPercentage: null,
+      returnWarning: null,
+      status: "FINISHED",
+      tripReturn: {
+        tripId: id,
+        hubCode: "sao-bras",
+        startedAt: "2026-12-01T10:00:00Z",
+        endedAt: "2026-12-01T10:10:00Z",
+        durationSeconds: 600,
+        contractVersion: 1,
+        chargedMinutes: 10,
+        unlockFeeCents: 100,
+        timeCents: 50,
+        surchargeMinutes: 0,
+        surchargeCents: 0,
+        chargeCents: 150,
+        settlement: {
+          depositCents: 2500,
+          capturedCents: 150,
+          releasedCents: 2350,
+          extraCents: 0,
+          status,
+          retrying: false,
+        },
+      },
+    });
+    fakeApi({
+      "GET /api/trips?mine": () => Response.json([finished("1", "CAPTURED"), finished("2", "SETTLING")]),
+      "GET /api/charges": () => Response.json({ pendingCents: 0, charges: [] }),
+    });
+    renderAt("/historico");
+
+    const items = within(
+      await screen.findByRole("list", { name: "O meu histórico de viagens" }),
+    ).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Pagamento concluído");
+    expect(items[1]).not.toHaveTextContent("Pagamento concluído");
+  });
 });

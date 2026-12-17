@@ -3,14 +3,16 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { formatCents } from "../api/contract";
 import { type BookingTerms, createBooking, getBookingTerms } from "../api/bookings";
-import { type AvailableVehicle, searchHubVehicles } from "../api/vehicles";
+import { type AvailableVehicle, searchHubVehicles, typeLabel } from "../api/vehicles";
 import { clearSession } from "../auth/session";
 import { hubName as findHubName, useHubs } from "../data/hubs";
+import { rememberDestination } from "../session/pendingDestination";
 import "./ReservePage.css";
 
 interface ReserveState {
   vehicle: AvailableVehicle;
   hubName: string;
+  destination?: string;
 }
 
 const RULE_MESSAGES: Record<string, string> = {
@@ -57,7 +59,14 @@ export function ReservePage() {
   if (state === null || state === undefined) {
     return <DirectReserve hubId={hubId} vehicleId={vehicleId} />;
   }
-  return <ReserveForm hubId={hubId} vehicle={state.vehicle} hubName={state.hubName} />;
+  return (
+    <ReserveForm
+      hubId={hubId}
+      vehicle={state.vehicle}
+      hubName={state.hubName}
+      destination={state.destination}
+    />
+  );
 }
 
 function DirectReserve({ hubId, vehicleId }: { hubId: string; vehicleId: string }) {
@@ -122,12 +131,15 @@ function ReserveForm({
   hubId,
   vehicle,
   hubName,
+  destination,
 }: {
   hubId: string;
   vehicle: AvailableVehicle;
   hubName: string;
+  destination?: string;
 }) {
   const navigate = useNavigate();
+  const hubs = useHubs();
   const [terms, setTerms] = useState<BookingTerms | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,10 +160,12 @@ function ReserveForm({
   }, [redirectIfUnauthorized]);
 
   async function confirm() {
+    if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
       const booking = await createBooking(vehicle.id);
+      if (destination) rememberDestination(booking.id, destination);
       void navigate(`/reservas/${encodeURIComponent(booking.id)}`);
     } catch (failure) {
       if (redirectIfUnauthorized(failure)) return;
@@ -163,12 +177,31 @@ function ReserveForm({
   return (
     <>
       <h1>Reservar a {vehicle.code}</h1>
-      <p>
-        {vehicle.type} no hub <strong>{hubName}</strong>.
-      </p>
       <div className="reserve-form" aria-busy={submitting}>
         {terms !== null && (
           <>
+            <dl className="reserve-summary">
+              <div>
+                <dt>Bicicleta</dt>
+                <dd>
+                  {vehicle.code} · {typeLabel(vehicle.type)} · bateria {vehicle.batteryPercentage} %
+                </dd>
+              </div>
+              <div>
+                <dt>Hub de levantamento</dt>
+                <dd>{hubName}</dd>
+              </div>
+              {destination && (
+                <div>
+                  <dt>Destino</dt>
+                  <dd>{findHubName(destination, hubs)}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Prazo de levantamento</dt>
+                <dd>{terms.pickupWindowMinutes} minutos a partir do início da reserva</dd>
+              </div>
+            </dl>
             <p>
               A caução de {formatCents(terms.depositCents)} é pré-autorizada e libertada se não levantar a
               bicicleta em {terms.pickupWindowMinutes} minutos.

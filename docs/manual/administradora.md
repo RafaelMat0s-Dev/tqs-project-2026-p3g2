@@ -16,9 +16,9 @@ Origem: US-E1-01 · SCRUM-21 (contas de staff com papéis).
 
 1. Escolha «Área reservada» no topo, ou «Entrar na área da equipa» na secção «Equipa e hotel» da página inicial.
 2. Preencha «Email profissional» e «Palavra-passe» e escolha «Entrar». O botão mostra «A entrar…» enquanto decorre.
-3. Chega ao «Painel» com o título «Olá, » seguido do seu primeiro nome. A faixa do painel mostra o seu nome e o papel «Administradora».
-4. Em «O que pode fazer» tem os atalhos «Contas de staff» e «Contrato».
-5. Para sair, escolha «Sair» na faixa do painel.
+3. Chega ao «Painel» com o título «Olá, » seguido do seu primeiro nome. A base da navegação lateral mostra o seu nome e o papel «Administradora».
+4. Em «O que pode fazer» tem os atalhos «Contas de staff» e «Contrato»; a navegação lateral lista também «Importar estadias» (grupo «Administração»).
+5. Para sair, escolha «Sair» na base da navegação lateral.
 
 Os pedidos de alteração de dados (criar conta, importar, publicar contrato) só funcionam com a sessão ativa; se a sessão acabar, volte a entrar.
 
@@ -68,9 +68,11 @@ Origem: US-E1-01 · SCRUM-21.
 
 | Quem | Onde | Pré-requisitos |
 | :- | :- | :- |
-| Administradora | `/admin/estadias` (no painel, atalho «Importar estadias») | Sessão de staff como «Administradora»; ficheiro JSON de estadias |
+| Administradora | `/admin/estadias` (navegação lateral, grupo «Administração», «Importar estadias») | Sessão de staff como «Administradora»; ficheiro JSON de estadias |
 
 Origem: US-E1-02 · SCRUM-24 (importação de estadias e ocupantes; regra BR14 para menores).
+
+A página só está disponível para a administradora. Um operador, uma técnica ou uma gestora do cliente que abra `/admin/estadias` vê «Sem acesso» e não tem o formulário; sem sessão de staff, ou com sessão de hóspede, é levado à entrada («Área reservada»).
 
 ### Formato do ficheiro
 
@@ -132,15 +134,15 @@ O atalho «Métricas técnicas» do painel (`/painel/metricas`) também está di
 
 ## Publicar uma nova versão do contrato
 
-Ainda sem ecrã: o formulário de publicação não está na aplicação. Faz-se pela API, e só a administradora pode.
+Só a administradora pode publicar. Em `/painel/contrato`, o formulário «Publicar nova versão» tem os passos, os campos e as mensagens descritos em [Contrato](contrato.md#administradora--publicar-nova-versão-do-contrato).
 
 | Quem | Onde | Pré-requisitos |
 | :- | :- | :- |
-| Administradora | `PUT /api/contract`, no [Swagger](http://localhost:5173/swagger-ui/index.html) | Sessão de staff como «Administradora» e o cabeçalho CSRF do pedido |
+| Administradora | Formulário «Publicar nova versão» em `/painel/contrato`, ou `PUT /api/contract` no [Swagger](http://localhost:5173/swagger-ui/index.html) | Sessão de staff como «Administradora»; pela API, também o cabeçalho CSRF do pedido |
 
 Origem: US-E2-01 · SCRUM-25.
 
-### Passos
+### Pela API (alternativa)
 
 1. No Swagger, inicie sessão com `POST /api/auth/login` (email e palavra-passe da sua conta).
 2. Peça `GET /api/auth/csrf` e use o nome do cabeçalho e o valor devolvidos em todos os pedidos que alteram dados.

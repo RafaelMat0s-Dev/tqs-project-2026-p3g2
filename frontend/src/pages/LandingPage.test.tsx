@@ -19,7 +19,7 @@ describe("LandingPage", () => {
         .map((heading) => heading.textContent),
     ).toEqual([
       "Só vê as bicicletas que lá chegam. E que voltam.",
-      "Da receção ao destino em menos de um minuto.",
+      "Da receção ao regresso, em quatro passos.",
       "Escolha onde está.",
       "Paga o que usou. Linha a linha.",
       "Uma operação que se vê.",
@@ -30,26 +30,26 @@ describe("LandingPage", () => {
     ).toHaveLength(3);
   });
 
-  it("enquanto verifica o serviço diz API a verificar e depois API disponível", async () => {
+  it("enquanto verifica o serviço diz Serviço a verificar e depois Serviço operacional", async () => {
     fakeApi({});
     renderAt("/");
 
-    expect(screen.getByRole("status")).toHaveTextContent("API a verificar");
-    expect(await screen.findByText("API disponível")).toHaveAttribute("role", "status");
+    expect(screen.getByRole("status")).toHaveTextContent("Serviço a verificar");
+    expect(await screen.findByText("Serviço operacional")).toHaveAttribute("role", "status");
   });
 
-  it("com a API a falhar o estado do serviço diz API indisponível", async () => {
+  it("com a API a falhar o estado do serviço diz Serviço indisponível", async () => {
     fakeApi({ "GET /actuator/health": () => problem(503) });
     renderAt("/");
 
-    expect(await screen.findByText("API indisponível")).toHaveAttribute("role", "status");
+    expect(await screen.findByText("Serviço indisponível")).toHaveAttribute("role", "status");
   });
 
-  it("com a API a responder DOWN o estado do serviço diz API indisponível", async () => {
+  it("com a API a responder DOWN o estado do serviço diz Serviço indisponível", async () => {
     fakeApi({ "GET /actuator/health": () => Response.json({ status: "DOWN" }) });
     renderAt("/");
 
-    expect(await screen.findByText("API indisponível")).toBeInTheDocument();
+    expect(await screen.findByText("Serviço indisponível")).toBeInTheDocument();
   });
 
   it("o hóspede escolhe o hub e vê as bicicletas desse hub", async () => {

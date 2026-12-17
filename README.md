@@ -93,7 +93,7 @@ Com o perfil `demo` (o do `docker compose up`), o backend regista e ativa as bic
 | `simulator/` | Simulador da telemetria da frota (contentor próprio, MQTT) |
 | `perf/` | Testes de carga k6 com os limiares dos SLO |
 | `infra/` | Configuração do Mosquitto, do SonarQube, do Prometheus (alertas SLO3 e SLO4) e do Grafana (painel de SLO) |
-| `docs/` | Manual de utilização, arquitetura, Manual de Qualidade e ligações aos documentos |
+| `docs/` | Especificação do produto, manual de utilização, arquitetura, Manual de Qualidade e ligações aos documentos |
 
 ## Testes e qualidade
 
@@ -139,10 +139,12 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | O quê | Onde |
 | :- | :- |
 | Backlog Jira | https://ua-team-aqweupa3.atlassian.net/jira/software/projects/SCRUM/boards/1 |
-| Especificação do produto | [Documento partilhado](https://docs.google.com/document/d/1pC8YgKH0SG7CYHzdabAbQR6741JDRjwCg8zh6FbEooU/edit) |
+| Especificação do produto | [PDF](docs/MarAzul_Especificacao_Produto_TQS.pdf) · [Documento partilhado](https://docs.google.com/document/d/1pC8YgKH0SG7CYHzdabAbQR6741JDRjwCg8zh6FbEooU/edit) |
 | Manual de utilização (o que cada papel já pode fazer) | [docs/manual](docs/manual/README.md) |
-| Arquitetura | [docs/architecture.md](docs/architecture.md) |
+| Arquitetura | Secção 4 (caderno de arquitetura) da [especificação do produto](docs/MarAzul_Especificacao_Produto_TQS.pdf) |
 | Manual de Qualidade | [PDF](docs/MarAzul_Manual_Qualidade_TQS.pdf) |
+| Relatório final de QA | [PDF](docs/MarAzul_Relatorio_Final_QA_TQS.pdf) |
+| Apresentação final | [PDF](docs/MarAzul_Apresentacao_TQS.pdf) |
 | Pipeline | [GitHub Actions](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions) |
 | Documentação da API | http://deti-tqs-14.ua.pt/swagger-ui.html (na VM) ou http://localhost:5173/swagger-ui.html com a aplicação a correr |
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |

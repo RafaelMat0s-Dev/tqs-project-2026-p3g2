@@ -2,11 +2,13 @@
 
 Este painel mostra a frota num só ecrã, para decidir o que carregar e o que reparar primeiro (US-E4-02, regra BR1) e avisa quando uma bicicleta comunica um choque (US-E5-02).
 
+Origem: US-E4-02 · SCRUM-41 (painel da frota) e US-E5-02 · SCRUM-45 (alertas de choque).
+
 ## Como entrar
 
 1. Abra a aplicação e escolha **Área reservada** na barra de topo (endereço `/entrar`).
 2. Entre com o seu email e a sua palavra-passe de operador (coordenadora ou coordenador) ou de técnica ou técnico.
-3. No **Painel**, escolha o atalho **Frota** (endereço `/painel/frota`).
+3. Na navegação lateral (grupo **Operação**), escolha **Frota** (endereço `/painel/frota`). Em telemóvel, abra primeiro o botão **Menu**. O **Painel** tem também o atalho e o resumo «Frota agora».
 
 ## O que mostra
 
@@ -21,6 +23,8 @@ Este painel mostra a frota num só ecrã, para decidir o que carregar e o que re
 
 | Filtro | Efeito |
 | --- | --- |
+| **Código** | Mostra só as bicicletas cujo código contém o texto escrito (por exemplo, «B-09»). |
+| **Ordenar por** | **Código**, **Bateria (mais baixa primeiro)** (as bicicletas **Sem leitura** ficam primeiro) ou **Estado**. |
 | **Estado** | Mostra só as bicicletas nesse estado (**Todos** remove o filtro). |
 | **Hub** | Mostra só as bicicletas desse hub (**Todos** remove o filtro). |
 | **Bateria baixa (abaixo de N %)** | Mostra só as bicicletas com bateria abaixo do mínimo para reservar do contrato em vigor (BR1). Com 24 % e 25 % e mínimo de 25 %, só a de 24 % aparece. |

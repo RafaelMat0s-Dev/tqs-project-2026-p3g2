@@ -2,6 +2,8 @@
 
 Esta página descreve o contrato do MarAzul (`/painel/contrato`): os valores acordados com o Grupo Costa Alvina para tarifário, caução, sobretaxa, prazos de reparação e regras de uso. Os valores vêm sempre do contrato; nenhuma regra os fixa no código.
 
+Origem: US-E2-01 · SCRUM-25 (contrato base) e US-E2-02 · SCRUM-39 (regras de uso editáveis e versionadas).
+
 ## Administradora · publicar nova versão do contrato
 
 Só a administradora (Sofia) vê o formulário «Publicar nova versão». Cada publicação cria uma versão nova com número seguinte; as versões anteriores não mudam, e cada reserva guarda a versão do contrato em vigor no momento em que é feita.

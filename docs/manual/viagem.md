@@ -11,6 +11,8 @@ Esta secção descreve como o hóspede escolhe o destino ao desbloquear a bicicl
 
 ## O aviso de carga
 
+Origem: US-E7-03 · SCRUM-47 (aviso de carga em viagem, regra BR4).
+
 O MarAzul acompanha a bateria da bicicleta durante a viagem. Quando a carga deixa de chegar para regressar ao hub de origem, mais a margem de segurança do contrato em vigor (BR4; hoje 15 pontos percentuais), o ecrã da viagem mostra este aviso:
 
 | Texto | Significado |
@@ -69,7 +71,7 @@ Se o hub escolhido não tiver docas livres, a devolução é recusada e a viagem
 | Mensagem | Significado | O que fazer |
 | :- | :- | :- |
 | «Escolha um destino da lista.» | O destino não foi aceite | Escolha um destino em «Para onde vai?» |
-| «A sua reserva expirou porque passaram mais de 15 minutos. Faça uma nova reserva.» | A janela de levantamento terminou (BR6) | Faça uma nova reserva |
+| «O prazo de levantamento desta reserva terminou. Faça uma nova reserva.» (ou o detalhe enviado pelo sistema) | A janela de levantamento terminou (BR6) | Faça uma nova reserva |
 | «Esta reserva pertence a outro hóspede.» | A reserva não é sua | Abra «As minhas reservas» com o seu código |
 | «Não encontrámos esta reserva, ou ela já foi desbloqueada.» | A reserva já não existe ou já tem viagem | Veja «As minhas reservas» |
 | «Não foi possível desbloquear a bicicleta. Tente novamente dentro de momentos.» | Falha temporária | Tente de novo daí a pouco |

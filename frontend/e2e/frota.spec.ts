@@ -1,5 +1,7 @@
+import { staffNav } from "./staffNav";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./mockTest";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -74,13 +76,16 @@ test.describe("@US-E4-02 painel da frota", () => {
   test("o Rui abre a frota pelo painel e filtra por bateria baixa, estado e hub", async ({ page }) => {
     await fakeBackend(page, RUI, (route) => route.fulfill({ json: FLEET }));
     await page.goto("/painel");
-    await page.getByRole("link", { name: "Frota", exact: true }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Frota", exact: true }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Painel da frota" })).toBeVisible();
     await expect(codes(page)).toHaveText(["B-03", "B-05", "B-06", "B-09", "B-11", "B-17", "B-33"]);
     await expect(page.getByRole("row", { name: /B-05/ })).toContainText("24 %");
     await expect(page.getByRole("row", { name: /B-05/ })).toContainText("Hotel Alvina Mar");
-    await expect(page.getByRole("row", { name: /B-05/ })).toContainText("20/11/2026, 14:31");
+    await expect(page.getByRole("row", { name: /B-05/ }).locator("time")).toHaveAttribute(
+      "title",
+      "20/11/2026, 14:31",
+    );
     await expectAccessible(page);
 
     await page.getByRole("checkbox", { name: "Bateria baixa (abaixo de 25 %)" }).check();
@@ -123,5 +128,35 @@ test.describe("@US-E4-02 painel da frota", () => {
     failing = false;
     await page.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(codes(page)).toHaveCount(7);
+  });
+
+  test("@US-E5-02 o Rui confirma o alerta de choque e este deixa de aparecer", async ({ page }) => {
+    await fakeBackend(page, RUI, (route) => route.fulfill({ json: FLEET }));
+    const alert = {
+      id: "a1",
+      vehicleCode: "B-17",
+      hubCode: "sao-bras",
+      detectedAt: new Date().toISOString(),
+      acknowledgedAt: null,
+      acknowledgedBy: null,
+    };
+    let acknowledged = false;
+    await page.route("**/api/alerts", (route) => route.fulfill({ json: acknowledged ? [] : [alert] }));
+    await page.route("**/api/alerts/a1/ack", (route) => {
+      expect(route.request().method()).toBe("PATCH");
+      acknowledged = true;
+      return route.fulfill({
+        json: { ...alert, acknowledgedAt: new Date().toISOString(), acknowledgedBy: "Rui" },
+      });
+    });
+    await page.goto("/painel/frota");
+    const confirm = page.getByRole("button", { name: "Confirmar alerta da B-17" });
+    await expect(confirm).toBeVisible();
+    await confirm.click();
+    await expect(confirm).toHaveCount(0);
+    expect(acknowledged).toBe(true);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Painel da frota" })).toBeVisible();
+    await expect(confirm).toHaveCount(0);
   });
 });

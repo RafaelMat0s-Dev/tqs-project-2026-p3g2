@@ -28,7 +28,11 @@ A barra no topo acompanha todas as páginas.
 | «Entrar» | Entrada do hóspede com o código pessoal. Com sessão iniciada dá lugar a um botão com o primeiro nome do hóspede, que abre o menu da conta: «As minhas reservas», «O meu histórico» e «Sair». O menu fecha com Esc, com um clique fora dele ou ao escolher uma opção |
 | «Área reservada» | Entrada da equipa (`/entrar`). Com sessão de staff abre o painel (`/painel`) |
 
-Dentro do painel, uma segunda barra mostra «Painel», o nome da pessoa, o papel e o botão «Sair».
+Com sessão de staff, as páginas da área da equipa (`/painel…` e `/admin/estadias`) deixam de mostrar esta barra e passam a ter a navegação lateral descrita em [Navegação da equipa](#navegação-da-equipa).
+
+### Teclado e foco
+
+O botão «Menu» (telemóvel) e o botão com o nome do hóspede abrem e fecham com Enter ou espaço. Com um deles aberto, a tecla Esc fecha-o e devolve o foco ao botão que o abriu. O menu da conta fecha também com um clique fora dele ou ao escolher uma opção. Abrir um menu fecha o outro.
 
 ## Como o hóspede começa
 
@@ -36,13 +40,13 @@ Dentro do painel, uma segunda barra mostra «Painel», o nome da pessoa, o papel
 2. Sem sessão, a aplicação leva à página «Entrar». Escreva o «Código pessoal» recebido no check-in e carregue em «Entrar».
 3. Depois de entrar, abre «Bicicletas disponíveis» do hub escolhido, onde pode filtrar por tipo.
 
-Com sessão iniciada, a secção «Hóspedes» da página inicial mostra «Olá, » e o nome, e a estadia («Ver bicicletas» leva à escolha do hub). Se o código estiver errado, a página mostra uma mensagem de erro a pedir para confirmar o código do check-in. «Sair» termina a sessão.
+Com sessão iniciada, a página inicial (`/`) passa a ser a [home do hóspede](hospede.md#home-do-hóspede), com o título «Olá, » e o nome. Se o código estiver errado, a página mostra uma mensagem de erro a pedir para confirmar o código do check-in. «Sair» termina a sessão.
 
 ## Como o staff entra
 
 1. Carregue em «Área reservada» no menu, ou em «Entrar na área da equipa» na secção «Entre na sua área.».
 2. Preencha «Email profissional» e «Palavra-passe» e carregue em «Entrar».
-3. Abre o painel com os atalhos do seu papel. Se o email ou a palavra-passe estiverem errados, ou a conta estiver desativada, aparece um erro e o painel não abre. Se a sessão terminar, é levado de novo à entrada com o aviso «A sua sessão terminou. Entre novamente.».
+3. Abre o painel com os indicadores e os atalhos do seu papel, e a navegação lateral com as páginas a que o papel dá acesso. Se o email ou a palavra-passe estiverem errados, ou a conta estiver desativada, aparece um erro e o painel não abre. Se a sessão terminar, é levado de novo à entrada com o aviso «A sua sessão terminou. Entre novamente.».
 
 ## Estado do serviço
 
@@ -57,3 +61,16 @@ No fim da secção «Entre na sua área.», a linha «Estado do serviço» mostr
 ## Utilização em telemóvel
 
 A página adapta-se a ecrãs de 360 px de largura, sem deslocamento horizontal. Abaixo dos 834 px as secções ficam atrás do botão «Menu»: carregue para abrir (o botão passa a «Fechar») e escolha uma secção; o menu fecha sozinho. «Entrar» e «Área reservada» ficam sempre visíveis na barra. A navegação «Principal» pode ser percorrida com o teclado (Tab e Enter).
+
+## Navegação da equipa
+
+Com sessão de staff, o painel e as páginas de gestão mostram uma navegação lateral («Área da equipa») em vez da barra global.
+
+| Elemento | O que faz |
+| :- | :- |
+| «MarAzul» | Volta ao «Painel» |
+| «Painel» | Página de entrada do papel, com indicadores e atalhos |
+| Grupos «Operação», «Gestão» e «Administração» | Listam só as páginas permitidas ao papel (por exemplo, «Frota», «Gestão da frota», «Viagens em curso», «Bilhetes de manutenção», «Os meus bilhetes», «Indicadores», «Métricas técnicas», «Contrato», «Regras de uso», «Contas de staff», «Importar estadias»). A página em que está fica assinalada |
+| Nome, papel e «Sair» | Na base da navegação; «Sair» termina a sessão e volta à página inicial |
+
+Em telemóvel, a navegação fica atrás do botão «Menu» (passa a «Fechar menu»); Esc fecha-a e devolve o foco ao botão. Uma pessoa sem o papel necessário que abra uma página da equipa por endereço vê «Sem acesso» (sessão de staff) ou é levada à entrada (sem sessão ou com sessão de hóspede).

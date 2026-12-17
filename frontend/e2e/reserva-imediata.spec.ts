@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type Route, test } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
+import { test } from "./mockTest";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const HUB = "hotel-alvina-mar";
@@ -45,7 +46,7 @@ async function signInAsMartaWithBikes(page: Page) {
 
 async function openConfirmation(page: Page) {
   await page.goto(SEARCH_PATH);
-  await page.getByRole("button", { name: "Reservar a B-17" }).click();
+  await page.getByRole("button", { name: "Reservar agora a B-17" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Reservar a B-17" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirmar reserva" })).toBeVisible();
 }
@@ -73,7 +74,7 @@ test.describe("@US-E6-02 reserva imediata", () => {
 
     await expect(page).toHaveURL(/\/reservas\/b1$/);
     await expect(page.getByRole("heading", { level: 1, name: "B-17 reservada" })).toBeVisible();
-    await expect(page.getByText(/Levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/levante a bicicleta até \d{2}:\d{2}/)).toBeVisible();
     await expect(page.getByText("Caução de 25,00 € pré-autorizada")).toBeVisible();
     await expectNoViolations(page);
     await expectNoHorizontalScroll(page);

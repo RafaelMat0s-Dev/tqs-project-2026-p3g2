@@ -1,5 +1,7 @@
+import { staffNav } from "./staffNav";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./mockTest";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -125,7 +127,7 @@ async function expectAccessible(page: Page) {
 
 async function ruiOpensTheB17Ticket(page: Page) {
   await page.goto("/painel");
-  await page.getByRole("link", { name: "Bilhetes de manutenção" }).click();
+  await (await staffNav(page)).getByRole("link", { name: "Bilhetes de manutenção" }).click();
   const picker = page.getByRole("combobox", { name: "Bicicleta" });
   await picker.fill("17");
   await page.getByRole("option", { name: /^B-17 ·/ }).click();
@@ -168,7 +170,7 @@ test.describe("@US-E10-01 @US-E10-02 jornada do bilhete do Rui à Nídia", () =>
     backend.session = NIDIA;
     await page.goto("/painel");
     await expect(page.getByRole("heading", { level: 1, name: "Olá, Nídia" })).toBeVisible();
-    await page.getByRole("link", { name: "Os meus bilhetes" }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Os meus bilhetes" }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Os meus bilhetes" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Bilhetes atribuídos (1)" })).toBeVisible();
@@ -213,7 +215,7 @@ test.describe("@US-E10-01 @US-E10-02 jornada do bilhete do Rui à Nídia", () =>
     await expectAccessible(page);
 
     await page.getByRole("link", { name: "Voltar ao painel" }).click();
-    await page.getByRole("link", { name: "Frota", exact: true }).click();
+    await (await staffNav(page)).getByRole("link", { name: "Frota", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Painel da frota" })).toBeVisible();
     const row = page.getByRole("row").filter({ hasText: "B-17" });
     await expect(row.getByText("Disponível", { exact: true })).toBeVisible();
