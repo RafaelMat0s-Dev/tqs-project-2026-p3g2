@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type Route, test } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
+import { test } from "./mockTest";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const WARNING_TIMEOUT_MS = 5000;
@@ -8,14 +9,16 @@ const POLLS_AFTER_WARNING = 3;
 const WARNING_TEXT = "Atenção: a carga já não chega para regressar.";
 const ORIGIN_HUB = "hotel-alvina-mar";
 
+const TERMS = { depositCents: 2500, pickupWindowMinutes: 15, maxDurationMinutes: 240 };
+
 const BOOKING = {
   id: "b1",
   vehicleId: "v17",
   vehicleCode: "B-17",
   hubId: ORIGIN_HUB,
   status: "RESERVED",
-  startsAt: "2000-01-01T10:00:00Z",
-  expiresAt: "2999-01-01T00:00:00Z",
+  startsAt: new Date(Date.now() - 60_000).toISOString(),
+  expiresAt: new Date(Date.now() + 14 * 60_000).toISOString(),
   endsAt: "2999-01-01T04:00:00Z",
   depositCents: 2500,
   cancelledAt: null,
@@ -71,6 +74,7 @@ async function signInAsMarta(page: Page) {
   );
   await page.route("**/api/auth/session", (route) => problem(route, 401));
   await page.route("**/api/bookings/b1", (route) => route.fulfill({ json: BOOKING }));
+  await page.route("**/api/bookings/terms", (route) => route.fulfill({ json: TERMS }));
   await page.route("**/api/locations", (route) => route.fulfill({ json: LOCATIONS }));
 }
 
