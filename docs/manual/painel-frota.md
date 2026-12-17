@@ -2,6 +2,8 @@
 
 Este painel mostra a frota num só ecrã, para decidir o que carregar e o que reparar primeiro (US-E4-02, regra BR1) e avisa quando uma bicicleta comunica um choque (US-E5-02).
 
+Origem: US-E4-02 · SCRUM-41 (painel da frota) e US-E5-02 · SCRUM-45 (alertas de choque).
+
 ## Como entrar
 
 1. Abra a aplicação e escolha **Área reservada** na barra de topo (endereço `/entrar`).

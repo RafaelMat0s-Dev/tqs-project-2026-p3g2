@@ -134,15 +134,15 @@ O atalho «Métricas técnicas» do painel (`/painel/metricas`) também está di
 
 ## Publicar uma nova versão do contrato
 
-Ainda sem ecrã: o formulário de publicação não está na aplicação. Faz-se pela API, e só a administradora pode.
+Só a administradora pode publicar. Em `/painel/contrato`, o formulário «Publicar nova versão» tem os passos, os campos e as mensagens descritos em [Contrato](contrato.md#administradora--publicar-nova-versão-do-contrato).
 
 | Quem | Onde | Pré-requisitos |
 | :- | :- | :- |
-| Administradora | `PUT /api/contract`, no [Swagger](http://localhost:5173/swagger-ui/index.html) | Sessão de staff como «Administradora» e o cabeçalho CSRF do pedido |
+| Administradora | Formulário «Publicar nova versão» em `/painel/contrato`, ou `PUT /api/contract` no [Swagger](http://localhost:5173/swagger-ui/index.html) | Sessão de staff como «Administradora»; pela API, também o cabeçalho CSRF do pedido |
 
 Origem: US-E2-01 · SCRUM-25.
 
-### Passos
+### Pela API (alternativa)
 
 1. No Swagger, inicie sessão com `POST /api/auth/login` (email e palavra-passe da sua conta).
 2. Peça `GET /api/auth/csrf` e use o nome do cabeçalho e o valor devolvidos em todos os pedidos que alteram dados.

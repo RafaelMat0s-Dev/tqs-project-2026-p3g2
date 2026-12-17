@@ -156,7 +156,7 @@ Uma bicicleta que desapareceu da lista pode ter sido reservada por outra pessoa 
 
 Origem: US-E8-01 · SCRUM-30 (desbloqueio na janela de levantamento).
 
-A reserva faz-se na pesquisa (ver [Reservar](reservas.md)). O ecrã de desbloqueio abre-se com «Desbloquear agora» na home, na reserva ou em «As minhas reservas»; também se abre pelo endereço da reserva.
+Crie primeiro a reserva (ver [Reservas](reservas.md)). O ecrã de desbloqueio abre-se com «Desbloquear agora» na página inicial ou no detalhe da reserva, com «Desbloquear» em «As minhas reservas», ou pelo endereço da reserva.
 
 ### Passos
 
