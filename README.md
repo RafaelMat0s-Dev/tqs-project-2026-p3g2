@@ -145,7 +145,7 @@ As regras para contribuir estão em [CONTRIBUTING.md](CONTRIBUTING.md); as instr
 | Manual de Qualidade | [PDF](docs/MarAzul_Manual_Qualidade_TQS.pdf) |
 | Relatório final de QA | [PDF](docs/MarAzul_Relatorio_Final_QA_TQS.pdf) |
 | Apresentação final | [PDF](docs/MarAzul_Apresentacao_TQS.pdf) |
-| Vídeo da demonstração | [WebM, 2 min 11 s](docs/MarAzul_Demo_TQS.webm): as jornadas do hóspede, do operador, da técnica, da gestora do cliente e da administradora em produção |
+| Vídeo da demonstração | [WebM, 3 min 16 s](docs/MarAzul_Demo_TQS.webm): as jornadas do hóspede, do operador, da técnica, da gestora do cliente e da administradora em produção |
 | Pipeline | [GitHub Actions](https://github.com/RafaelMat0s-Dev/tqs-project-2026-p3g2/actions) |
 | Documentação da API | http://deti-tqs-14.ua.pt/swagger-ui.html (na VM) ou http://localhost:5173/swagger-ui.html com a aplicação a correr |
 | Análise estática | SonarQube local (`docker compose --profile quality up`) e resumo em cada execução do job `quality-gate` |
