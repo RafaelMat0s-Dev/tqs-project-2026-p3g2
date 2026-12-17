@@ -191,6 +191,7 @@ jobs:
     if: always() && needs.k6-staging.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    continue-on-error: true
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -198,11 +199,17 @@ jobs:
           path: k6-results
       - name: k6 results table
         run: |
+          shopt -s nullglob
+          files=(k6-results/*.json)
           {
             echo "### k6 em staging (${SHA:0:7})"
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "Sem resultados do k6: ver o log do job k6-staging."
+              exit 0
+            fi
             echo "| Script | Pedidos | Falhas | p95 (ms) |"
             echo "|---|---|---|---|"
-            for file in k6-results/*.json; do
+            for file in "${files[@]}"; do
               jq -r --arg name "$(basename "$file" .json)" \
                 '"| \($name) | \(.metrics.http_reqs.count) | \(.metrics.http_req_failed.value * 100 | floor) % | \(.metrics.http_req_duration["p(95)"] | floor) |"' "$file"
             done
