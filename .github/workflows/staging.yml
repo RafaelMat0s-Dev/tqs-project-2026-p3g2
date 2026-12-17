@@ -178,18 +178,39 @@ jobs:
               --summary-export "/results/$script.json" "/perf/$script.js" || status=1
             echo "::endgroup::"
           done
-          {
-            echo "### k6 em staging (${SHA:0:7})"
-            echo "| Script | Pedidos | Falhas | p95 (ms) |"
-            echo "|---|---|---|---|"
-            for file in k6-results/*.json; do
-              jq -r --arg name "$(basename "$file" .json)" \
-                '"| \($name) | \(.metrics.http_reqs.count) | \(.metrics.http_req_failed.value * 100 | floor) % | \(.metrics.http_req_duration["p(95)"] | floor) |"' "$file"
-            done
-          } >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: k6-staging
           path: k6-results/
+
+  k6-summary:
+    name: k6-summary
+    needs: k6-staging
+    if: always() && needs.k6-staging.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: k6-staging
+          path: k6-results
+      - name: k6 results table
+        run: |
+          shopt -s nullglob
+          files=(k6-results/*.json)
+          {
+            echo "### k6 em staging (${SHA:0:7})"
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "Sem resultados do k6: ver o log do job k6-staging."
+              exit 0
+            fi
+            echo "| Script | Pedidos | Falhas | p95 (ms) |"
+            echo "|---|---|---|---|"
+            for file in "${files[@]}"; do
+              jq -r --arg name "$(basename "$file" .json)" \
+                '"| \($name) | \(.metrics.http_reqs.count) | \(.metrics.http_req_failed.value * 100 | floor) % | \(.metrics.http_req_duration["p(95)"] | floor) |"' "$file"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
