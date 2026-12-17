@@ -6,8 +6,10 @@ const BASE_URL = __ENV.BASE_URL || "http://localhost:5173";
 const HUB_ID = __ENV.HUB_ID || "hotel-alvina-mar";
 const VEHICLE_IDS = (__ENV.VEHICLE_IDS || "").split(",").filter(Boolean);
 // Um código de acesso de hóspede por VU (GUEST_CODES, separados por vírgulas; nunca no repositório).
-// Cada hóspede só pode ter uma reserva ativa: depois do primeiro 201 os pedidos seguintes dão 422 (BR8), que também conta.
+// Cada hóspede só pode ter uma reserva ativa (BR8): depois de cada 201 a VU cancela essa reserva, para o hóspede voltar
+// a poder reservar. Assim há centenas de reservas criadas e o p95 delas tem valor estatístico; no fim não fica nenhuma ativa.
 const GUEST_CODES = (__ENV.GUEST_CODES || "").split(",").filter(Boolean);
+const MIN_BOOKINGS_CREATED = Number(__ENV.MIN_BOOKINGS_CREATED || 30);
 
 http.setResponseCallback(http.expectedStatuses({ min: 200, max: 499 }));
 
@@ -21,7 +23,7 @@ export const options = {
     "http_req_duration{name:POST /api/bookings}": ["p(95)<500"],
     http_req_failed: ["rate<0.01"],
     checks: ["rate>0.99"],
-    bookings_created: ["count>0"],
+    bookings_created: [`count>=${MIN_BOOKINGS_CREATED}`],
     booking_created_duration: ["p(95)<500"],
   },
 };
@@ -82,5 +84,14 @@ export default function (data) {
   if (response.status === 201) {
     bookingsCreated.add(1);
     bookingCreatedDuration.add(response.timings.duration);
+    cancel(response.json("id"));
   }
+}
+
+function cancel(reservationId) {
+  const response = http.del(`${BASE_URL}/api/bookings/${reservationId}`, null, {
+    headers: { Authorization: `Bearer ${login()}`, ...csrfHeaders() },
+    tags: { name: "DELETE /api/bookings/{id}" },
+  });
+  check(response, { "cancel answers 200 or 409": (r) => [200, 409].includes(r.status) });
 }
