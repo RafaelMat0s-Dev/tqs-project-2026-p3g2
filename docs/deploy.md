@@ -27,8 +27,9 @@ Staging (staging.yml)
                   dos SLO; um limiar falhado deixa o job vermelho → quality gate falhada.
                   Sem K6_GUEST_CODES falha. A SLO1 reserva bicicletas reais do hub e cancela
                   cada reserva criada logo a seguir (BR8 só deixa uma ativa por hóspede);
-                  exige pelo menos 30 reservas criadas (201) e mede o p95 só dessas reservas
-                  (booking_created_duration), além do p95 de todos os pedidos
+                  exige pelo menos 30 reservas criadas (201) e o p95 de POST /api/bookings < 500 ms;
+                  o p95 só das reservas criadas (booking_created_duration) é medido e aparece no
+                  resumo e no Grafana, mas não bloqueia
    │
    ▼
 PR de release dev → main
