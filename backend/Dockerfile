@@ -8,7 +8,7 @@ RUN mvn -B -ntp -DskipTests package
 FROM eclipse-temurin:21-jre
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra locales \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
 WORKDIR /app
 COPY --from=build /workspace/target/marazul-backend-*.jar app.jar
 USER 10001
