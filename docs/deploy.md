@@ -10,7 +10,7 @@ Há dois ambientes na mesma VM. A VM só é acessível na rede da UA ou pela VPN
 ## 1. Como funciona
 
 ```text
-feature/SCRUM-n ──PR (squash, CI verde, 2 aprovações)──▶ dev
+feature/SCRUM-n ──PR (squash, CI verde, 1 aprovação)──▶ dev
                                                          │ push
                                                          ▼
 CI (ci.yml) no dev: backend, frontend, simulator, dependencias, compose, quality-gate, xray
